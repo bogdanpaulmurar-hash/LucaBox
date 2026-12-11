@@ -761,6 +761,29 @@ func _selftest() -> void:
 			Input.action_release("jump")
 			print("  jet=", w.player.jet, " y=", w.player.global_position.y)
 			w._spawn_vehicle("jetpack")
+			w.player.global_position = Vector3(0, 1, 5)
+			await get_tree().physics_frame
+			w.inv["wood"] = 60
+			w.block_type = "wood"
+			w.build_prefab = 1
+			w.player.yaw = 0.0
+			w.player.pitch = -0.6
+			for i in 4:
+				await get_tree().physics_frame
+			var nb0: int = w.blocks.size()
+			w._try_place()
+			print("  house blocks=", w.blocks.size() - nb0)
+			w.build_prefab = 0
+			w.active_mission = "race"
+			for i in 5:
+				await get_tree().physics_frame
+			print("  race cp=", w.race_cp != null)
+			if w.race_cp != null:
+				w.player.global_position = w.race_cp.global_position + Vector3(0, 1, 0)
+				for i in 5:
+					await get_tree().physics_frame
+			print("  checkpoints=", w.stats.get("checkpoint", 0))
+			w.active_mission = ""
 			var wk: Walker = get_tree().get_nodes_in_group("creature").filter(func(c): return c is Walker)[0]
 			print("  walker anim=", wk.anim != null, " cur=", wk.cur_anim)
 	print("SELFTEST OK")

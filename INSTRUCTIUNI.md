@@ -91,3 +91,8 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 - **Invazia dinozaurilor** (misiune la magazin): vin raptori și T-Rex. Elimină-i; lasă „Carne de dinozaur", pe care o vinzi bine la magazin.
 - **Tornadă** (misiune): fugi 45 de secunde; te trage și te rănește dacă te prinde.
 - **Jetpack Iron Man**: în garaj (**N**), alegi „Jetpack". Spațiu = urci, Shift = viteză mare, Ctrl = cobori. Misiunea „Omul de fier" cere 60 de secunde de zbor.
+
+## Nou în 0.14.0
+- **Construcții gata făcute**: în modul B apasă **H**: bloc câte unul → CASĂ întreagă (38 blocuri, cu ușă) → DRUM (6 blocuri). Materialul îl alegi cu 1–7.
+- **Cursa orașului** (misiune): treci cu orice vehicul prin 8 stâlpi verzi.
+- **Magazin**: muniție întărită (+25% daune) și muniție de elită (+60% daune).

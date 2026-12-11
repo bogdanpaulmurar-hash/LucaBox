@@ -7,7 +7,7 @@ const WATER_Y := -0.3
 const SHOP_GROUPS := [
 	["Mâncare și băuturi", "Food and drinks", [["bottle", 1, 5], ["bread", 1, 10], ["pizza", 1, 18], ["medkit", 1, 20]]],
 	["Materiale de construcție", "Building materials", [["wood", 10, 10], ["stone", 10, 10], ["brick", 10, 16], ["glass", 10, 20], ["metal", 10, 30], ["concrete", 10, 18], ["asphalt", 10, 14]]],
-	["Echipament", "Gear", [["armor", 1, 60], ["boots", 1, 45]]],
+	["Echipament", "Gear", [["armor", 1, 60], ["boots", 1, 45], ["dmg1", 1, 120], ["dmg2", 1, 300]]],
 ]
 const SELL_PRICES := {"meat": 8, "fish": 5, "shark_meat": 25, "wood": 1, "stone": 1, "brick": 1, "glass": 1, "metal": 3, "concrete": 1, "asphalt": 1, "space_rock": 20, "dino_meat": 18}
 const BLOCKS := {
@@ -18,7 +18,7 @@ const BLOCK_ORDER := ["wood", "stone", "brick", "glass", "metal", "concrete", "a
 const ITEM_NAMES := {
 	"meat": ["Carne", "Meat"], "fish": ["Pește", "Fish"], "shark_meat": ["Carne de rechin", "Shark meat"],
 	"wood": ["Lemn", "Wood"], "stone": ["Piatră", "Stone"], "bottle": ["Sticlă cu apă", "Water bottle"],
-	"bread": ["Pâine", "Bread"], "dino_meat": ["Carne de dinozaur", "Dino meat"], "medkit": ["Tratament medical", "Medical care"], "pizza": ["Pizza", "Pizza"],
+	"bread": ["Pâine", "Bread"], "dino_meat": ["Carne de dinozaur", "Dino meat"], "dmg1": ["Muniție întărită (+25% daune)", "Hardened ammo (+25% damage)"], "dmg2": ["Muniție de elită (+60% daune)", "Elite ammo (+60% damage)"], "medkit": ["Tratament medical", "Medical care"], "pizza": ["Pizza", "Pizza"],
 	"brick": ["Cărămidă", "Brick"], "glass": ["Sticlă", "Glass"], "metal": ["Metal", "Metal"], "concrete": ["Beton", "Concrete"],
 	"asphalt": ["Asfalt", "Asphalt"], "space_rock": ["Rocă spațială", "Space rock"], "armor": ["Armură (+50 viață)", "Armor (+50 health)"],
 	"boots": ["Bocanci de alergat", "Running boots"],
@@ -63,6 +63,7 @@ const MISSIONS := [
 	{"id": "dino", "name": ["Invazia dinozaurilor", "Dinosaur invasion"], "desc": ["Elimină 8 dinozauri și vinde carnea lor", "Defeat 8 dinosaurs and sell their meat"], "stat": "dino", "qty": 8, "reward": 150},
 	{"id": "tornado", "name": ["Scapă de tornadă", "Escape the tornado"], "desc": ["Supraviețuiește 45 de secunde cu o tornadă pe urmele tale", "Survive 45 seconds with a tornado chasing you"], "stat": "tornado", "qty": 45, "reward": 120},
 	{"id": "jetpack", "name": ["Omul de fier", "Iron man"], "desc": ["Zboară 60 de secunde cu jetpack-ul din garaj (N)", "Fly 60 seconds with the jetpack from the garage (N)"], "stat": "jetfly", "qty": 60, "reward": 100},
+	{"id": "race", "name": ["Cursa orașului", "City race"], "desc": ["Treci prin 8 puncte de control cu orice vehicul (stâlpi verzi)", "Drive through 8 checkpoints with any vehicle (green pillars)"], "stat": "checkpoint", "qty": 8, "reward": 130},
 	{"id": "chute", "name": ["Parașutistul", "The skydiver"], "desc": ["Aterizează o dată cu parașuta", "Land once with a parachute"], "stat": "chute", "qty": 1, "reward": 40},
 	{"id": "wreck", "name": ["Demolatorul", "The demolisher"], "desc": ["Distruge 2 vehicule", "Destroy 2 vehicles"], "stat": "wreck", "qty": 2, "reward": 50},
 	{"id": "sleep", "name": ["Somn bun", "Good sleep"], "desc": ["Dormi o noapte într-un pat", "Sleep a night in a bed"], "stat": "sleep", "qty": 1, "reward": 15},
@@ -606,6 +607,7 @@ func _update_counters(delta: float) -> void:
 var dinos: Array = []
 var _dino_t := 0.0
 var tornado: Node3D
+var race_cp: Node3D
 var _torn_stat := 0.0
 
 func _update_events(delta: float) -> void:
@@ -631,6 +633,27 @@ func _update_events(delta: float) -> void:
 		for d in dinos:
 			if d.global_position.distance_to(p.global_position) > 90.0:
 				d.queue_free()
+	# cursa: puncte de control
+	if active_mission == "race" and p.alive:
+		if race_cp == null:
+			for i in 20:
+				var a3 := rng.randf() * TAU
+				var cand2 := p.global_position + Vector3(cos(a3), 0, sin(a3)) * rng.randf_range(70.0, 130.0)
+				if is_land_pos(cand2):
+					race_cp = Node3D.new()
+					CharacterBuilder.cyl(race_cp, 3.0, 40.0, Color(0.2, 1.0, 0.4, 0.4), Vector3(0, 20, 0))
+					CharacterBuilder.cyl(race_cp, 6.0, 0.4, Color(0.2, 1.0, 0.4, 0.7), Vector3(0, 0.3, 0))
+					add_child(race_cp)
+					race_cp.global_position = Vector3(cand2.x, 0.0, cand2.z)
+					break
+		elif Vector2(race_cp.global_position.x - p.global_position.x, race_cp.global_position.z - p.global_position.z).length() < 9.0:
+			stat("checkpoint")
+			Game.play_ui("good")
+			race_cp.queue_free()
+			race_cp = null
+	elif race_cp != null:
+		race_cp.queue_free()
+		race_cp = null
 	# tornada
 	if active_mission == "tornado" and p.alive:
 		if tornado == null:
@@ -1407,7 +1430,7 @@ func _refresh_shop() -> void:
 			var nm := item_name(k) + (" x%d" % qty if qty > 1 else "")
 			b.text = "%s  (%d)" % [nm, price]
 			b.custom_minimum_size = Vector2(290, 0)
-			var gear: bool = k in ["armor", "boots"]
+			var gear: bool = k in ["armor", "boots", "dmg1", "dmg2"]
 			b.disabled = coins < price or (gear and owned.get(k, false))
 			b.pressed.connect(func():
 				coins -= price
@@ -1420,6 +1443,9 @@ func _refresh_shop() -> void:
 				elif k == "boots":
 					owned[k] = true
 					player.base_speed = 8.0
+				elif k == "dmg1" or k == "dmg2":
+					owned[k] = true
+					player.dmg_mult = 1.6 if owned.get("dmg2", false) else 1.25
 				else:
 					inv[k] += qty
 				Game.play_ui("pickup")
@@ -1524,9 +1550,12 @@ func on_world_hit(collider: Object, shooter: Fighter, w: Dictionary) -> void:
 		blocks.erase(Vector3i((collider.global_position / 2.0).floor()))
 		collider.queue_free()
 
+var build_prefab := 0  # 0 bloc, 1 casa, 2 drum
+
 func _try_place() -> void:
-	if inv[block_type] <= 0:
-		say(tx("N-ai material. Taie copaci sau sparge pietre cu cuțitul (F).", "No material. Chop trees, mine rocks (F) or buy at the shop."))
+	var need := 1 if build_prefab == 0 else (38 if build_prefab == 1 else 6)
+	if inv[block_type] < need:
+		say(tx("N-ai destule materiale (trebuie %d). Taie copaci, sparge pietre (F) sau cumpără de la magazin." % need, "Not enough material (need %d). Chop trees, mine rocks (F) or buy at the shop." % need))
 		return
 	var cam := player.cam
 	var d := -cam.global_basis.z
@@ -1536,12 +1565,46 @@ func _try_place() -> void:
 		return
 	var p: Vector3 = r.position + r.normal * 1.0
 	var cell := Vector3i((p / 2.0).floor())
-	if blocks.has(cell):
+	if build_prefab == 0:
+		_put_block(cell, block_type, true)
 		return
+	var fx := Vector3i(1, 0, 0)
+	var fz := Vector3i(0, 0, 1)
+	if absf(d.x) > absf(d.z):
+		fx = Vector3i(int(signf(d.x)), 0, 0)
+		fz = Vector3i(0, 0, 1)
+	else:
+		fx = Vector3i(0, 0, int(signf(d.z)))
+		fz = Vector3i(1, 0, 0)
+	var n := 0
+	if build_prefab == 2:
+		for i in 6:
+			if _put_block(cell + fx * i, block_type, false):
+				n += 1
+	else:
+		for i in 4:
+			for j in 4:
+				var edge := i == 0 or j == 0 or i == 3 or j == 3
+				var door := i == 0 and (j == 1 or j == 2)
+				for h in 3:
+					var c2 := cell + fx * i + fz * j + Vector3i(0, h, 0)
+					if h < 2 and edge and not (door):
+						var t := "glass" if (h == 1 and (j == 1 or j == 2) and i == 3 and inv["glass"] > 0) else block_type
+						if _put_block(c2, t, false):
+							n += 1
+					elif h == 2:
+						if _put_block(c2, block_type, false):
+							n += 1
+	if n > 0:
+		Game.play_ui("pickup")
+
+func _put_block(cell: Vector3i, btype: String, check_player: bool) -> bool:
+	if inv.get(btype, 0) <= 0 or blocks.has(cell):
+		return false
 	var c := (Vector3(cell) + Vector3(0.5, 0.5, 0.5)) * 2.0
 	var pp := player.global_position
-	if absf(c.x - pp.x) < 1.5 and absf(c.z - pp.z) < 1.5 and c.y - 1.0 < pp.y + 1.8 and c.y + 1.0 > pp.y:
-		return
+	if check_player and absf(c.x - pp.x) < 1.5 and absf(c.z - pp.z) < 1.5 and c.y - 1.0 < pp.y + 1.8 and c.y + 1.0 > pp.y:
+		return false
 	var body := StaticBody3D.new()
 	body.collision_layer = Game.L_WORLD
 	var cs := CollisionShape3D.new()
@@ -1549,15 +1612,15 @@ func _try_place() -> void:
 	bs.size = Vector3(2, 2, 2)
 	cs.shape = bs
 	body.add_child(cs)
-	var col: Color = BLOCKS[block_type]
+	var col: Color = BLOCKS[btype]
 	var bmi := CharacterBuilder.box(body, Vector3(2, 2, 2), col, Vector3.ZERO)
-	if block_type == "glass":
+	if btype == "glass":
 		var gm := StandardMaterial3D.new()
 		gm.albedo_color = Color(0.6, 0.85, 1.0, 0.35)
 		gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		gm.roughness = 0.1
 		bmi.material_override = gm
-	elif block_type == "metal":
+	elif btype == "metal":
 		var mm2 := StandardMaterial3D.new()
 		mm2.albedo_color = col
 		mm2.metallic = 0.8
@@ -1565,13 +1628,14 @@ func _try_place() -> void:
 		bmi.material_override = mm2
 	CharacterBuilder.box(body, Vector3(2.02, 0.1, 2.02), col.darkened(0.25), Vector3(0, 0.5, 0))
 	CharacterBuilder.box(body, Vector3(2.02, 0.1, 2.02), col.darkened(0.25), Vector3(0, -0.5, 0))
-	body.set_meta("block", block_type)
+	body.set_meta("block", btype)
 	add_child(body)
 	body.global_position = c
 	blocks[cell] = body
-	inv[block_type] -= 1
+	inv[btype] -= 1
 	stat("blocks")
 	Game.play_sfx("hit", self, c)
+	return true
 
 func answer_quiz(i: int) -> void:
 	var was := quiz_open
@@ -1594,8 +1658,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		var bi: int = e.physical_keycode - KEY_1
 		if bi >= 0 and bi < BLOCK_ORDER.size():
 			block_type = BLOCK_ORDER[bi]
-		if e.physical_keycode == KEY_M:
-			pass
+		if e.physical_keycode == KEY_H:
+			build_prefab = (build_prefab + 1) % 3
+			say([tx("Mod: bloc câte unul", "Mode: single block"), tx("Mod: CASĂ întreagă (38 blocuri)", "Mode: whole HOUSE (38 blocks)"), tx("Mod: DRUM (6 blocuri)", "Mode: ROAD (6 blocks)")][build_prefab])
 
 func _spawn_vehicles() -> void:
 	var list := ["car", "moto", "taxi", "moto", "tank", "heli", "truck", "bus", "race", "bike", "scooter", "carriage", "police", "tractor", "ambulance", "firetruck"]
@@ -2139,7 +2204,7 @@ func _process(delta: float) -> void:
 	# text
 	_update_panel()
 	_update_time_label()
-	mode_label.text = (tx("CONSTRUIEȘTI: ", "BUILDING: ") + item_name(block_type) + tx("  (1-7 alegi materialul, click = pune, cuțit = sparge)", "  (1-7 pick material, click = place, knife = break)") + "  [%d]" % inv[block_type]) if build_mode else ""
+	mode_label.text = (tx("CONSTRUIEȘTI: ", "BUILDING: ") + item_name(block_type) + tx("  (1-7 material, H = bloc/casă/drum, click = pune, cuțit = sparge)", "  (1-7 material, H = block/house/road, click = place, knife = break)") + "  [%d]" % inv[block_type]) if build_mode else ""
 	var tips: Array = []
 	if not p.driving:
 		var nb: Car = null
