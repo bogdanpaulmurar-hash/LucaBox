@@ -14,17 +14,20 @@ var front: Array = []
 var body_color := Color("ef4444")
 
 const KINDS := {
-	"car": {"name": ["Mașină", "Car"], "max": 24.0, "turn": 1.7, "size": Vector3(2.0, 1.2, 4.2)},
-	"truck": {"name": ["TIR", "Truck"], "max": 19.0, "turn": 0.9, "size": Vector3(2.8, 3.2, 10.0)},
-	"bus": {"name": ["Autobuz", "Bus"], "max": 16.0, "turn": 1.1, "size": Vector3(2.6, 3.0, 8.5)},
-	"moto": {"name": ["Motocicletă", "Motorcycle"], "max": 30.0, "turn": 2.0, "size": Vector3(0.8, 1.3, 2.2)},
-	"bike": {"name": ["Bicicletă", "Bicycle"], "max": 11.0, "turn": 2.2, "size": Vector3(0.7, 1.2, 1.9)},
-	"scooter": {"name": ["Trotinetă electrică", "E-scooter"], "max": 14.0, "turn": 2.2, "size": Vector3(0.6, 1.2, 1.4)},
-	"carriage": {"name": ["Căruță cu cai", "Horse carriage"], "max": 10.0, "turn": 1.5, "size": Vector3(2.0, 2.0, 5.5)},
+	"car": {"name": ["Mașină", "Car"], "max": 40.0, "turn": 1.7, "size": Vector3(2.0, 1.2, 4.2)},
+	"truck": {"name": ["TIR", "Truck"], "max": 30.0, "turn": 0.9, "size": Vector3(2.8, 3.2, 10.0)},
+	"bus": {"name": ["Autobuz", "Bus"], "max": 26.0, "turn": 1.1, "size": Vector3(2.6, 3.0, 8.5)},
+	"moto": {"name": ["Motocicletă", "Motorcycle"], "max": 48.0, "turn": 2.0, "size": Vector3(0.8, 1.3, 2.2)},
+	"bike": {"name": ["Bicicletă", "Bicycle"], "max": 16.0, "turn": 2.2, "size": Vector3(0.7, 1.2, 1.9)},
+	"scooter": {"name": ["Trotinetă electrică", "E-scooter"], "max": 22.0, "turn": 2.2, "size": Vector3(0.6, 1.2, 1.4)},
+	"carriage": {"name": ["Căruță cu cai", "Horse carriage"], "max": 14.0, "turn": 1.5, "size": Vector3(2.0, 2.0, 5.5)},
 }
 var kind := "car"
 var marker: Label3D
 var half_h := 1.5
+var ai := false
+var ai_speed := 12.0
+var hit_cd := 0.0
 
 func _wheel(pos: Vector3, r: float, wd: float, col := Color("1f2937"), is_front := false) -> void:
 	var w := Node3D.new()
@@ -144,8 +147,29 @@ func _physics_process(delta: float) -> void:
 	if driver != null:
 		thr = Input.get_axis("back", "forward")
 		st = Input.get_axis("right", "left")
-	if thr != 0.0:
-		speed = move_toward(speed, thr * max_speed * (1.0 if thr > 0.0 else 0.4), 14.0 * delta)
+	elif ai:
+		hit_cd = maxf(0.0, hit_cd - delta)
+		thr = 0.0
+		var blocked := false
+		var fwd0 := -global_basis.z
+		var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.0, 0) + fwd0 * 3.0, global_position + Vector3(0, 1.0, 0) + fwd0 * 11.0, Game.L_BODY | Game.L_WORLD, [get_rid()])
+		if not get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			blocked = true
+		if blocked:
+			speed = move_toward(speed, 0.0, 30.0 * delta)
+		else:
+			speed = move_toward(speed, ai_speed, 6.0 * delta)
+		if absf(global_position.x) > 66.0 or absf(global_position.z) > 66.0:
+			rotation.y += PI
+			global_position += -global_basis.z * 3.0
+		var pl: Player = arena.player
+		if pl != null and pl.alive and hit_cd <= 0.0 and speed > 4.0 and pl.global_position.distance_to(global_position + fwd0 * 2.0) < 2.4:
+			hit_cd = 1.2
+			pl.take_damage(15.0, null)
+	if ai and driver == null:
+		pass
+	elif thr != 0.0:
+		speed = move_toward(speed, thr * max_speed * (1.0 if thr > 0.0 else 0.4), max_speed * 0.6 * delta)
 	else:
 		speed = move_toward(speed, 0.0, 8.0 * delta)
 	if driver != null and Input.is_action_pressed("jump"):
@@ -153,7 +177,7 @@ func _physics_process(delta: float) -> void:
 	if arena.is_water_at(global_position + Vector3(0, 0.3, 0)):
 		speed = move_toward(speed, 0.0, 25.0 * delta)
 	if absf(speed) > 0.5:
-		rotation.y += st * turn * delta * signf(speed) * clampf(absf(speed) / 8.0, 0.3, 1.0)
+		rotation.y += st * turn * delta * signf(speed) * clampf(absf(speed) / 8.0, 0.3, 1.0) * (1.0 - 0.5 * clampf(absf(speed) / max_speed, 0.0, 1.0))
 	var fwd := -global_basis.z
 	velocity.x = fwd.x * speed
 	velocity.z = fwd.z * speed

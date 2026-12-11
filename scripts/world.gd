@@ -43,6 +43,11 @@ const MISSIONS := [
 ]
 var stats := {}
 var cars: Array = []
+var seabed: StaticBody3D
+var water_mi: MeshInstance3D
+var chunks := {}
+var chunk_queue: Array = []
+var chunk_t := 0.0
 var active_mission := ""
 var mission_base := 0.0
 var done_missions: Array = []
@@ -56,6 +61,7 @@ func item_name(k: String) -> String:
 	return Game.pick(ITEM_NAMES[k])
 
 func _ready() -> void:
+	prop_parent = self
 	world_id = cfg.get("world", "island")
 	theme = WORLD_THEMES[world_id]
 	rng.seed = hash(world_id)
@@ -78,6 +84,8 @@ func _ready() -> void:
 	orb_t = 25.0
 	_spawn_creatures()
 	_spawn_vehicles()
+	if world_id == "town":
+		_spawn_traffic()
 	var HudScript = load("res://scripts/hud.gd")
 	hud = HudScript.new()
 	hud.arena = self
@@ -99,7 +107,7 @@ func _slab(r: Rect2, top: float, thick: float, color: Color, textured := false) 
 	cs.shape = bs
 	body.add_child(cs)
 	body.position = Vector3(r.get_center().x, top - thick / 2.0, r.get_center().y)
-	add_child(body)
+	(prop_parent if prop_parent != null else self).add_child(body)
 	var side := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(r.size.x, thick - 0.02, r.size.y)
@@ -137,36 +145,39 @@ func _build_terrain() -> void:
 			land_rects = [Rect2(-70, -70, 84, 140), Rect2(48, -70, 22, 140), Rect2(14, -70, 34, 58), Rect2(14, 20, 34, 50)]
 		"town":
 			land_rects = [Rect2(-70, -70, 140, 92), Rect2(-70, 22, 22, 48), Rect2(-22, 22, 92, 48), Rect2(-48, 48, 26, 22)]
-	_slab(Rect2(-W_HALF, -W_HALF, W_HALF * 2, W_HALF * 2), -5.0, 1.0, Color("d8c48a"))
+	seabed = StaticBody3D.new()
+	seabed.collision_layer = Game.L_WORLD
+	var sbc := CollisionShape3D.new()
+	var sbs := BoxShape3D.new()
+	sbs.size = Vector3(700, 1, 700)
+	sbc.shape = sbs
+	seabed.add_child(sbc)
+	seabed.position.y = -5.5
+	add_child(seabed)
+	var sbm := MeshInstance3D.new()
+	var sbp := PlaneMesh.new()
+	sbp.size = Vector2(700, 700)
+	sbm.mesh = sbp
+	sbm.material_override = _mat(Color("d8c48a"))
+	sbm.position.y = 0.5
+	seabed.add_child(sbm)
 	for r: Rect2 in land_rects:
 		_slab(r, 0.0, 5.0, Color(theme.floor_a), true)
 	# apa
-	var wm := MeshInstance3D.new()
+	water_mi = MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(W_HALF * 2, W_HALF * 2)
-	wm.mesh = pm
+	pm.size = Vector2(1400, 1400)
+	water_mi.mesh = pm
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.1, 0.5, 0.72, 0.6)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.roughness = 0.05
 	m.metallic = 0.3
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	wm.material_override = m
-	wm.position.y = WATER_Y
-	wm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(wm)
-	# ziduri invizibile
-	for d in [Vector3(0, 0, -1), Vector3(0, 0, 1), Vector3(-1, 0, 0), Vector3(1, 0, 0)]:
-		var wall := StaticBody3D.new()
-		wall.collision_layer = Game.L_WORLD
-		var wc := CollisionShape3D.new()
-		var ws := BoxShape3D.new()
-		var along := absf(d.x) < 0.5
-		ws.size = Vector3(W_HALF * 2 + 4 if along else 1.0, 40.0, 1.0 if along else W_HALF * 2 + 4)
-		wc.shape = ws
-		wall.add_child(wc)
-		wall.position = d * (W_HALF + 0.5) + Vector3(0, 10, 0)
-		add_child(wall)
+	water_mi.material_override = m
+	water_mi.position.y = WATER_Y
+	water_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(water_mi)
 	if world_id == "town":
 		for i in [-1, 1]:
 			CharacterBuilder.box(self, Vector3(W_HALF * 2, 0.04, 7.0), Color("3f3f46"), Vector3(0, 0.03, 0)).position.z = 0.0
@@ -175,13 +186,15 @@ func _build_terrain() -> void:
 		CharacterBuilder.box(self, Vector3(W_HALF * 2, 0.045, 0.3), Color("fde047"), Vector3(0, 0.05, 0))
 
 func on_land(p: Vector3, margin := 0.0) -> bool:
-	for r: Rect2 in land_rects:
-		if r.grow(-margin).has_point(Vector2(p.x, p.z)):
-			return true
-	return false
+	if absf(p.x) <= W_HALF and absf(p.z) <= W_HALF:
+		for r: Rect2 in land_rects:
+			if r.grow(-margin).has_point(Vector2(p.x, p.z)):
+				return true
+		return false
+	return world_id != "island"
 
 func is_water_at(p: Vector3) -> bool:
-	return absf(p.x) < W_HALF and absf(p.z) < W_HALF and p.y < WATER_Y + 0.3 and not on_land(p)
+	return p.y < WATER_Y + 0.3 and not on_land(p)
 
 func is_land_pos(p: Vector3) -> bool:
 	return on_land(p, 1.5)
@@ -217,6 +230,17 @@ func _build_props_world() -> void:
 				okc = false
 			if okc and rng.randf() < 0.8:
 				var kind: String = kinds[rng.randi() % kinds.size()]
+				if (world_id == "town" and kind == "building") or (world_id != "town" and kind == "tree" and rng.randf() < 0.04):
+					var fl := 1 + rng.randi() % 3 if world_id == "town" else 1
+					var yaw := 0.0
+					if world_id == "town":
+						if absf(c.y) >= absf(c.x):
+							yaw = PI if c.y > 0 else 0.0
+						else:
+							yaw = -PI / 2 if c.x > 0 else PI / 2
+					_build_enterable(c, fl, yaw)
+					z += step
+					continue
 				var p := _make_prop(kind)
 				var body := _add_prop(p.v, c, p.half, p.h)
 				if kind in ["tree", "pine"]:
@@ -225,6 +249,114 @@ func _build_props_world() -> void:
 					body.set_meta("harvest", {"kind": "stone", "hp": 4, "qty": 4})
 			z += step
 		x += step
+
+func _wbox(body: StaticBody3D, size: Vector3, pos: Vector3, color: Color, solid := true, emissive := false) -> void:
+	if size.x <= 0.01 or size.y <= 0.01 or size.z <= 0.01:
+		return
+	if solid:
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = size
+		cs.shape = bs
+		cs.position = pos
+		body.add_child(cs)
+	CharacterBuilder.box(body, size, color, pos, Vector3.ZERO, emissive)
+
+func _build_enterable(center: Vector2, floors: int, yaw: float) -> void:
+	var W := 12.0
+	var D := 10.0
+	var H := 3.2
+	var T := 0.4
+	var body := StaticBody3D.new()
+	body.collision_layer = Game.L_WORLD
+	body.position = Vector3(center.x, 0, center.y)
+	body.rotation.y = yaw
+	(prop_parent if prop_parent != null else self).add_child(body)
+	var wall_cols := ["d6c7a1", "c9a8a0", "a8b8c9", "b9c9a8", "d9b38c"]
+	var wc := Color(wall_cols[rng.randi() % wall_cols.size()])
+	var floor_c := Color("8b6f47")
+	var total := H * floors
+	# pereti spate si laterali (inalti cat cladirea)
+	_wbox(body, Vector3(W, total, T), Vector3(0, total / 2, -D / 2), wc)
+	_wbox(body, Vector3(T, total, D), Vector3(-W / 2, total / 2, 0), wc.darkened(0.05))
+	_wbox(body, Vector3(T, total, D), Vector3(W / 2, total / 2, 0), wc.darkened(0.05))
+	# perete fata cu usa (parter)
+	var door_w := 2.4
+	var side := (W - door_w) / 2.0
+	_wbox(body, Vector3(side, H, T), Vector3(-(door_w / 2 + side / 2), H / 2, D / 2), wc)
+	_wbox(body, Vector3(side, H, T), Vector3(door_w / 2 + side / 2, H / 2, D / 2), wc)
+	_wbox(body, Vector3(door_w, H - 2.6, T), Vector3(0, 2.6 + (H - 2.6) / 2, D / 2), wc)
+	# fata etaje
+	if floors > 1:
+		_wbox(body, Vector3(W, total - H, T), Vector3(0, H + (total - H) / 2, D / 2), wc)
+	# acoperis
+	_wbox(body, Vector3(W + 0.6, 0.4, D + 0.6), Vector3(0, total + 0.2, 0), Color("7f1d1d") if floors == 1 else Color("52525b"))
+	# podea interioara
+	_wbox(body, Vector3(W - 0.8, 0.1, D - 0.8), Vector3(0, 0.05, 0), floor_c, false)
+	# etaje si rampe
+	for k in range(1, floors):
+		var left := k % 2 == 1
+		var L := 6.0
+		var ox := -W / 2 + 0.4 + 1.6 if left else W / 2 - 0.4 - 1.6
+		var z0 := -D / 2 + 0.4 if left else D / 2 - 0.4 - 0.0
+		var z1 := z0 + L if left else z0 - L
+		var lvl := H * k
+		var zmin := minf(z0, z1)
+		var zmax := maxf(z0, z1)
+		# placa cu gaura pentru scara (latime 3.2 pe x)
+		var sx0 := ox - 1.6
+		var sx1 := ox + 1.6
+		var in0 := -W / 2 + 0.4
+		var in1 := W / 2 - 0.4
+		var zb0 := -D / 2 + 0.4
+		var zb1 := D / 2 - 0.4
+		# parti: stanga/dreapta de gaura (pe tot D) + fasia fara gaura in zona scarii
+		_wbox(body, Vector3(sx0 - in0, 0.3, zb1 - zb0), Vector3((in0 + sx0) / 2, lvl, (zb0 + zb1) / 2), floor_c)
+		_wbox(body, Vector3(in1 - sx1, 0.3, zb1 - zb0), Vector3((sx1 + in1) / 2, lvl, (zb0 + zb1) / 2), floor_c)
+		if zmin > zb0 + 0.01:
+			_wbox(body, Vector3(sx1 - sx0, 0.3, zmin - zb0), Vector3(ox, lvl, (zb0 + zmin) / 2), floor_c)
+		if zmax < zb1 - 0.01:
+			_wbox(body, Vector3(sx1 - sx0, 0.3, zb1 - zmax), Vector3(ox, lvl, (zmax + zb1) / 2), floor_c)
+		# rampa
+		var ang := atan2(H, L)
+		var rlen := sqrt(L * L + H * H)
+		var rb := StaticBody3D.new()
+		rb.collision_layer = Game.L_WORLD
+		body.add_child(rb)
+		var rcs := CollisionShape3D.new()
+		var rbs := BoxShape3D.new()
+		rbs.size = Vector3(3.0, 0.3, rlen)
+		rcs.shape = rbs
+		rb.add_child(rcs)
+		CharacterBuilder.box(rb, rbs.size, Color("a16207"), Vector3.ZERO)
+		rb.position = Vector3(ox, lvl - H / 2 - 0.15, (z0 + z1) / 2)
+		rb.rotation.x = -ang if left else ang
+	# usa si geamuri decor
+	CharacterBuilder.box(body, Vector3(door_w + 0.4, 0.15, 0.5), Color("3f2a1d"), Vector3(0, 2.65, D / 2 + 0.05))
+	for f in floors:
+		for x in [-4.0, 4.0]:
+			CharacterBuilder.box(body, Vector3(1.6, 1.3, 0.1), Color("7dd3fc"), Vector3(x, f * H + 1.7, D / 2 + 0.22), Vector3.ZERO, true)
+		CharacterBuilder.box(body, Vector3(1.6, 1.3, 0.1), Color("7dd3fc"), Vector3(0, f * H + 1.7, -D / 2 - 0.22), Vector3.ZERO, true) if false else null
+		# mobila decor + lumina
+		var lt := OmniLight3D.new()
+		lt.position = Vector3(0, f * H + 2.6, 0)
+		lt.omni_range = 9.0
+		lt.light_energy = 1.1
+		lt.shadow_enabled = false
+		body.add_child(lt)
+		var fz := 3.0 if f % 2 == 0 else -3.0
+		CharacterBuilder.box(body, Vector3(1.6, 0.8, 0.9), Color("92400e"), Vector3(3.0, f * H + 0.5, fz))
+		CharacterBuilder.box(body, Vector3(1.0, 0.4, 2.0), Color("e11d48"), Vector3(-3.0 if floors == 1 else 3.0, f * H + 0.3, -fz * 0.4))
+	if floors > 1:
+		var sign := Label3D.new()
+		sign.text = tx("BLOC", "APARTMENTS")
+		sign.font_size = 90
+		sign.pixel_size = 0.01
+		sign.outline_size = 14
+		sign.position = Vector3(0, 3.2 * 1.0 + 0.3 + 2.0, D / 2 + 0.35)
+		body.add_child(sign)
+	if prop_parent == self or prop_parent == null:
+		rects.append(Rect2(center - Vector2(W, D) / 2.0 - Vector2(0.5, 0.5), Vector2(W, D) + Vector2(1, 1)))
 
 func _build_shop() -> void:
 	var v := Node3D.new()
@@ -541,6 +673,124 @@ func _spawn_vehicles() -> void:
 		cars.append(v)
 		n += 1
 
+func _chunk_of(p: Vector3) -> Vector2i:
+	return Vector2i(int(floor((p.x + 70.0) / 140.0)), int(floor((p.z + 70.0) / 140.0)))
+
+func _update_chunks(delta: float) -> void:
+	chunk_t -= delta
+	if chunk_t <= 0.0:
+		chunk_t = 0.4
+		var pc := _chunk_of(player.global_position)
+		for dx in range(-1, 2):
+			for dz in range(-1, 2):
+				var k := Vector2i(pc.x + dx, pc.y + dz)
+				if k != Vector2i(0, 0) and not chunks.has(k) and not (k in chunk_queue):
+					chunk_queue.append(k)
+		for k in chunks.keys():
+			if maxi(absi(k.x - pc.x), absi(k.y - pc.y)) > 2:
+				chunks[k].queue_free()
+				chunks.erase(k)
+		chunk_queue = chunk_queue.filter(func(k): return maxi(absi(k.x - pc.x), absi(k.y - pc.y)) <= 1)
+	if not chunk_queue.is_empty():
+		var nk: Vector2i = chunk_queue.pop_front()
+		if not chunks.has(nk):
+			_gen_chunk(nk.x, nk.y)
+	var sp := player.global_position
+	seabed.global_position = Vector3(snappedf(sp.x, 50.0), -5.5, snappedf(sp.z, 50.0))
+	water_mi.global_position = Vector3(snappedf(sp.x, 20.0), WATER_Y, snappedf(sp.z, 20.0))
+
+func _gen_chunk(cx: int, cz: int) -> void:
+	var node := Node3D.new()
+	add_child(node)
+	chunks[Vector2i(cx, cz)] = node
+	if world_id == "island":
+		return
+	var crng := RandomNumberGenerator.new()
+	crng.seed = hash(Vector3i(cx, cz, world_id.hash()))
+	var org := Vector2(cx * 140.0, cz * 140.0)
+	prop_parent = node
+	_slab(Rect2(org - Vector2(70, 70), Vector2(140, 140)), 0.0, 5.0, Color(theme.floor_a), true)
+	if world_id == "town":
+		CharacterBuilder.box(node, Vector3(7.0, 0.04, 140.0), Color("3f3f46"), Vector3(org.x, 0.03, org.y))
+		CharacterBuilder.box(node, Vector3(140.0, 0.04, 7.0), Color("3f3f46"), Vector3(org.x, 0.03, org.y))
+		CharacterBuilder.box(node, Vector3(0.3, 0.045, 140.0), Color("fde047"), Vector3(org.x, 0.05, org.y))
+		CharacterBuilder.box(node, Vector3(140.0, 0.045, 0.3), Color("fde047"), Vector3(org.x, 0.05, org.y))
+	var kinds: Array = theme.props
+	var step := 13.0 if world_id == "wild" else 18.0
+	var x := -70.0 + 7.0
+	while x < 70.0 - 5.0:
+		var z := -70.0 + 7.0
+		while z < 70.0 - 5.0:
+			var lc := Vector2(x + crng.randf_range(-3, 3), z + crng.randf_range(-3, 3))
+			var skip := world_id == "town" and (absf(lc.x) < 9.0 or absf(lc.y) < 9.0)
+			if not skip and crng.randf() < 0.55:
+				var c := org + lc
+				var kind: String = kinds[crng.randi() % kinds.size()]
+				if world_id == "town" and kind == "building" and crng.randf() < 0.45:
+					var yaw := 0.0
+					if absf(lc.y) >= absf(lc.x):
+						yaw = PI if lc.y > 0 else 0.0
+					else:
+						yaw = -PI / 2 if lc.x > 0 else PI / 2
+					_build_enterable(c, 1 + crng.randi() % 3, yaw)
+				else:
+					if kind == "building":
+						kind = "crate"
+					var saved := rng
+					rng = crng
+					var p := _make_prop(kind)
+					rng = saved
+					var body := _add_prop(p.v, c, p.half, p.h)
+					if kind in ["tree", "pine"]:
+						body.set_meta("harvest", {"kind": "wood", "hp": 4, "qty": 5})
+					elif kind == "rock":
+						body.set_meta("harvest", {"kind": "stone", "hp": 4, "qty": 4})
+			z += step
+		x += step
+	prop_parent = self
+	var spec: Dictionary = {"wild": {"deer": 3, "boar": 2, "rabbit": 3}, "town": {"rabbit": 3, "boar": 1}}[world_id]
+	for k in spec:
+		for i in spec[k]:
+			var cr := Creature.new()
+			cr.kind = k
+			cr.arena = self
+			node.add_child(cr)
+			cr.global_position = Vector3(org.x + crng.randf_range(-60, 60), 0.3, org.y + crng.randf_range(-60, 60))
+
+func _spawn_traffic() -> void:
+	var cols := ["ef4444", "3b82f6", "facc15", "22c55e", "f97316", "a855f7", "e5e7eb"]
+	var kinds := ["car", "car", "bus", "truck", "car", "moto"]
+	for i in 8:
+		var v := Car.new()
+		v.kind = kinds[i % kinds.size()]
+		v.body_color = Color(cols[i % cols.size()])
+		v.arena = self
+		v.ai = true
+		v.ai_speed = rng.randf_range(8.0, 14.0)
+		add_child(v)
+		# doua benzi: pe axa x (z=-1.8 / +1.8) si pe axa z (x=±1.8)
+		var along_x := i % 2 == 0
+		var lane := 1.8 if (i / 2) % 2 == 0 else -1.8
+		if along_x:
+			v.global_position = Vector3(rng.randf_range(-60, 60), 0.3, lane)
+			v.rotation.y = PI / 2 if lane > 0 else -PI / 2
+		else:
+			v.global_position = Vector3(lane, 0.3, rng.randf_range(-60, 20))
+			v.rotation.y = 0.0 if lane > 0 else PI
+		if v.marker:
+			v.marker.queue_free()
+			v.marker = null
+	for i in 14:
+		var wk := Walker.new()
+		wk.arena = self
+		add_child(wk)
+		var on_x := i % 2 == 0
+		var off := 5.5 if (i / 2) % 2 == 0 else -5.5
+		wk.global_position = Vector3(rng.randf_range(-60, 60), 0.1, off) if on_x else Vector3(off, 0.1, rng.randf_range(-60, 20))
+		wk.dir = Vector3(1, 0, 0) if on_x else Vector3(0, 0, 1)
+		if rng.randf() < 0.5:
+			wk.dir = -wk.dir
+
 func _toggle_car() -> void:
 	var p := player
 	if p.driving:
@@ -601,6 +851,7 @@ func _process(delta: float) -> void:
 	super._process(delta)
 	if ended or get_tree().paused:
 		return
+	_update_chunks(delta)
 	var p := player
 	# nevoi
 	if p.alive:

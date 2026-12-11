@@ -10,7 +10,8 @@
 |---|---|
 | W A S D | mișcare |
 | Mouse | țintire |
-| Click stânga / dreapta | tragi / țintești (zoom) |
+| Săgeți | merg la fel ca WASD |
+| Click stânga / dreapta | tragi / țintești (zoom; la pușca de asalt și lunetist apare luneta) |
 | R | reîncarcă |
 | 1-9, rotiță, Q / E | schimbă arma |
 | V | schimbă vederea (la persoana a treia / prima) |
@@ -42,6 +43,10 @@ Din meniu: **Lumea deschisă**, apoi alegi lumea: Insula Tropicală (ocean cu pe
 - Dacă mori, pierzi jumătate din monede și reapari lângă magazin.
 - **Misiuni**: la magazin (T) alegi o misiune (vânătoare, pescuit, tăiat lemne, construit, înot, întrebări, comerț, rechin/căprioare după lume). Progresul apare pe ecran, iar la final primești monede.
 - Orb-urile „?” cu întrebări dau și monede.
+
+## Lumea fără margini și clădiri
+- În lumea deschisă harta nu se termină: mergi oricât și apar zone noi (pe insulă, ocean).
+- În Orășel poți intra în case și blocuri (3 etaje, cu scări-rampă). Mai sunt trafic și pietoni.
 
 ## Actualizări
 La pornire jocul verifică singur versiunea nouă. Dacă există, apare **Actualizează acum** în meniu (sau descarci manual de la Releases).

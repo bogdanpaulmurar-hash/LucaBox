@@ -10,7 +10,7 @@ const HALF := 32.0
 const THEMES := {
 	"city": {
 		"name": ["Orașul Neon", "Neon City"], "desc": ["Clădiri înalte, noapte și lumini de neon", "Tall buildings, night and neon lights"],
-		"floor_a": "3b4252", "floor_b": "434c5e", "wall": "1e293b", "sky_top": "0b1026", "sky_hor": "3b2a6b", "ground": "11162a",
+		"floor_a": "4d5870", "floor_b": "56627c", "wall": "1e293b", "sky_top": "0b1026", "sky_hor": "3b2a6b", "ground": "11162a",
 		"fog": "1a1740", "fog_d": 0.012, "sun": 0.35, "sun_col": "9fb4ff", "amb": 0.9, "accent": "06b6d4",
 		"props": ["building", "building", "building", "crate", "wall", "crate"]},
 	"jungle": {
@@ -20,8 +20,8 @@ const THEMES := {
 		"props": ["tree", "tree", "tree", "rock", "ruin", "wall"]},
 	"space": {
 		"name": ["Stația Spațială", "Space Station"], "desc": ["Containere, piloni luminoși și stele", "Containers, glowing pillars and stars"],
-		"floor_a": "27303f", "floor_b": "2f3a4d", "wall": "0f172a", "sky_top": "02030a", "sky_hor": "1b1038", "ground": "02030a",
-		"fog": "070a1c", "fog_d": 0.006, "sun": 0.6, "sun_col": "c7d2fe", "amb": 0.8, "accent": "a855f7",
+		"floor_a": "3d4a66", "floor_b": "465575", "wall": "0f172a", "sky_top": "02030a", "sky_hor": "1b1038", "ground": "02030a",
+		"fog": "151a3a", "fog_d": 0.004, "sun": 0.6, "sun_col": "c7d2fe", "amb": 0.8, "accent": "a855f7",
 		"props": ["container", "container", "pillar", "pillar", "crate", "wall"]},
 	"desert": {
 		"name": ["Deșertul de Aur", "Golden Desert"], "desc": ["Piramide, cactuși și soare puternic", "Pyramids, cacti and a bright sun"],
@@ -82,6 +82,7 @@ var orb_t := 14.0
 var orb_life := 0.0
 var _fx_mats := {}
 var survival := false
+var prop_parent: Node
 var build_mode := false
 var shop_open := false
 
@@ -144,6 +145,10 @@ func _build_env() -> void:
 	if survival:
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = Color(0.9, 0.9, 0.92)
+	elif cfg.get("arena", "") in ["city", "space"]:
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(0.55, 0.62, 0.9)
+		env.ambient_light_energy = 1.1
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 0.6
 	env.fog_enabled = true
@@ -236,8 +241,10 @@ func _add_prop(visual: Node3D, center: Vector2, half: Vector2, height: float) ->
 	cs.position.y = height / 2.0
 	body.add_child(cs)
 	body.add_child(visual)
-	add_child(body)
-	rects.append(Rect2(center - half, half * 2.0))
+	var par: Node = prop_parent if prop_parent != null else self
+	par.add_child(body)
+	if par == self:
+		rects.append(Rect2(center - half, half * 2.0))
 	return body
 
 func _build_props() -> void:

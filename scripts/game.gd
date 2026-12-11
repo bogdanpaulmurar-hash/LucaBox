@@ -51,6 +51,11 @@ func _setup_input() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = map[a]
 			InputMap.action_add_event(a, ev)
+	var arrows := {"forward": KEY_UP, "back": KEY_DOWN, "left": KEY_LEFT, "right": KEY_RIGHT}
+	for a in arrows:
+		var ev2 := InputEventKey.new()
+		ev2.physical_keycode = arrows[a]
+		InputMap.action_add_event(a, ev2)
 	for a in ["fire", "aim"]:
 		if not InputMap.has_action(a):
 			InputMap.add_action(a)

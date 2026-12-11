@@ -16,6 +16,7 @@ var orb_label: Label
 var hint_label: Label
 var flash: ColorRect
 var crosshair: Control
+var scope: Control
 var hit_mark: Control
 var quiz_panel: PanelContainer
 var quiz_title: Label
@@ -60,6 +61,24 @@ func _ready() -> void:
 			crosshair.draw_line(v * 6.0, v * 14.0, c, 2.5)
 		crosshair.draw_circle(Vector2.ZERO, 2.0, c))
 	root.add_child(crosshair)
+	scope = Control.new()
+	scope.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scope.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scope.visible = false
+	scope.draw.connect(func():
+		var sz := scope.size
+		var c := sz / 2.0
+		var r := minf(sz.x, sz.y) * 0.42
+		scope.draw_arc(c, r + 1500.0, 0.0, TAU, 180, Color(0, 0, 0, 1), 3000.0)
+		scope.draw_arc(c, r, 0.0, TAU, 120, Color(0, 0, 0, 1), 4.0)
+		scope.draw_line(Vector2(c.x - r, c.y), Vector2(c.x + r, c.y), Color(0, 0, 0, 0.85), 2.0)
+		scope.draw_line(Vector2(c.x, c.y - r), Vector2(c.x, c.y + r), Color(0, 0, 0, 0.85), 2.0)
+		for i in range(1, 6):
+			scope.draw_line(Vector2(c.x + i * r / 6.0, c.y - 5), Vector2(c.x + i * r / 6.0, c.y + 5), Color(0, 0, 0, 0.85), 2.0)
+			scope.draw_line(Vector2(c.x - i * r / 6.0, c.y - 5), Vector2(c.x - i * r / 6.0, c.y + 5), Color(0, 0, 0, 0.85), 2.0)
+			scope.draw_line(Vector2(c.x - 5, c.y + i * r / 6.0), Vector2(c.x + 5, c.y + i * r / 6.0), Color(0, 0, 0, 0.85), 2.0)
+		scope.draw_circle(c, 2.5, Color(1, 0.2, 0.2, 1)))
+	root.add_child(scope)
 	hit_mark = Control.new()
 	hit_mark.set_anchors_preset(Control.PRESET_CENTER)
 	hit_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -97,12 +116,12 @@ func _ready() -> void:
 	# jos stanga
 	var bl := VBoxContainer.new()
 	bl.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	bl.position = Vector2(20, -80)
+	bl.position = Vector2(24, -190)
 	root.add_child(bl)
-	hp_label = _lbl("100", 24, Color("86efac"))
+	hp_label = _lbl("100", 38, Color("86efac"))
 	bl.add_child(hp_label)
 	hp_bar = ProgressBar.new()
-	hp_bar.custom_minimum_size = Vector2(280, 22)
+	hp_bar.custom_minimum_size = Vector2(380, 30)
 	hp_bar.show_percentage = false
 	var fg := StyleBoxFlat.new()
 	fg.bg_color = Color("22c55e")
@@ -271,7 +290,7 @@ func _process(delta: float) -> void:
 	var p: Player = arena.player
 	hp_bar.max_value = p.max_hp
 	hp_bar.value = maxf(p.hp, 0.0)
-	hp_label.text = "♥ %d" % int(maxf(p.hp, 0.0))
+	hp_label.text = "%s ♥ %d" % [Game.t("life"), int(maxf(p.hp, 0.0))]
 	var s := arena.time_left
 	timer_label.text = "%d:%02d" % [int(s) / 60, int(s) % 60]
 	var w := p.weapon()
@@ -280,6 +299,12 @@ func _process(delta: float) -> void:
 	else:
 		ammo_label.text = Game.pick(w.name) if w.kind == "melee" else "%s   %d / ∞" % [Game.pick(w.name), p.ammo]
 	flash.color.a = maxf(0.0, flash.color.a - delta * 0.9)
+	var scoped: bool = w.get("scope", false) and Input.is_action_pressed("aim") and p.alive and not p.driving and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if scoped != scope.visible:
+		scope.visible = scoped
+		crosshair.visible = not scoped
+		p.model.visible = not scoped and not p.driving
+		scope.queue_redraw()
 	if _hit_t > 0.0:
 		_hit_t -= delta
 		if _hit_t <= 0.0:

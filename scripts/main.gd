@@ -41,7 +41,7 @@ func _shots() -> void:
 			screen.player.pitch = 0.1
 			await get_tree().create_timer(2.0).timeout
 		get_viewport().get_texture().get_image().save_png(out + "w_" + wid + ".png")
-	for id in []:
+	for id in ["space", "city"]:
 		start_arena({"arena": id, "players": 8, "difficulty": "normal"})
 		await get_tree().create_timer(4.0).timeout
 		get_viewport().get_texture().get_image().save_png(out + id + ".png")
@@ -464,6 +464,13 @@ func _selftest() -> void:
 		print("WORLD ", wid, " in_water=", pl.in_water, " y=", pl.global_position.y, " creatures=", get_tree().get_nodes_in_group("creature").size())
 		for cr in get_tree().get_nodes_in_group("creature").slice(0, 5):
 			cr.take_damage(999.0, pl)
+		pl.global_position = Vector3(220, 3.0, 160)
+		for i in 240:
+			await get_tree().physics_frame
+		print("  far: chunks=", w.chunks.size(), " y=", pl.global_position.y, " water=", pl.in_water)
+		pl.global_position = Vector3(0, 3.0, 40)
+		for i in 60:
+			await get_tree().physics_frame
 		w.inv.wood = 3
 		w.block_type = "wood"
 		w.build_mode = true
