@@ -17,12 +17,26 @@
 | Shift | aleargă |
 | Spațiu | sare |
 | Esc | pauză |
+| F | cuțit (taie copaci, sparge pietre, vânează) |
+| C / X | mănâncă / bea |
+| T | magazin (lângă clădirea MAGAZIN) |
+| B | mod construcție (1 lemn, 2 piatră, click = pune, cuțit = sparge) |
+| Ctrl / Spațiu | scufundă / urcă (în apă) |
 
 ## Cum se joacă
 - Alegi arena și numărul de jucători, apoi **Start**. Primul la 15 eliminări sau 5 minute câștigă.
 - Lumina „?” din arenă: atinge-o și răspunde la întrebare (tastele 1-4) pentru viață și un fapt nou.
 - **Personajul meu**: cap, pălărie, ochelari, culori, nume.
 - **Setări**: limba (RO/EN), grafica, mouse, volum, ecran complet, grafică realistă (cere placă video bună).
+
+## Lumea deschisă (supraviețuire)
+Din meniu: **Lumea deschisă**, apoi alegi lumea: Insula Tropicală (ocean cu pești și rechini), Pădurea Vânătorilor (lac, căprioare, mistreți, iepuri) sau Orășelul (străzi, clădiri, magazin).
+- Ți se face foame și sete; fără mâncare și apă pierzi viață. Sub apă ai aer limitat (~25 s).
+- Vânează animale și pești: lasă carne/pește pe care îl iei atingându-l. Mănânci cu **C**, bei cu **X**.
+- La **Magazin** vinzi carne, pește, lemn, piatră și cumperi apă, pâine, tratament. Monedele sunt doar în joc (nu se cheltuie bani reali).
+- Cu **cuțitul** tai copaci (lemn) și spargi pietre, apoi construiești cu **B**.
+- Dacă mori, pierzi jumătate din monede și reapari lângă magazin.
+- Orb-urile „?” cu întrebări dau și monede.
 
 ## Actualizări
 La pornire jocul verifică singur versiunea nouă. Dacă există, apare **Actualizează acum** în meniu (sau descarci manual de la Releases).
@@ -36,4 +50,4 @@ La pornire jocul verifică singur versiunea nouă. Dacă există, apare **Actual
 - Un push în `main` construiește și publică `.exe`; versiunea e `config/version` în `project.godot`.
 
 ## Planificat
-Grenade · lume deschisă cu străzi și clădiri · vehicule (mașini, tancuri, elicoptere, avioane) · construit clădiri și tăiat copaci ca în Minecraft · misiuni · joc online privat cu prieteni.
+Grenade · vehicule (mașini, tancuri, elicoptere, avioane) · construit clădiri și tăiat copaci ca în Minecraft · misiuni · joc online privat cu prieteni.

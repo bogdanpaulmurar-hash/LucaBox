@@ -32,7 +32,15 @@ func _shots() -> void:
 	show_arena_select()
 	await get_tree().create_timer(0.5).timeout
 	get_viewport().get_texture().get_image().save_png(out + "select.png")
-	for id in ["city", "jungle", "space", "desert", "snow", "candy"]:
+	for wid in ["island", "wild", "town"]:
+		start_world({"world": wid})
+		await get_tree().create_timer(3.0).timeout
+		if wid == "island":
+			screen.player.global_position = Vector3(36, 1.0, 0)
+			screen.player.yaw = -PI / 2
+			await get_tree().create_timer(2.0).timeout
+		get_viewport().get_texture().get_image().save_png(out + "w_" + wid + ".png")
+	for id in []:
 		start_arena({"arena": id, "players": 8, "difficulty": "normal"})
 		await get_tree().create_timer(4.0).timeout
 		get_viewport().get_texture().get_image().save_png(out + id + ".png")
@@ -111,6 +119,7 @@ func show_menu() -> void:
 	sp.custom_minimum_size = Vector2(0, 20)
 	v.add_child(sp)
 	v.add_child(_btn(Game.t("play"), show_arena_select))
+	v.add_child(_btn(Game.t("openworld"), show_world_select))
 	v.add_child(_btn(Game.t("customize"), show_customize))
 	v.add_child(_btn(Game.t("settings"), show_settings))
 	if OS.get_name() != "Web":
@@ -208,6 +217,35 @@ func show_arena_select() -> void:
 	go.add_theme_font_size_override("font_size", 28)
 	row3.add_child(go)
 	_set_screen(c)
+
+# ---------- lumea deschisa ----------
+func show_world_select() -> void:
+	var c := _root_control()
+	var m := MarginContainer.new()
+	m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for sd in ["left", "right", "top", "bottom"]:
+		m.add_theme_constant_override("margin_" + sd, 40)
+	c.add_child(m)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	m.add_child(v)
+	v.add_child(_lbl(Game.t("choose_world"), 40, Color("fbbf24")))
+	for id in ["island", "wild", "town"]:
+		var th: Dictionary = Arena.WORLD_THEMES[id]
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(700, 100)
+		b.text = "%s\n%s" % [Game.pick(th.name), Game.pick(th.desc)]
+		b.add_theme_font_size_override("font_size", 22)
+		b.pressed.connect(func(): start_world({"world": id}))
+		v.add_child(b)
+	v.add_child(_btn(Game.t("back"), show_menu))
+	_set_screen(c)
+
+func start_world(cfg: Dictionary) -> void:
+	var w := World.new()
+	w.cfg = cfg
+	w.request_menu.connect(show_menu)
+	_set_screen(w)
 
 # ---------- personaj ----------
 func show_customize() -> void:
@@ -409,6 +447,36 @@ func _selftest() -> void:
 		print("ARENA ", id, " fighters=", a.fighters.size(), " kills=", total_kills, " props=", a.rects.size())
 		a.open_quiz()
 		a.answer_quiz(0)
+	for wid in ["island", "wild", "town"]:
+		start_world({"world": wid})
+		await get_tree().process_frame
+		var w: World = screen
+		for i in 120:
+			await get_tree().physics_frame
+		var pl: Player = w.player
+		# in apa
+		pl.global_position = Vector3(40, 1.0, 0) if wid == "island" else Vector3(30, 1.0, 0)
+		if wid == "town":
+			pl.global_position = Vector3(-35, 1.0, 35)
+		for i in 120:
+			await get_tree().physics_frame
+		print("WORLD ", wid, " in_water=", pl.in_water, " y=", pl.global_position.y, " creatures=", get_tree().get_nodes_in_group("creature").size())
+		for cr in get_tree().get_nodes_in_group("creature").slice(0, 5):
+			cr.take_damage(999.0, pl)
+		w.inv.wood = 3
+		w.block_type = "wood"
+		w.build_mode = true
+		pl.global_position = w.shop_pos + Vector3(0, 0.5, 9)
+		for i in 60:
+			await get_tree().physics_frame
+		w._try_place()
+		w.eat()
+		w.drink()
+		w.open_shop()
+		w.close_shop()
+		for i in 120:
+			await get_tree().physics_frame
+		print("  pickups=", w.pickups.size(), " blocks=", w.blocks.size(), " hunger=", int(w.hunger))
 	print("SELFTEST OK")
 	get_tree().quit(0)
 

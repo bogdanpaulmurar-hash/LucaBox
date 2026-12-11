@@ -23,6 +23,8 @@ var aim_pitch := 0.0
 var want_dir := Vector3.ZERO
 var want_jump := false
 var sprint := false
+var dive := false
+var in_water := false
 var base_speed := 6.0
 var slow_t := 0.0
 var invul_t := 0.0
@@ -93,12 +95,20 @@ func _physics_process(delta: float) -> void:
 		want_jump = false
 	else:
 		_think(delta)
-	var spd := base_speed * (1.6 if sprint else 1.0) * (0.55 if slow_t > 0.0 else 1.0)
+	in_water = arena.is_water_at(global_position + Vector3(0, 0.2, 0))
+	var spd := base_speed * (1.6 if sprint else 1.0) * (0.55 if slow_t > 0.0 else 1.0) * (0.6 if in_water else 1.0)
 	var on_floor := is_on_floor()
 	var accel := 40.0 if on_floor else 12.0
 	velocity.x = move_toward(velocity.x, want_dir.x * spd, accel * delta)
 	velocity.z = move_toward(velocity.z, want_dir.z * spd, accel * delta)
-	if on_floor:
+	if in_water:
+		var target := clampf((-0.75 - global_position.y) * 2.0, -1.5, 1.5)
+		if want_jump:
+			target = 4.0
+		elif dive:
+			target = -3.5
+		velocity.y = move_toward(velocity.y, target, 18.0 * delta)
+	elif on_floor:
 		if want_jump:
 			velocity.y = 8.0
 	else:

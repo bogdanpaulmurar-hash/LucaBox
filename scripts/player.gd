@@ -8,6 +8,7 @@ var arm: SpringArm3D
 var cam: Camera3D
 var fov_target := 75.0
 var first_person := false
+var prev_w := 0
 
 func _ready() -> void:
 	super._ready()
@@ -34,12 +35,14 @@ func _unhandled_input(e: InputEvent) -> void:
 		yaw -= e.relative.x * s
 		pitch = clampf(pitch - e.relative.y * s, deg_to_rad(-65), deg_to_rad(70))
 	elif e is InputEventMouseButton and e.pressed:
+		if arena.build_mode:
+			return
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
 			equip(weapon_idx - 1)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			equip(weapon_idx + 1)
 	elif e is InputEventKey and e.pressed and not e.echo:
-		if arena.quiz_open:
+		if arena.quiz_open or arena.build_mode:
 			return
 		var n: int = e.physical_keycode - KEY_1
 		if n >= 0 and n < 9 and n < Weapons.LIST.size():
@@ -53,6 +56,13 @@ func _think(delta: float) -> void:
 	want_dir = (global_transform.basis * Vector3(v.x, 0, v.y)).normalized() * minf(v.length(), 1.0)
 	want_jump = Input.is_action_pressed("jump")
 	sprint = Input.is_action_pressed("sprint") and v.y < 0.1
+	dive = Input.is_action_pressed("dive")
+	if Input.is_action_just_pressed("knife"):
+		if weapon().kind == "melee":
+			equip(prev_w)
+		else:
+			prev_w = weapon_idx
+			equip(Weapons.LIST.size() - 1)
 	if Input.is_action_just_pressed("view"):
 		first_person = not first_person
 		arm.spring_length = 0.0 if first_person else 3.6
@@ -67,7 +77,7 @@ func _think(delta: float) -> void:
 	var w := weapon()
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var want_fire: bool = Input.is_action_pressed("fire") if w.auto else Input.is_action_just_pressed("fire")
-		if want_fire:
+		if want_fire and not arena.build_mode:
 			var d := -cam.global_basis.z
 			try_fire(cam.global_position + d * 2.2, d)
 		fov_target = 75.0 / (w.zoom if Input.is_action_pressed("aim") else 1.0)

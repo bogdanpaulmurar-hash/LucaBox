@@ -14,7 +14,11 @@ const LIST := [
 	{"id": "minigun", "name": ["Minigun", "Minigun"], "dmg": 6.0, "rate": 25.0, "mag": 100, "reload": 3.0, "spread": 0.05, "pellets": 1, "range": 80.0, "kind": "bullet", "auto": true, "color": Color("52525b"), "len": 0.85, "sfx": "rifle", "zoom": 1.2},
 	{"id": "bow", "name": ["Arc cu Săgeți", "Hunter Bow"], "dmg": 45.0, "rate": 1.2, "mag": 1, "reload": 0.8, "spread": 0.003, "pellets": 1, "range": 90.0, "kind": "arrow", "auto": false, "color": Color("92400e"), "len": 0.6, "sfx": "hit", "zoom": 1.6},
 	{"id": "frost", "name": ["Pușca de Gheață", "Frost Gun"], "dmg": 12.0, "rate": 6.0, "mag": 30, "reload": 1.6, "spread": 0.02, "pellets": 1, "range": 70.0, "kind": "frost", "auto": true, "color": Color("7dd3fc"), "len": 0.6, "sfx": "laser", "zoom": 1.4},
+	{"id": "knife", "name": ["Cuțit", "Knife"], "dmg": 35.0, "rate": 2.2, "mag": 999, "reload": 0.1, "spread": 0.0, "pellets": 1, "range": 3.4, "kind": "melee", "auto": false, "color": Color("cbd5e1"), "len": 0.3, "sfx": "hit", "zoom": 1.0},
 ]
+
+static func combat_count() -> int:
+	return LIST.size() - 1
 
 static func tracer_color(w: Dictionary) -> Color:
 	match w.kind:

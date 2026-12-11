@@ -142,7 +142,7 @@ func _ready() -> void:
 	root.add_child(center_label)
 	hint_label = _lbl(Game.t("controls"), 16, Color(1, 1, 1, 0.85))
 	hint_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	hint_label.position = Vector2(-450, -78)
+	hint_label.position = Vector2(-450, -110)
 	hint_label.custom_minimum_size = Vector2(900, 0)
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -162,6 +162,10 @@ func _ready() -> void:
 	qv.add_child(quiz_body)
 	root.add_child(quiz_panel)
 	_build_pause()
+	if arena.survival:
+		timer_label.visible = false
+		goal_label.visible = false
+		score_label.visible = false
 
 func _build_pause() -> void:
 	pause_panel = PanelContainer.new()
@@ -190,7 +194,7 @@ func _toggle_pause(p: bool) -> void:
 	arena.set_paused(p)
 
 func _input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE and not arena.ended:
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE and not arena.ended and not arena.shop_open:
 		_toggle_pause(not arena.paused_ui)
 		get_viewport().set_input_as_handled()
 
@@ -270,7 +274,7 @@ func _process(delta: float) -> void:
 	if p.reload_left > 0.0:
 		ammo_label.text = "%s  %s" % [Game.pick(w.name), Game.t("reloading")]
 	else:
-		ammo_label.text = "%s   %d / ∞" % [Game.pick(w.name), p.ammo]
+		ammo_label.text = Game.pick(w.name) if w.kind == "melee" else "%s   %d / ∞" % [Game.pick(w.name), p.ammo]
 	flash.color.a = maxf(0.0, flash.color.a - delta * 0.9)
 	if _hit_t > 0.0:
 		_hit_t -= delta
@@ -286,6 +290,8 @@ func _process(delta: float) -> void:
 		_hint_t -= delta
 		if _hint_t <= 0.0:
 			hint_label.visible = false
+	if arena.survival:
+		score_label.visible = false
 	if arena.orb != null and arena.orb.is_inside_tree():
 		orb_label.text = Game.t("orb") % int(p.global_position.distance_to(arena.orb.global_position))
 	else:

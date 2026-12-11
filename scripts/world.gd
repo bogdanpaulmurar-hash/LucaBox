@@ -1,0 +1,536 @@
+class_name World
+extends Arena
+# Lumea deschisa: supravietuire, inot, vanatoare, magazin, constructie.
+
+const W_HALF := 70.0
+const WATER_Y := -0.3
+const SHOP_PRICES := {"bottle": 5, "bread": 10, "medkit": 20}
+const SELL_PRICES := {"meat": 8, "fish": 5, "shark_meat": 25, "wood": 1, "stone": 1}
+const ITEM_NAMES := {
+	"meat": ["Carne", "Meat"], "fish": ["Pește", "Fish"], "shark_meat": ["Carne de rechin", "Shark meat"],
+	"wood": ["Lemn", "Wood"], "stone": ["Piatră", "Stone"], "bottle": ["Sticlă cu apă", "Water bottle"],
+	"bread": ["Pâine", "Bread"], "medkit": ["Tratament medical", "Medical care"],
+}
+
+var world_id := "island"
+var land_rects: Array = []
+var shop_pos := Vector3.ZERO
+var hunger := 100.0
+var thirst := 100.0
+var oxygen := 25.0
+var coins := 20
+var inv := {"meat": 0, "fish": 0, "shark_meat": 0, "wood": 0, "stone": 0, "bottle": 1, "bread": 0}
+var pickups: Array = []
+var blocks := {}
+var block_type := "wood"
+var sv_label: Label
+var inv_label: Label
+var tip_label: Label
+var mode_label: Label
+var water_overlay: ColorRect
+var shop_panel: PanelContainer
+var shop_box: VBoxContainer
+var _dmg_acc := 0.0
+var _mats := {}
+
+func tx(ro: String, en: String) -> String:
+	return ro if Game.lang == "ro" else en
+
+func item_name(k: String) -> String:
+	return Game.pick(ITEM_NAMES[k])
+
+func _ready() -> void:
+	world_id = cfg.get("world", "island")
+	theme = WORLD_THEMES[world_id]
+	rng.seed = hash(world_id)
+	survival = true
+	time_left = 1.0e9
+	kill_limit = 99999
+	shop_pos = {"island": Vector3(0, 0, -14), "wild": Vector3(-24, 0, 0), "town": Vector3(12, 0, -12)}[world_id]
+	_build_env()
+	_build_terrain()
+	_build_props_world()
+	_build_shop()
+	player = Player.new()
+	player.setup(self, Game.player_name, Game.look)
+	add_child(player)
+	fighters.append(player)
+	player.global_position = random_spawn()
+	player.equip(1)
+	quiz_pool = QuizData.QS.duplicate()
+	quiz_pool.shuffle()
+	orb_t = 25.0
+	_spawn_creatures()
+	var HudScript = load("res://scripts/hud.gd")
+	hud = HudScript.new()
+	hud.arena = self
+	add_child(hud)
+	_build_ui()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	hud.show_center(tx("Folosește T la magazin, F cuțit, C mănâncă, X bea, B construiește", "T shop, F knife, C eat, X drink, B build"), 8.0)
+
+# ---------- teren ----------
+func _mat(c: Color) -> StandardMaterial3D:
+	return CharacterBuilder.mat(c)
+
+func _slab(r: Rect2, top: float, thick: float, color: Color, textured := false) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = Game.L_WORLD
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(r.size.x, thick, r.size.y)
+	cs.shape = bs
+	body.add_child(cs)
+	body.position = Vector3(r.get_center().x, top - thick / 2.0, r.get_center().y)
+	add_child(body)
+	var side := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(r.size.x, thick - 0.02, r.size.y)
+	side.mesh = bm
+	side.material_override = _mat(Color("c9b27c") if textured else color)
+	side.position.y = -0.01
+	body.add_child(side)
+	var pm := PlaneMesh.new()
+	pm.size = r.size
+	var top_mi := MeshInstance3D.new()
+	top_mi.mesh = pm
+	top_mi.position.y = thick / 2.0
+	if textured:
+		var img := Image.create(32, 32, true, Image.FORMAT_RGB8)
+		var a := Color(theme.floor_a)
+		var b := Color(theme.floor_b)
+		for x in 32:
+			for y in 32:
+				img.set_pixel(x, y, a if ((x / 16) + (y / 16)) % 2 == 0 else b)
+		img.generate_mipmaps()
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = ImageTexture.create_from_image(img)
+		m.uv1_scale = Vector3(r.size.x / 2.0, r.size.y / 2.0, 1)
+		m.roughness = 0.9
+		top_mi.material_override = m
+	else:
+		top_mi.material_override = _mat(color)
+	body.add_child(top_mi)
+
+func _build_terrain() -> void:
+	match world_id:
+		"island":
+			land_rects = [Rect2(-32, -32, 64, 64)]
+		"wild":
+			land_rects = [Rect2(-70, -70, 84, 140), Rect2(48, -70, 22, 140), Rect2(14, -70, 34, 58), Rect2(14, 20, 34, 50)]
+		"town":
+			land_rects = [Rect2(-70, -70, 140, 92), Rect2(-70, 22, 22, 48), Rect2(-22, 22, 92, 48), Rect2(-48, 48, 26, 22)]
+	_slab(Rect2(-W_HALF, -W_HALF, W_HALF * 2, W_HALF * 2), -5.0, 1.0, Color("d8c48a"))
+	for r: Rect2 in land_rects:
+		_slab(r, 0.0, 5.0, Color(theme.floor_a), true)
+	# apa
+	var wm := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(W_HALF * 2, W_HALF * 2)
+	wm.mesh = pm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.1, 0.5, 0.72, 0.6)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 0.05
+	m.metallic = 0.3
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	wm.material_override = m
+	wm.position.y = WATER_Y
+	wm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(wm)
+	# ziduri invizibile
+	for d in [Vector3(0, 0, -1), Vector3(0, 0, 1), Vector3(-1, 0, 0), Vector3(1, 0, 0)]:
+		var wall := StaticBody3D.new()
+		wall.collision_layer = Game.L_WORLD
+		var wc := CollisionShape3D.new()
+		var ws := BoxShape3D.new()
+		var along := absf(d.x) < 0.5
+		ws.size = Vector3(W_HALF * 2 + 4 if along else 1.0, 40.0, 1.0 if along else W_HALF * 2 + 4)
+		wc.shape = ws
+		wall.add_child(wc)
+		wall.position = d * (W_HALF + 0.5) + Vector3(0, 10, 0)
+		add_child(wall)
+	if world_id == "town":
+		for i in [-1, 1]:
+			CharacterBuilder.box(self, Vector3(W_HALF * 2, 0.04, 7.0), Color("3f3f46"), Vector3(0, 0.03, 0)).position.z = 0.0
+			break
+		CharacterBuilder.box(self, Vector3(7.0, 0.04, 92.0), Color("3f3f46"), Vector3(0, 0.03, -24.0))
+		CharacterBuilder.box(self, Vector3(W_HALF * 2, 0.045, 0.3), Color("fde047"), Vector3(0, 0.05, 0))
+
+func on_land(p: Vector3, margin := 0.0) -> bool:
+	for r: Rect2 in land_rects:
+		if r.grow(-margin).has_point(Vector2(p.x, p.z)):
+			return true
+	return false
+
+func is_water_at(p: Vector3) -> bool:
+	return absf(p.x) < W_HALF and absf(p.z) < W_HALF and p.y < WATER_Y + 0.3 and not on_land(p)
+
+func is_land_pos(p: Vector3) -> bool:
+	return on_land(p, 1.5)
+
+func random_water_point() -> Vector3:
+	for i in 40:
+		var p := Vector3(rng.randf_range(-W_HALF + 4, W_HALF - 4), rng.randf_range(-4.0, -1.4), rng.randf_range(-W_HALF + 4, W_HALF - 4))
+		if is_water_at(p) and is_water_at(p + Vector3(0, 0, 3)):
+			return p
+	return Vector3(W_HALF - 6, -2.0, W_HALF - 6)
+
+func random_land_point_near(from: Vector3, radius: float) -> Vector3:
+	for i in 20:
+		var p := from + Vector3(rng.randf_range(-radius, radius), 0, rng.randf_range(-radius, radius))
+		if is_land_pos(p) and p.distance_to(shop_pos) > 6.0:
+			return Vector3(p.x, 0.2, p.z)
+	return from
+
+func random_spawn() -> Vector3:
+	return shop_pos + Vector3(rng.randf_range(-4, 4), 0.2, rng.randf_range(7.0, 10.0))
+
+# ---------- recuzite ----------
+func _build_props_world() -> void:
+	var kinds: Array = theme.props
+	var step := 9.0 if world_id != "town" else 16.0
+	var x := -W_HALF + 6.0
+	while x < W_HALF - 4.0:
+		var z := -W_HALF + 6.0
+		while z < W_HALF - 4.0:
+			var c := Vector2(x + rng.randf_range(-2, 2), z + rng.randf_range(-2, 2))
+			var okc := on_land(Vector3(c.x, 0, c.y), 4.0) and Vector2(c.x - shop_pos.x, c.y - shop_pos.z).length() > 14.0
+			if world_id == "town" and (absf(c.x) < 8.0 or absf(c.y) < 8.0):
+				okc = false
+			if okc and rng.randf() < 0.8:
+				var kind: String = kinds[rng.randi() % kinds.size()]
+				var p := _make_prop(kind)
+				var body := _add_prop(p.v, c, p.half, p.h)
+				if kind in ["tree", "pine"]:
+					body.set_meta("harvest", {"kind": "wood", "hp": 4, "qty": 5})
+				elif kind == "rock":
+					body.set_meta("harvest", {"kind": "stone", "hp": 4, "qty": 4})
+			z += step
+		x += step
+
+func _build_shop() -> void:
+	var v := Node3D.new()
+	var B := CharacterBuilder
+	B.box(v, Vector3(7, 3.6, 5), Color("f1f5f9"), Vector3(0, 1.8, 0))
+	B.box(v, Vector3(7.4, 0.5, 5.4), Color("dc2626"), Vector3(0, 3.8, 0))
+	B.box(v, Vector3(2.2, 2.4, 0.2), Color("0ea5e9"), Vector3(0, 1.2, 2.55))
+	B.box(v, Vector3(2.0, 1.0, 0.2), Color("fde047"), Vector3(-2.2, 2.0, 2.55), Vector3.ZERO, true)
+	var l := Label3D.new()
+	l.text = tx("MAGAZIN", "SHOP")
+	l.font_size = 120
+	l.pixel_size = 0.012
+	l.outline_size = 20
+	l.position = Vector3(0, 5.2, 2.7)
+	v.add_child(l)
+	_add_prop(v, Vector2(shop_pos.x, shop_pos.z), Vector2(3.5, 2.5), 4.0)
+
+# ---------- creaturi ----------
+func _spawn_creatures() -> void:
+	var counts: Dictionary = {
+		"island": {"fish": 22, "shark": 3, "boar": 5, "rabbit": 5},
+		"wild": {"fish": 12, "deer": 6, "boar": 5, "rabbit": 6},
+		"town": {"fish": 6, "boar": 2, "rabbit": 5},
+	}[world_id]
+	for k in counts:
+		for i in counts[k]:
+			var c := Creature.new()
+			c.kind = k
+			c.arena = self
+			add_child(c)
+			if k in ["fish", "shark"]:
+				c.global_position = random_water_point()
+			else:
+				var p := random_land_point_near(Vector3(rng.randf_range(-30, 30), 0, rng.randf_range(-30, 30)), 25.0)
+				if p == Vector3(0, 0, 0) or not on_land(p, 2.0):
+					p = shop_pos + Vector3(rng.randf_range(-15, 15), 0.2, rng.randf_range(12, 25))
+				c.global_position = p
+
+func spawn_pickup(kind: String, qty: int, pos: Vector3) -> void:
+	var n := Node3D.new()
+	n.set_meta("kind", kind)
+	n.set_meta("qty", qty)
+	n.set_meta("ttl", 120.0)
+	var col: String = {"meat": "ef4444", "fish": "60a5fa", "shark_meat": "f43f5e"}.get(kind, "fbbf24")
+	CharacterBuilder.box(n, Vector3(0.45, 0.3, 0.6), Color(col), Vector3(0, 0.2, 0), Vector3.ZERO, true)
+	var lb := Label3D.new()
+	lb.text = "%s x%d" % [item_name(kind), qty]
+	lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lb.pixel_size = 0.005
+	lb.font_size = 40
+	lb.outline_size = 10
+	lb.position.y = 0.9
+	n.add_child(lb)
+	add_child(n)
+	n.global_position = pos
+	pickups.append(n)
+
+# ---------- interfata ----------
+func _lbl(size: int, col := Color.WHITE) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("outline_size", 6)
+	return l
+
+func _build_ui() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 6
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(layer)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = Game.theme_res
+	layer.add_child(root)
+	water_overlay = ColorRect.new()
+	water_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	water_overlay.color = Color(0.05, 0.3, 0.6, 0.4)
+	water_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	water_overlay.visible = false
+	root.add_child(water_overlay)
+	sv_label = _lbl(22)
+	sv_label.position = Vector2(20, 120)
+	root.add_child(sv_label)
+	inv_label = _lbl(18, Color("e2e8f0"))
+	inv_label.position = Vector2(20, 220)
+	root.add_child(inv_label)
+	mode_label = _lbl(22, Color("fbbf24"))
+	mode_label.position = Vector2(20, 280)
+	root.add_child(mode_label)
+	tip_label = _lbl(22, Color("86efac"))
+	tip_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	tip_label.position = Vector2(-250, -150)
+	tip_label.custom_minimum_size = Vector2(500, 0)
+	tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(tip_label)
+	shop_panel = PanelContainer.new()
+	shop_panel.set_anchors_preset(Control.PRESET_CENTER)
+	shop_panel.position = Vector2(-280, -240)
+	shop_panel.custom_minimum_size = Vector2(560, 0)
+	shop_panel.visible = false
+	shop_box = VBoxContainer.new()
+	shop_box.add_theme_constant_override("separation", 8)
+	shop_panel.add_child(shop_box)
+	root.add_child(shop_panel)
+
+func _refresh_shop() -> void:
+	for ch in shop_box.get_children():
+		ch.queue_free()
+	var t := _lbl(30, Color("fbbf24"))
+	t.text = "%s  —  %d %s" % [tx("Magazin", "Shop"), coins, tx("monede", "coins")]
+	shop_box.add_child(t)
+	var buy := _lbl(20)
+	buy.text = tx("Cumperi:", "Buy:")
+	shop_box.add_child(buy)
+	for k in SHOP_PRICES:
+		var b := Button.new()
+		b.text = "%s  (%d)" % [item_name(k), SHOP_PRICES[k]]
+		b.disabled = coins < SHOP_PRICES[k]
+		b.pressed.connect(func():
+			coins -= SHOP_PRICES[k]
+			if k == "medkit":
+				player.hp = player.max_hp
+			else:
+				inv[k] += 1
+			Game.play_ui("pickup")
+			_refresh_shop())
+		shop_box.add_child(b)
+	var sell := _lbl(20)
+	sell.text = tx("Vinzi (tot):", "Sell (all):")
+	shop_box.add_child(sell)
+	for k in SELL_PRICES:
+		if inv.get(k, 0) > 0:
+			var b2 := Button.new()
+			b2.text = "%s x%d  →  +%d" % [item_name(k), inv[k], inv[k] * SELL_PRICES[k]]
+			b2.pressed.connect(func():
+				coins += inv[k] * SELL_PRICES[k]
+				inv[k] = 0
+				Game.play_ui("good")
+				_refresh_shop())
+			shop_box.add_child(b2)
+	var cl := Button.new()
+	cl.text = tx("Închide", "Close")
+	cl.pressed.connect(close_shop)
+	shop_box.add_child(cl)
+
+func open_shop() -> void:
+	shop_open = true
+	_refresh_shop()
+	shop_panel.visible = true
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func close_shop() -> void:
+	shop_open = false
+	shop_panel.visible = false
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+# ---------- actiuni ----------
+func say(s: String) -> void:
+	hud.show_center(s, 3.0)
+
+func eat() -> void:
+	for k in [["bread", 40.0], ["meat", 25.0], ["shark_meat", 35.0], ["fish", 15.0]]:
+		if inv[k[0]] > 0:
+			inv[k[0]] -= 1
+			hunger = minf(100.0, hunger + k[1])
+			Game.play_ui("pickup")
+			say(tx("Ai mâncat: ", "You ate: ") + item_name(k[0]))
+			return
+	say(tx("N-ai de mâncare. Vânează sau cumpără!", "No food. Hunt or buy some!"))
+
+func drink() -> void:
+	if inv.bottle > 0:
+		inv.bottle -= 1
+		thirst = minf(100.0, thirst + 45.0)
+		Game.play_ui("pickup")
+		say(tx("Ai băut apă.", "You drank water."))
+	elif player.in_water and world_id != "island":
+		thirst = minf(100.0, thirst + 40.0)
+		say(tx("Ai băut din lac.", "You drank from the lake."))
+	elif player.in_water:
+		say(tx("Apa de mare nu se bea!", "You can't drink sea water!"))
+	else:
+		say(tx("N-ai apă. Cumpără o sticlă sau găsește un lac.", "No water. Buy a bottle or find a lake."))
+
+func on_world_hit(collider: Object, shooter: Fighter, w: Dictionary) -> void:
+	if shooter != player or w.kind != "melee":
+		return
+	if collider.has_meta("harvest"):
+		var h: Dictionary = collider.get_meta("harvest")
+		h.hp -= 1
+		Game.play_sfx("hit", self, collider.global_position)
+		if h.hp <= 0:
+			inv[h.kind] += h.qty
+			say("+%d %s" % [h.qty, item_name(h.kind)])
+			collider.queue_free()
+	elif collider.has_meta("block"):
+		var t: String = collider.get_meta("block")
+		inv[t] += 1
+		blocks.erase(Vector3i((collider.global_position / 2.0).floor()))
+		collider.queue_free()
+
+func _try_place() -> void:
+	if inv[block_type] <= 0:
+		say(tx("N-ai material. Taie copaci sau sparge pietre cu cuțitul (F).", "No material. Chop trees or break rocks with the knife (F)."))
+		return
+	var cam := player.cam
+	var d := -cam.global_basis.z
+	var q := PhysicsRayQueryParameters3D.create(cam.global_position + d * 2.0, cam.global_position + d * 11.0, Game.L_WORLD, [player.get_rid()])
+	var r := get_world_3d().direct_space_state.intersect_ray(q)
+	if r.is_empty():
+		return
+	var p: Vector3 = r.position + r.normal * 1.0
+	var cell := Vector3i((p / 2.0).floor())
+	if blocks.has(cell):
+		return
+	var c := (Vector3(cell) + Vector3(0.5, 0.5, 0.5)) * 2.0
+	var pp := player.global_position
+	if absf(c.x - pp.x) < 1.5 and absf(c.z - pp.z) < 1.5 and c.y - 1.0 < pp.y + 1.8 and c.y + 1.0 > pp.y:
+		return
+	var body := StaticBody3D.new()
+	body.collision_layer = Game.L_WORLD
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(2, 2, 2)
+	cs.shape = bs
+	body.add_child(cs)
+	var col := Color("a8744a") if block_type == "wood" else Color("8b95a1")
+	CharacterBuilder.box(body, Vector3(2, 2, 2), col, Vector3.ZERO)
+	CharacterBuilder.box(body, Vector3(2.02, 0.1, 2.02), col.darkened(0.25), Vector3(0, 0.5, 0))
+	CharacterBuilder.box(body, Vector3(2.02, 0.1, 2.02), col.darkened(0.25), Vector3(0, -0.5, 0))
+	body.set_meta("block", block_type)
+	add_child(body)
+	body.global_position = c
+	blocks[cell] = body
+	inv[block_type] -= 1
+	Game.play_sfx("hit", self, c)
+
+func answer_quiz(i: int) -> void:
+	var was := quiz_open
+	super.answer_quiz(i)
+	if was and i == quiz_correct:
+		coins += 10
+
+func respawn(f: Fighter) -> void:
+	if f == player:
+		coins = coins / 2
+		hunger = maxf(hunger, 60.0)
+		thirst = maxf(thirst, 60.0)
+		oxygen = 25.0
+	super.respawn(f)
+
+func _unhandled_input(e: InputEvent) -> void:
+	super._unhandled_input(e)
+	if build_mode and e is InputEventKey and e.pressed and not e.echo:
+		if e.physical_keycode == KEY_1:
+			block_type = "wood"
+		elif e.physical_keycode == KEY_2:
+			block_type = "stone"
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	if ended or get_tree().paused:
+		return
+	var p := player
+	# nevoi
+	if p.alive:
+		hunger = maxf(0.0, hunger - 0.2 * delta)
+		thirst = maxf(0.0, thirst - 0.28 * delta)
+		if hunger <= 0.0 or thirst <= 0.0:
+			_dmg_acc += 2.0 * delta
+			if _dmg_acc >= 2.0:
+				_dmg_acc = 0.0
+				p.take_damage(2.0, null)
+		var head_under := p.global_position.y + 1.6 < WATER_Y and is_water_at(p.global_position + Vector3(0, 1.6, 0))
+		if head_under:
+			oxygen -= delta
+			if oxygen <= 0.0:
+				_dmg_acc += 8.0 * delta
+				if _dmg_acc >= 2.0:
+					_dmg_acc = 0.0
+					p.take_damage(2.0, null)
+		else:
+			oxygen = minf(25.0, oxygen + delta * 10.0)
+	water_overlay.visible = p.cam.global_position.y < WATER_Y and is_water_at(p.cam.global_position)
+	# actiuni
+	if Input.is_action_just_pressed("eat"):
+		eat()
+	if Input.is_action_just_pressed("drink"):
+		drink()
+	if Input.is_action_just_pressed("build"):
+		build_mode = not build_mode
+	near_shop = p.global_position.distance_to(shop_pos) < 8.0
+	if Input.is_action_just_pressed("interact") and near_shop and p.alive:
+		open_shop()
+	if build_mode and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_just_pressed("fire"):
+		_try_place()
+	# obiecte de pe jos
+	for n in pickups.duplicate():
+		if not is_instance_valid(n):
+			pickups.erase(n)
+			continue
+		n.rotation.y += delta * 2.0
+		n.set_meta("ttl", n.get_meta("ttl") - delta)
+		if n.global_position.distance_to(p.global_position + Vector3(0, 0.8, 0)) < 2.0:
+			var k: String = n.get_meta("kind")
+			inv[k] += n.get_meta("qty")
+			Game.play_ui("pickup")
+			say("+%d %s" % [n.get_meta("qty"), item_name(k)])
+			pickups.erase(n)
+			n.queue_free()
+		elif n.get_meta("ttl") <= 0.0:
+			pickups.erase(n)
+			n.queue_free()
+	# text
+	sv_label.text = "%s %d   %s %d   %s %d\n%s %d%s" % [tx("Foame", "Hunger"), hunger, tx("Sete", "Thirst"), thirst, tx("Monede", "Coins"), coins,
+		tx("Aer", "Air"), oxygen, "" if oxygen > 24.0 else " (!)"]
+	inv_label.text = "%s %d · %s %d · %s %d · %s %d · %s %d · %s %d · %s %d" % [item_name("meat"), inv.meat, item_name("fish"), inv.fish, item_name("shark_meat"), inv.shark_meat,
+		item_name("wood"), inv.wood, item_name("stone"), inv.stone, item_name("bottle"), inv.bottle, item_name("bread"), inv.bread]
+	mode_label.text = (tx("CONSTRUIEȘTI: ", "BUILDING: ") + item_name(block_type) + tx("  (1 lemn, 2 piatră, click = pune, cuțit = sparge)", "  (1 wood, 2 stone, click = place, knife = break)")) if build_mode else ""
+	tip_label.text = tx("Apasă T: magazin", "Press T: shop") if near_shop else ""
+
+var near_shop := false

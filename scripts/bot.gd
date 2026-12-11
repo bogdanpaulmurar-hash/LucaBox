@@ -31,7 +31,7 @@ func _ready() -> void:
 
 func revive(pos: Vector3) -> void:
 	super.revive(pos)
-	equip(randi() % Weapons.LIST.size())
+	equip(randi() % Weapons.combat_count())
 	path.clear()
 	target = null
 

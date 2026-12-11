@@ -39,6 +39,23 @@ const THEMES := {
 		"fog": "fde2f3", "fog_d": 0.01, "sun": 1.0, "sun_col": "fff0fa", "amb": 1.1, "accent": "fb7185",
 		"props": ["lollipop", "lollipop", "cupcake", "donut", "candybox", "candybox"]},
 }
+const WORLD_THEMES := {
+	"island": {
+		"name": ["Insula Tropicală", "Tropical Island"], "desc": ["Ocean cu pești și rechini, plajă, animale pe insulă", "Ocean with fish and sharks, beach, island animals"],
+		"floor_a": "e9d8a6", "floor_b": "e3cf94", "wall": "a16207", "sky_top": "1d78d6", "sky_hor": "bfe7ff", "ground": "3b82a0",
+		"fog": "bfe7ff", "fog_d": 0.006, "sun": 1.2, "sun_col": "fff4d6", "amb": 1.0, "accent": "22d3ee",
+		"props": ["tree", "tree", "rock", "tree"]},
+	"wild": {
+		"name": ["Pădurea Vânătorilor", "Hunters' Forest"], "desc": ["Pădure mare cu lac, căprioare, mistreți și iepuri", "Big forest with a lake, deer, boars and rabbits"],
+		"floor_a": "3f7a2f", "floor_b": "4a8c37", "wall": "365314", "sky_top": "3b82f6", "sky_hor": "cfeadb", "ground": "2f5d27",
+		"fog": "cfeadb", "fog_d": 0.01, "sun": 1.1, "sun_col": "fff4d6", "amb": 1.0, "accent": "facc15",
+		"props": ["tree", "tree", "tree", "rock", "pine"]},
+	"town": {
+		"name": ["Orășelul", "Little Town"], "desc": ["Străzi, clădiri, magazin mare și un iaz", "Streets, buildings, a big shop and a pond"],
+		"floor_a": "7d8a6a", "floor_b": "86946f", "wall": "334155", "sky_top": "3b82f6", "sky_hor": "dbeafe", "ground": "566a4a",
+		"fog": "dbeafe", "fog_d": 0.008, "sun": 1.1, "sun_col": "fff4d6", "amb": 1.0, "accent": "f97316",
+		"props": ["building", "building", "crate", "tree", "tree"]},
+}
 const ARENA_ORDER := ["city", "jungle", "space", "desert", "snow", "candy"]
 const BOT_NAMES := ["Nova", "PixelFox", "TurboTom", "Zigzag", "MegaMax", "LunaStar", "BlazeRunner", "Cosmo", "NinjaAlex",
 	"DinoKing", "ByteBoy", "SkyWolf", "Pepper", "Rocky", "Comet", "Mavi", "Zuzu", "Tiger77", "Cipri", "RobiX", "Andra", "Bubble", "Thor9", "Mika"]
@@ -64,6 +81,9 @@ var orb: Area3D
 var orb_t := 14.0
 var orb_life := 0.0
 var _fx_mats := {}
+var survival := false
+var build_mode := false
+var shop_open := false
 
 func _ready() -> void:
 	theme = THEMES[cfg.arena]
@@ -92,7 +112,7 @@ func _ready() -> void:
 		b.setup(self, names[i % names.size()], CharacterBuilder.random_look(lrng))
 		b.skill = clampf(skill + lrng.randf_range(-0.15, 0.15), 0.05, 0.95)
 		b.dmg_mult = dmg
-		b.weapon_idx = lrng.randi() % Weapons.LIST.size()
+		b.weapon_idx = lrng.randi() % Weapons.combat_count()
 		add_child(b)
 		b.global_position = random_spawn()
 		fighters.append(b)
@@ -202,7 +222,7 @@ func _build_floor() -> void:
 		CharacterBuilder.box(wall, Vector3(ws.size.x * (1.0 if not along else 1.0), 0.15, ws.size.z), Color(theme.accent), Vector3(0, -1.0, 0), Vector3.ZERO, true)
 
 # ---------- recuzite ----------
-func _add_prop(visual: Node3D, center: Vector2, half: Vector2, height: float) -> void:
+func _add_prop(visual: Node3D, center: Vector2, half: Vector2, height: float) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.collision_layer = Game.L_WORLD
 	body.position = Vector3(center.x, 0, center.y)
@@ -215,6 +235,7 @@ func _add_prop(visual: Node3D, center: Vector2, half: Vector2, height: float) ->
 	body.add_child(visual)
 	add_child(body)
 	rects.append(Rect2(center - half, half * 2.0))
+	return body
 
 func _build_props() -> void:
 	var kinds: Array = theme.props
@@ -466,15 +487,23 @@ func shoot(shooter: Fighter, w: Dictionary, origin: Vector3, dir: Vector3) -> vo
 		if not r.is_empty():
 			end = r.position
 			hit = r.collider
-		_tracer(mz, end, tcol, w.kind)
+		if w.kind != "melee":
+			_tracer(mz, end, tcol, w.kind)
 		if w.kind == "rocket":
 			_explode(end - d * 0.3, w.splash, w.dmg, shooter)
-		elif hit is Fighter:
+		elif hit != null and hit.has_method("take_damage"):
 			var head: bool = r.position.y > hit.global_position.y + 1.45
 			hit.take_damage(w.dmg * shooter.dmg_mult * (1.5 if head else 1.0), shooter, head, w.kind == "frost")
 			_blood(r.position, r.normal)
 		elif hit != null:
 			_spark(r.position, r.normal, tcol)
+			on_world_hit(hit, shooter, w)
+
+func is_water_at(_p: Vector3) -> bool:
+	return false
+
+func on_world_hit(_collider: Object, _shooter: Fighter, _w: Dictionary) -> void:
+	pass
 
 func _unshaded(c: Color) -> StandardMaterial3D:
 	var key := c.to_html()
@@ -549,7 +578,9 @@ func _explode(pos: Vector3, radius: float, dmg: float, shooter: Fighter) -> void
 	tw.tween_property(m, "albedo_color:a", 0.0, 0.35)
 	tw.chain().tween_callback(mi.queue_free)
 	_burst(pos, Vector3.UP, Color("57534e"), 14, 0.25, 6.0, 0.8)
-	for f in fighters.duplicate():
+	var targets := fighters.duplicate()
+	targets.append_array(get_tree().get_nodes_in_group("creature"))
+	for f in targets:
 		if not f.alive:
 			continue
 		var d: float = (f.global_position + Vector3(0, 0.9, 0)).distance_to(pos)
@@ -559,7 +590,7 @@ func _explode(pos: Vector3, radius: float, dmg: float, shooter: Fighter) -> void
 			f.take_damage(amount, shooter)
 			_blood(f.global_position + Vector3(0, 1.0, 0), Vector3.UP)
 
-func on_damage(victim: Fighter, attacker: Fighter, amount: float, head: bool) -> void:
+func on_damage(victim, attacker, amount: float, head: bool) -> void:
 	if attacker == player and victim != player:
 		hud.hitmarker(head)
 		Game.play_ui("hit")
@@ -580,7 +611,7 @@ func on_damage(victim: Fighter, attacker: Fighter, amount: float, head: bool) ->
 	if victim == player:
 		hud.flash_damage()
 
-func on_kill(victim: Fighter, killer: Fighter) -> void:
+func on_kill(victim, killer) -> void:
 	var msg: String
 	if killer == null or killer == victim:
 		msg = ("%s a ieșit din joc" if Game.lang == "ro" else "%s is out") % victim.display_name
