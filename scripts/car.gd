@@ -41,10 +41,26 @@ func take_damage(amount: float, attacker = null, _head := false, _slow := false)
 	if wrecked:
 		return
 	hp -= amount
+	_damage_look()
 	if arena != null and arena.has_method("on_damage") and attacker != null and attacker == arena.player and driver != arena.player:
 		arena.on_damage(self, attacker, amount, false)
 	if hp <= 0.0:
 		_wreck()
+
+var _dmg_meshes: Array = []
+
+func _damage_look() -> void:
+	if _dmg_meshes.is_empty():
+		for ch in get_children():
+			if ch is MeshInstance3D and ch.material_override is StandardMaterial3D:
+				var m: StandardMaterial3D = ch.material_override
+				if m.albedo_color.is_equal_approx(body_color) or m.albedo_color.is_equal_approx(body_color.darkened(0.15)):
+					var dup: StandardMaterial3D = m.duplicate()
+					ch.material_override = dup
+					_dmg_meshes.append([dup, m.albedo_color])
+	var k := clampf(1.0 - hp / max_hp, 0.0, 1.0)
+	for e in _dmg_meshes:
+		e[0].albedo_color = e[1].lerp(Color("1c1917"), k * 0.75)
 
 func _wreck() -> void:
 	wrecked = true
@@ -68,6 +84,7 @@ func _wreck() -> void:
 func repair() -> void:
 	if not wrecked:
 		hp = max_hp
+		_damage_look()
 
 func _wheel(pos: Vector3, r: float, wd: float, col := Color("1f2937"), is_front := false) -> void:
 	var w := Node3D.new()
