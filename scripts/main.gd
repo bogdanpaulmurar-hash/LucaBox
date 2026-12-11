@@ -97,6 +97,39 @@ func _shots() -> void:
 			Input.action_release("jump")
 			Input.action_release("forward")
 			screen._toggle_car()
+			screen.player.global_position = Vector3(5, 1, 20)
+			screen.player.yaw = 0.0
+			screen.player.pitch = 0.0
+			var rp := Creature.new()
+			rp.kind = "raptor"
+			rp.arena = screen
+			screen.add_child(rp)
+			rp.global_position = Vector3(5, 0.5, 8)
+			var tr := Creature.new()
+			tr.kind = "trex"
+			tr.arena = screen
+			screen.add_child(tr)
+			tr.global_position = Vector3(-8, 0.5, 4)
+			await get_tree().create_timer(0.8).timeout
+			get_viewport().get_texture().get_image().save_png(out + "dinos.png")
+			rp.queue_free()
+			tr.queue_free()
+			screen.player.set_jet(true)
+			screen.player.global_position = Vector3(5, 30, 20)
+			screen.player.set_view(false)
+			Input.action_press("jump")
+			await get_tree().create_timer(0.8).timeout
+			get_viewport().get_texture().get_image().save_png(out + "jet_player.png")
+			Input.action_release("jump")
+			screen.player.set_jet(false)
+			screen.active_mission = "tornado"
+			screen.player.global_position = Vector3(5, 1, 20)
+			await get_tree().create_timer(2.0).timeout
+			screen.player.yaw = atan2(-(screen.tornado.global_position.x - 5.0), -(screen.tornado.global_position.z - 20.0))
+			await get_tree().create_timer(0.6).timeout
+			get_viewport().get_texture().get_image().save_png(out + "tornado.png")
+			screen.active_mission = ""
+			await get_tree().create_timer(0.3).timeout
 			screen.day_t = 0.3
 			screen.player.global_position = Vector3(0, 1600, 0)
 			screen.player.pitch = -0.5
@@ -706,6 +739,30 @@ func _selftest() -> void:
 			w.inv["brick"] = 10
 			w._update_panel()
 			print("  shop/map/panel ok")
+			w.player.global_position = Vector3(0, 1, 5)
+			w.active_mission = "dino"
+			w.mission_base = 0
+			for i in 400:
+				await get_tree().physics_frame
+			print("  dinos=", w.dinos.size())
+			for d in w.dinos:
+				d.take_damage(9999.0, w.player)
+			print("  dino stat=", w.stats.get("dino", 0), " inv dino_meat pickups")
+			w.active_mission = "tornado"
+			for i in 120:
+				await get_tree().physics_frame
+			print("  tornado=", w.tornado != null, " stat=", w.stats.get("tornado", 0))
+			w.active_mission = ""
+			await get_tree().physics_frame
+			w._spawn_vehicle("jetpack")
+			Input.action_press("jump")
+			for i in 90:
+				await get_tree().physics_frame
+			Input.action_release("jump")
+			print("  jet=", w.player.jet, " y=", w.player.global_position.y)
+			w._spawn_vehicle("jetpack")
+			var wk: Walker = get_tree().get_nodes_in_group("creature").filter(func(c): return c is Walker)[0]
+			print("  walker anim=", wk.anim != null, " cur=", wk.cur_anim)
 	print("SELFTEST OK")
 	get_tree().quit(0)
 

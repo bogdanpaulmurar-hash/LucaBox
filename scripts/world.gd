@@ -9,7 +9,7 @@ const SHOP_GROUPS := [
 	["Materiale de construcție", "Building materials", [["wood", 10, 10], ["stone", 10, 10], ["brick", 10, 16], ["glass", 10, 20], ["metal", 10, 30], ["concrete", 10, 18], ["asphalt", 10, 14]]],
 	["Echipament", "Gear", [["armor", 1, 60], ["boots", 1, 45]]],
 ]
-const SELL_PRICES := {"meat": 8, "fish": 5, "shark_meat": 25, "wood": 1, "stone": 1, "brick": 1, "glass": 1, "metal": 3, "concrete": 1, "asphalt": 1, "space_rock": 20}
+const SELL_PRICES := {"meat": 8, "fish": 5, "shark_meat": 25, "wood": 1, "stone": 1, "brick": 1, "glass": 1, "metal": 3, "concrete": 1, "asphalt": 1, "space_rock": 20, "dino_meat": 18}
 const BLOCKS := {
 	"wood": Color("a8744a"), "stone": Color("8b95a1"), "brick": Color("b4543a"), "glass": Color("9bd5f0"),
 	"metal": Color("a7b0ba"), "concrete": Color("c4c4c0"), "asphalt": Color("3f3f46"),
@@ -18,7 +18,7 @@ const BLOCK_ORDER := ["wood", "stone", "brick", "glass", "metal", "concrete", "a
 const ITEM_NAMES := {
 	"meat": ["Carne", "Meat"], "fish": ["Pește", "Fish"], "shark_meat": ["Carne de rechin", "Shark meat"],
 	"wood": ["Lemn", "Wood"], "stone": ["Piatră", "Stone"], "bottle": ["Sticlă cu apă", "Water bottle"],
-	"bread": ["Pâine", "Bread"], "medkit": ["Tratament medical", "Medical care"], "pizza": ["Pizza", "Pizza"],
+	"bread": ["Pâine", "Bread"], "dino_meat": ["Carne de dinozaur", "Dino meat"], "medkit": ["Tratament medical", "Medical care"], "pizza": ["Pizza", "Pizza"],
 	"brick": ["Cărămidă", "Brick"], "glass": ["Sticlă", "Glass"], "metal": ["Metal", "Metal"], "concrete": ["Beton", "Concrete"],
 	"asphalt": ["Asfalt", "Asphalt"], "space_rock": ["Rocă spațială", "Space rock"], "armor": ["Armură (+50 viață)", "Armor (+50 health)"],
 	"boots": ["Bocanci de alergat", "Running boots"],
@@ -31,7 +31,7 @@ var hunger := 100.0
 var thirst := 100.0
 var oxygen := 25.0
 var coins := 20
-var inv := {"meat": 0, "fish": 0, "shark_meat": 0, "wood": 0, "stone": 0, "bottle": 1, "bread": 0, "pizza": 0, "brick": 0, "glass": 0, "metal": 0, "concrete": 0, "asphalt": 0, "space_rock": 0}
+var inv := {"meat": 0, "fish": 0, "shark_meat": 0, "wood": 0, "stone": 0, "bottle": 1, "bread": 0, "pizza": 0, "brick": 0, "glass": 0, "metal": 0, "concrete": 0, "asphalt": 0, "space_rock": 0, "dino_meat": 0}
 var owned := {}
 var pickups: Array = []
 var blocks := {}
@@ -60,6 +60,9 @@ const MISSIONS := [
 	{"id": "fly", "name": ["Pilotul", "The pilot"], "desc": ["Zboară 120 de secunde cu un avion sau elicopter", "Fly 120 seconds in a plane or helicopter"], "stat": "fly", "qty": 120, "reward": 60},
 	{"id": "space", "name": ["Astronautul", "The astronaut"], "desc": ["Petrece 60 de secunde în spațiu (peste 600 m)", "Spend 60 seconds in space (above 600 m)"], "stat": "space", "qty": 60, "reward": 120},
 	{"id": "meteor", "name": ["Vânătorul de meteoriți", "Meteor hunter"], "desc": ["Sparge 5 meteoriți cu racheta spațială (click)", "Break 5 meteors with the space rocket (click)"], "stat": "meteor", "qty": 5, "reward": 100},
+	{"id": "dino", "name": ["Invazia dinozaurilor", "Dinosaur invasion"], "desc": ["Elimină 8 dinozauri și vinde carnea lor", "Defeat 8 dinosaurs and sell their meat"], "stat": "dino", "qty": 8, "reward": 150},
+	{"id": "tornado", "name": ["Scapă de tornadă", "Escape the tornado"], "desc": ["Supraviețuiește 45 de secunde cu o tornadă pe urmele tale", "Survive 45 seconds with a tornado chasing you"], "stat": "tornado", "qty": 45, "reward": 120},
+	{"id": "jetpack", "name": ["Omul de fier", "Iron man"], "desc": ["Zboară 60 de secunde cu jetpack-ul din garaj (N)", "Fly 60 seconds with the jetpack from the garage (N)"], "stat": "jetfly", "qty": 60, "reward": 100},
 	{"id": "chute", "name": ["Parașutistul", "The skydiver"], "desc": ["Aterizează o dată cu parașuta", "Land once with a parachute"], "stat": "chute", "qty": 1, "reward": 40},
 	{"id": "wreck", "name": ["Demolatorul", "The demolisher"], "desc": ["Distruge 2 vehicule", "Destroy 2 vehicles"], "stat": "wreck", "qty": 2, "reward": 50},
 	{"id": "sleep", "name": ["Somn bun", "Good sleep"], "desc": ["Dormi o noapte într-un pat", "Sleep a night in a bed"], "stat": "sleep", "qty": 1, "reward": 15},
@@ -183,7 +186,7 @@ func _build_panel(root: Control) -> void:
 	var items := [["meat", Color("ef4444")], ["fish", Color("60a5fa")], ["shark_meat", Color("f43f5e")], ["bread", Color("d9a066")],
 		["wood", Color("92400e")], ["stone", Color("9ca3af")], ["bottle", Color("7dd3fc")],
 		["pizza", Color("f59e0b")], ["brick", Color("b45309")], ["glass", Color("a5f3fc")], ["metal", Color("94a3b8")],
-		["concrete", Color("6b7280")], ["asphalt", Color("374151")], ["space_rock", Color("c084fc")]]
+		["concrete", Color("6b7280")], ["asphalt", Color("374151")], ["space_rock", Color("c084fc")], ["dino_meat", Color("84cc16")]]
 	for it in items:
 		var cell := HBoxContainer.new()
 		cell.add_theme_constant_override("separation", 6)
@@ -237,7 +240,7 @@ func _update_panel() -> void:
 	h.air.bar.value = oxygen
 	h.air.val.text = str(int(oxygen))
 	h.coins.text = "%d %s" % [coins, tx("monede", "coins")]
-	for k in ["meat", "fish", "shark_meat", "bread", "wood", "stone", "bottle", "pizza", "brick", "glass", "metal", "concrete", "asphalt", "space_rock"]:
+	for k in ["meat", "fish", "shark_meat", "bread", "wood", "stone", "bottle", "pizza", "brick", "glass", "metal", "concrete", "asphalt", "space_rock", "dino_meat"]:
 		h["inv_" + k].text = "%s %d" % [item_name(k), inv[k]]
 	var mm := get_mission(active_mission)
 	h.mission_box.visible = not mm.is_empty()
@@ -465,7 +468,7 @@ const SPAWN_LIST := [
 	["bike", "Bicicletă", "Bicycle"], ["scooter", "Trotinetă", "E-scooter"], ["carriage", "Căruță cu cai", "Horse carriage"],
 	["tank", "Tanc", "Tank"], ["heli", "Elicopter cu rachete", "Rocket helicopter"], ["plane", "Avion de pasageri", "Airliner"],
 	["jet", "Avion de luptă", "Fighter jet"], ["rocket", "Rachetă spațială", "Space rocket"], ["boat", "Barcă", "Boat"], ["kayak", "Caiac", "Kayak"],
-	["taxi", "Taxi", "Taxi"], ["police", "Mașină de poliție", "Police car"], ["ambulance", "Ambulanță", "Ambulance"], ["firetruck", "Pompieri", "Fire truck"],
+	["jetpack", "Jetpack Iron Man (pornește/oprește)", "Iron Man jetpack (on/off)"], ["taxi", "Taxi", "Taxi"], ["police", "Mașină de poliție", "Police car"], ["ambulance", "Ambulanță", "Ambulance"], ["firetruck", "Pompieri", "Fire truck"],
 	["garbage", "Mașina de gunoi", "Garbage truck"], ["tractor", "Tractor", "Tractor"], ["race", "Mașină de curse", "Race car"], ["delivery", "Dubă de livrări", "Delivery van"],
 ]
 
@@ -536,6 +539,10 @@ func open_map() -> void:
 
 func _spawn_vehicle(k: String) -> void:
 	var p := player
+	if k == "jetpack":
+		p.set_jet(not p.jet)
+		say(tx("Jetpack ON! Spațiu = urci, Shift = viteză mare, Ctrl = cobori.", "Jetpack ON! Space = up, Shift = fast, Ctrl = down.") if p.jet else tx("Jetpack oprit.", "Jetpack off."))
+		return
 	if p.driving:
 		say(tx("Coboară din vehicul mai întâi (Y).", "Get out of your vehicle first (Y)."))
 		return
@@ -591,6 +598,92 @@ func _update_counters(delta: float) -> void:
 	if _was_chute and not p.chute and p.is_on_floor() and not p.driving:
 		stat("chute")
 	_was_chute = p.chute
+	if p.jet and not p.driving and not p.is_on_floor():
+		stats["jetfly"] = stats.get("jetfly", 0.0) + delta
+	_update_events(delta)
+
+# ---- evenimente: invazie de dinozauri, tornada ----
+var dinos: Array = []
+var _dino_t := 0.0
+var tornado: Node3D
+var _torn_stat := 0.0
+
+func _update_events(delta: float) -> void:
+	var p := player
+	dinos = dinos.filter(func(d): return is_instance_valid(d) and d.alive)
+	if active_mission == "dino" and p.alive:
+		_dino_t -= delta
+		if _dino_t <= 0.0 and dinos.size() < 5:
+			_dino_t = 3.0
+			for i in 12:
+				var a := rng.randf() * TAU
+				var cand := p.global_position + Vector3(cos(a), 0, sin(a)) * rng.randf_range(35.0, 60.0)
+				if is_land_pos(cand):
+					var d := Creature.new()
+					d.kind = "raptor" if rng.randf() < 0.7 else "trex"
+					d.arena = self
+					add_child(d)
+					d.global_position = Vector3(cand.x, 0.5, cand.z)
+					dinos.append(d)
+					say(tx("Dinozauri! Elimină-i!", "Dinosaurs! Take them out!"))
+					break
+	elif active_mission != "dino":
+		for d in dinos:
+			if d.global_position.distance_to(p.global_position) > 90.0:
+				d.queue_free()
+	# tornada
+	if active_mission == "tornado" and p.alive:
+		if tornado == null:
+			tornado = _make_tornado()
+			add_child(tornado)
+			var a2 := rng.randf() * TAU
+			tornado.global_position = p.global_position + Vector3(cos(a2), 0, sin(a2)) * 70.0
+			say(tx("Tornadă! Fugi!", "Tornado! Run!"))
+		var tp := tornado.global_position
+		var to := p.global_position - tp
+		to.y = 0.0
+		var dist := to.length()
+		tornado.global_position += (-to.normalized()) * 4.8 * delta
+		tornado.global_position.y = 0.0
+		tornado.rotation.y += delta * 6.0
+		if dist < 16.0 and not p.driving:
+			p.global_position += (-to.normalized()) * 6.0 * delta
+			p.velocity.y = maxf(p.velocity.y, 4.0)
+			if dist < 7.0:
+				p.take_damage(10.0 * delta, null)
+		if p.driving and p.car != null and dist < 14.0:
+			p.car.take_damage(25.0 * delta, null)
+		_torn_stat += delta
+		if _torn_stat >= 1.0:
+			_torn_stat -= 1.0
+			stat("tornado")
+		if dist > 140.0:
+			tornado.global_position = p.global_position + to.normalized() * 70.0
+	elif tornado != null:
+		tornado.queue_free()
+		tornado = null
+
+func _make_tornado() -> Node3D:
+	var t := Node3D.new()
+	for i in 9:
+		var r := 1.2 + i * 1.5
+		var m := MeshInstance3D.new()
+		var cy := CylinderMesh.new()
+		cy.top_radius = r + 1.5
+		cy.bottom_radius = r
+		cy.height = 4.5
+		cy.radial_segments = 10
+		m.mesh = cy
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.32, 0.34, 0.38, 0.72)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.material_override = mat
+		m.position = Vector3(sin(i * 0.9) * 0.6, 2.2 + i * 4.3, 0)
+		m.rotation.y = i * 0.7
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		t.add_child(m)
+	return t
 
 # ---- spatiu: planeta, soare, luna, meteoriti ----
 var space_root: Node3D
@@ -1213,7 +1306,7 @@ func spawn_pickup(kind: String, qty: int, pos: Vector3) -> void:
 	n.set_meta("kind", kind)
 	n.set_meta("qty", qty)
 	n.set_meta("ttl", 120.0)
-	var col: String = {"meat": "ef4444", "fish": "60a5fa", "shark_meat": "f43f5e", "space_rock": "c084fc", "brick": "b45309", "glass": "a5f3fc", "metal": "94a3b8"}.get(kind, "fbbf24")
+	var col: String = {"meat": "ef4444", "fish": "60a5fa", "shark_meat": "f43f5e", "space_rock": "c084fc", "dino_meat": "84cc16", "brick": "b45309", "glass": "a5f3fc", "metal": "94a3b8"}.get(kind, "fbbf24")
 	CharacterBuilder.box(n, Vector3(0.45, 0.3, 0.6), Color(col), Vector3(0, 0.2, 0), Vector3.ZERO, true)
 	var lb := Label3D.new()
 	lb.text = "%s x%d" % [item_name(kind), qty]

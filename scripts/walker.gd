@@ -17,10 +17,16 @@ var _t := 0.0
 func _ready() -> void:
 	var r := RandomNumberGenerator.new()
 	r.randomize()
-	model = CharacterBuilder.build(CharacterBuilder.random_look(r))
-	add_child(model)
-	model.get_node("ArmL").rotation.x = 0.0
-	model.get_node("ArmR").rotation.x = 0.0
+	var gl: Node3D = _load_person(r)
+	if gl != null:
+		model = Node3D.new()
+		add_child(model)
+		model.add_child(gl)
+	else:
+		model = CharacterBuilder.build(CharacterBuilder.random_look(r))
+		add_child(model)
+		model.get_node("ArmL").rotation.x = 0.0
+		model.get_node("ArmR").rotation.x = 0.0
 	base_speed = r.randf_range(1.2, 2.0)
 	speed = base_speed
 	_t = r.randf() * 10.0
@@ -36,6 +42,41 @@ func _ready() -> void:
 	add_child(cs)
 	home = global_position
 
+var anim: AnimationPlayer
+var cur_anim := ""
+
+func _load_person(r: RandomNumberGenerator) -> Node3D:
+	var sex := "female" if r.randf() < 0.5 else "male"
+	var path := "res://assets/kenney/people/character-%s-%s.glb" % [sex, "abcdef"[r.randi() % 6]]
+	var ps = load(path)
+	if ps == null:
+		return null
+	var n: Node3D = ps.instantiate()
+	var box := AABB()
+	var first := true
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		var a: AABB = m.global_transform * m.get_aabb()
+		box = a if first else box.merge(a)
+		first = false
+	var h := maxf(box.size.y, 0.01)
+	var k := 1.75 / h
+	n.scale = Vector3.ONE * k
+	n.rotation.y = PI
+	var ap := n.find_child("AnimationPlayer", true, false)
+	if ap is AnimationPlayer:
+		anim = ap
+		for an in ["walk", "sprint", "idle"]:
+			if anim.has_animation(an):
+				anim.get_animation(an).loop_mode = Animation.LOOP_LINEAR
+	return n
+
+func _play(name: String) -> void:
+	if anim == null or cur_anim == name:
+		return
+	if anim.has_animation(name):
+		cur_anim = name
+		anim.play(name, 0.15)
+
 func take_damage(amount: float, attacker, _head := false, _slow := false) -> void:
 	if not alive:
 		return
@@ -45,9 +86,13 @@ func take_damage(amount: float, attacker, _head := false, _slow := false) -> voi
 		alive = false
 		collision_layer = 0
 		dead_t = 0.0
-		var tw := create_tween()
-		tw.tween_property(model, "rotation:x", -PI / 2, 0.35)
-		tw.parallel().tween_property(model, "position:y", 0.25, 0.35)
+		if anim != null and anim.has_animation("die"):
+			cur_anim = ""
+			_play("die")
+		else:
+			var tw := create_tween()
+			tw.tween_property(model, "rotation:x", -PI / 2, 0.35)
+			tw.parallel().tween_property(model, "position:y", 0.25, 0.35)
 	elif attacker != null and is_instance_valid(attacker):
 		scared = 8.0
 		var away: Vector3 = global_position - attacker.global_position
@@ -63,6 +108,7 @@ func _respawn() -> void:
 	model.rotation.x = 0.0
 	model.position.y = 0.0
 	model.scale = Vector3.ONE
+	cur_anim = ""
 	global_position = home
 	visible = true
 
@@ -79,6 +125,11 @@ func _process(delta: float) -> void:
 	_t += delta * speed * 3.2
 	global_position += dir * speed * delta
 	rotation.y = atan2(-dir.x, -dir.z)
+	if absf(global_position.x) > 64.0 or absf(global_position.z) > 64.0:
+		dir = -dir
+	if anim != null:
+		_play("sprint" if scared > 0.0 else "walk")
+		return
 	var sw := 0.5 if scared <= 0.0 else 0.9
 	model.get_node("LegL").rotation.x = sin(_t) * sw
 	model.get_node("LegR").rotation.x = -sin(_t) * sw

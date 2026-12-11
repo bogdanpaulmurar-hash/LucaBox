@@ -7,6 +7,8 @@ const DEFS := {
 	"shark": {"hp": 120.0, "speed": 4.2, "drop": "shark_meat", "qty": 3, "aquatic": true, "hostile": true, "size": Vector3(1.2, 1.0, 3.2)},
 	"deer": {"hp": 60.0, "speed": 6.5, "drop": "meat", "qty": 3, "size": Vector3(0.7, 1.7, 1.5)},
 	"boar": {"hp": 80.0, "speed": 5.0, "drop": "meat", "qty": 3, "size": Vector3(0.8, 1.0, 1.3)},
+	"raptor": {"hp": 110.0, "speed": 8.5, "drop": "dino_meat", "qty": 4, "dino": true, "bite": 12.0, "size": Vector3(0.9, 1.5, 2.2)},
+	"trex": {"hp": 450.0, "speed": 6.5, "drop": "dino_meat", "qty": 12, "dino": true, "bite": 32.0, "size": Vector3(1.6, 3.4, 4.2)},
 	"rabbit": {"hp": 20.0, "speed": 7.0, "drop": "meat", "qty": 1, "size": Vector3(0.4, 0.5, 0.6)},
 }
 
@@ -87,6 +89,38 @@ func _build() -> void:
 			B.box(m, Vector3(0.28, 0.2, 0.2), Color("f9a8d4"), Vector3(0, 0.65, -1.0))
 			B.box(m, Vector3(0.04, 0.15, 0.04), Color("f5f5f4"), Vector3(0.12, 0.6, -1.05))
 			B.box(m, Vector3(0.04, 0.15, 0.04), Color("f5f5f4"), Vector3(-0.12, 0.6, -1.05))
+		"raptor":
+			var cr := Color("4d7c0f")
+			B.sphere(m, 0.5, cr, Vector3(0, 1.0, 0), Vector3(0.8, 0.9, 1.6))
+			B.box(m, Vector3(0.18, 0.9, 0.2), cr.darkened(0.25), Vector3(0.22, 0.45, 0.2))
+			B.box(m, Vector3(0.18, 0.9, 0.2), cr.darkened(0.25), Vector3(-0.22, 0.45, 0.2))
+			B.box(m, Vector3(0.3, 0.8, 0.3), cr, Vector3(0, 1.45, -0.7), Vector3(-0.5, 0, 0))
+			B.box(m, Vector3(0.32, 0.3, 0.7), cr, Vector3(0, 1.85, -1.0))
+			B.box(m, Vector3(0.3, 0.06, 0.5), Color("f5f5f4"), Vector3(0, 1.7, -1.05))
+			B.sphere(m, 0.07, Color("fde047"), Vector3(0.15, 1.95, -0.9))
+			B.sphere(m, 0.07, Color("fde047"), Vector3(-0.15, 1.95, -0.9))
+			B.box(m, Vector3(0.1, 0.3, 0.1), Color("f5f5f4"), Vector3(0.17, 0.95, -0.5), Vector3(-0.6, 0, 0))
+			B.box(m, Vector3(0.1, 0.3, 0.1), Color("f5f5f4"), Vector3(-0.17, 0.95, -0.5), Vector3(-0.6, 0, 0))
+			tail = Node3D.new()
+			tail.position = Vector3(0, 1.0, 0.7)
+			m.add_child(tail)
+			B.cone(tail, 0.25, 1.4, cr.darkened(0.1), Vector3(0, 0, 0.7), Vector3(PI / 2, 0, 0), 5)
+		"trex":
+			var ct := Color("7c5a2a")
+			B.sphere(m, 1.0, ct, Vector3(0, 2.1, 0), Vector3(0.9, 1.0, 1.6))
+			B.box(m, Vector3(0.5, 1.8, 0.5), ct.darkened(0.25), Vector3(0.55, 0.9, 0.3))
+			B.box(m, Vector3(0.5, 1.8, 0.5), ct.darkened(0.25), Vector3(-0.55, 0.9, 0.3))
+			B.box(m, Vector3(0.7, 1.4, 0.7), ct, Vector3(0, 3.0, -1.2), Vector3(-0.5, 0, 0))
+			B.box(m, Vector3(0.9, 0.8, 1.4), ct, Vector3(0, 3.5, -1.9))
+			B.box(m, Vector3(0.8, 0.12, 1.2), Color("f5f5f4"), Vector3(0, 3.2, -1.95))
+			B.sphere(m, 0.12, Color("fde047"), Vector3(0.38, 3.85, -1.6))
+			B.sphere(m, 0.12, Color("fde047"), Vector3(-0.38, 3.85, -1.6))
+			B.box(m, Vector3(0.15, 0.5, 0.15), ct.darkened(0.3), Vector3(0.45, 2.5, -1.2))
+			B.box(m, Vector3(0.15, 0.5, 0.15), ct.darkened(0.3), Vector3(-0.45, 2.5, -1.2))
+			tail = Node3D.new()
+			tail.position = Vector3(0, 2.0, 1.3)
+			m.add_child(tail)
+			B.cone(tail, 0.6, 3.0, ct.darkened(0.1), Vector3(0, 0, 1.5), Vector3(PI / 2, 0, 0), 5)
 		"rabbit":
 			var c4 := Color("d6d3d1")
 			B.sphere(m, 0.22, c4, Vector3(0, 0.25, 0), Vector3(1, 0.9, 1.3))
@@ -115,6 +149,10 @@ func _physics_process(delta: float) -> void:
 	if def.get("hostile", false) and pl.alive and pl.in_water and pd < 28.0:
 		target = pl.global_position + Vector3(0, 0.6, 0)
 		chase = true
+	elif def.get("dino", false) and pl.alive and pd < 70.0:
+		target = pl.global_position
+		chase = true
+		spd *= 1.0
 	elif kind == "boar" and angry_t > 0.0 and pl.alive:
 		target = pl.global_position
 		chase = true
@@ -169,6 +207,10 @@ func _physics_process(delta: float) -> void:
 		if dir != Vector3.ZERO:
 			rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, delta * 8.0))
 		move_and_slide()
+		if def.get("dino", false) and bite_t <= 0.0 and pl.alive and pd < 2.6 + def.size.z * 0.3:
+			bite_t = 1.2
+			pl.take_damage(def.bite, null)
+			Game.play_sfx("hit", arena, global_position)
 		if kind == "boar" and angry_t > 0.0 and bite_t <= 0.0 and pl.alive and pd < 1.9:
 			bite_t = 1.2
 			pl.take_damage(10.0, null)
@@ -188,6 +230,8 @@ func take_damage(amount: float, attacker, head := false, _slow := false) -> void
 		arena.spawn_pickup(def.drop, def.qty, global_position)
 		if attacker == arena.player:
 			arena.stat("kill_" + kind)
+			if def.get("dino", false):
+				arena.stat("dino")
 		var tw := create_tween()
 		tw.tween_property(self, "scale", Vector3(0.01, 0.01, 0.01), 0.35)
 		tw.tween_callback(queue_free)

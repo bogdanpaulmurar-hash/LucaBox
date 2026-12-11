@@ -28,6 +28,9 @@ var driving := false
 var in_water := false
 var chute := false
 var glide := false
+var jet := false
+var jet_node: Node3D
+var jet_flame: Node3D
 var chute_node: Node3D
 var base_speed := 6.0
 var slow_t := 0.0
@@ -106,6 +109,8 @@ func _physics_process(delta: float) -> void:
 	var spd := base_speed * (1.6 if sprint else 1.0) * (0.55 if slow_t > 0.0 else 1.0) * (0.6 if in_water else 1.0)
 	if chute:
 		spd = 14.0 if glide else 9.0
+	if jet and not is_on_floor() and not in_water:
+		spd = 55.0 if sprint else 28.0
 	var on_floor := is_on_floor()
 	var accel := 40.0 if on_floor else 12.0
 	velocity.x = move_toward(velocity.x, want_dir.x * spd, accel * delta)
@@ -117,6 +122,11 @@ func _physics_process(delta: float) -> void:
 		elif dive:
 			target = -3.5
 		velocity.y = move_toward(velocity.y, target, 18.0 * delta)
+	elif jet and (want_jump or not on_floor):
+		var tgt := 16.0 if want_jump else (-9.0 if dive else -1.0)
+		velocity.y = move_toward(velocity.y, tgt, 45.0 * delta)
+		if chute:
+			set_chute(false)
 	elif on_floor:
 		if want_jump:
 			velocity.y = 8.0
@@ -126,6 +136,8 @@ func _physics_process(delta: float) -> void:
 			velocity.y = maxf(velocity.y, (-2.0 if glide else -4.5) if global_position.y < 450.0 else -60.0)
 	if chute and (on_floor or in_water):
 		set_chute(false)
+	if jet_flame != null:
+		jet_flame.visible = jet and want_jump and not on_floor
 	move_and_slide()
 	# animatie
 	var hs := Vector2(velocity.x, velocity.z).length()
@@ -135,6 +147,23 @@ func _physics_process(delta: float) -> void:
 	model.get_node("LegR").rotation.x = -sw
 	model.get_node("ArmR").rotation.x = PI / 2 + aim_pitch
 	model.get_node("ArmL").rotation.x = PI / 2 + aim_pitch - 0.2
+
+func set_jet(on: bool) -> void:
+	jet = on
+	if on and jet_node == null:
+		jet_node = Node3D.new()
+		var B := CharacterBuilder
+		B.box(jet_node, Vector3(0.5, 0.7, 0.25), Color("9ca3af"), Vector3(0, 1.25, 0.32))
+		B.box(jet_node, Vector3(0.14, 0.55, 0.14), Color("dc2626"), Vector3(0.14, 1.2, 0.5))
+		B.box(jet_node, Vector3(0.14, 0.55, 0.14), Color("dc2626"), Vector3(-0.14, 1.2, 0.5))
+		jet_flame = Node3D.new()
+		B.cone(jet_flame, 0.12, 0.7, Color("fb923c"), Vector3(0.14, 0.7, 0.5), Vector3(PI, 0, 0), 6)
+		B.cone(jet_flame, 0.12, 0.7, Color("fb923c"), Vector3(-0.14, 0.7, 0.5), Vector3(PI, 0, 0), 6)
+		jet_flame.visible = false
+		jet_node.add_child(jet_flame)
+		model.add_child(jet_node)
+	if jet_node != null:
+		jet_node.visible = on
 
 func set_chute(on: bool) -> void:
 	chute = on and alive

@@ -85,3 +85,9 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 - **Construcții**: apasă B, apoi tastele **1–7** aleg materialul.
 - Vehicule noi în garaj (**N**) și în trafic: taxi, poliție, ambulanță, pompieri, gunoi, tractor, mașină de curse, dubă.
 - 10 misiuni noi: condus, motocicletă, barcă, zbor, spațiu, meteoriți, parașută, distrus mașină, somn, arhitect.
+
+## Nou în 0.13.0
+- Pietonii sunt acum oameni animați (merg, aleargă când se sperie, cad când sunt loviți). 12 modele diferite.
+- **Invazia dinozaurilor** (misiune la magazin): vin raptori și T-Rex. Elimină-i; lasă „Carne de dinozaur", pe care o vinzi bine la magazin.
+- **Tornadă** (misiune): fugi 45 de secunde; te trage și te rănește dacă te prinde.
+- **Jetpack Iron Man**: în garaj (**N**), alegi „Jetpack". Spațiu = urci, Shift = viteză mare, Ctrl = cobori. Misiunea „Omul de fier" cere 60 de secunde de zbor.
