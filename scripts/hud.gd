@@ -171,12 +171,16 @@ func _build_pause() -> void:
 	pause_panel = PanelContainer.new()
 	pause_panel.process_mode = Node.PROCESS_MODE_ALWAYS
 	pause_panel.set_anchors_preset(Control.PRESET_CENTER)
-	pause_panel.position = Vector2(-160, -100)
-	pause_panel.custom_minimum_size = Vector2(320, 0)
+	pause_panel.position = Vector2(-260, -140)
+	pause_panel.custom_minimum_size = Vector2(540, 0)
 	pause_panel.visible = false
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
 	pause_panel.add_child(v)
+	var ctl := _lbl(Game.t("controls"), 15, Color("cbd5e1"))
+	ctl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ctl.custom_minimum_size = Vector2(520, 0)
+	v.add_child(ctl)
 	var b1 := Button.new()
 	b1.text = Game.t("resume")
 	b1.pressed.connect(func(): _toggle_pause(false))

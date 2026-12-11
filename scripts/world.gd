@@ -531,6 +531,24 @@ func _process(delta: float) -> void:
 	inv_label.text = "%s %d · %s %d · %s %d · %s %d · %s %d · %s %d · %s %d" % [item_name("meat"), inv.meat, item_name("fish"), inv.fish, item_name("shark_meat"), inv.shark_meat,
 		item_name("wood"), inv.wood, item_name("stone"), inv.stone, item_name("bottle"), inv.bottle, item_name("bread"), inv.bread]
 	mode_label.text = (tx("CONSTRUIEȘTI: ", "BUILDING: ") + item_name(block_type) + tx("  (1 lemn, 2 piatră, click = pune, cuțit = sparge)", "  (1 wood, 2 stone, click = place, knife = break)")) if build_mode else ""
-	tip_label.text = tx("Apasă T: magazin", "Press T: shop") if near_shop else ""
+	var tips: Array = []
+	if near_shop:
+		tips.append(tx("T: deschide magazinul", "T: open the shop"))
+	if hunger < 35.0:
+		tips.append(tx("Ți-e foame! C: mănâncă", "You're hungry! C: eat") if (inv.meat + inv.fish + inv.shark_meat + inv.bread) > 0 else tx("Ți-e foame! Vânează (F cuțit / arme) sau cumpără mâncare", "You're hungry! Hunt (F knife / guns) or buy food"))
+	if thirst < 35.0:
+		tips.append(tx("Ți-e sete! X: bea", "You're thirsty! X: drink") if inv.bottle > 0 or (p.in_water and world_id != "island") else tx("Ți-e sete! Cumpără apă la magazin", "You're thirsty! Buy water at the shop"))
+	if p.in_water:
+		tips.append(tx("În apă: Spațiu = sus, Ctrl = jos", "In water: Space = up, Ctrl = down"))
+	if oxygen < 10.0:
+		tips.append(tx("Aer puțin! Urcă la suprafață (Spațiu)", "Low air! Swim up (Space)"))
+	if p.weapon().kind != "melee":
+		var q := PhysicsRayQueryParameters3D.create(p.cam.global_position + (-p.cam.global_basis.z) * 2.2, p.cam.global_position + (-p.cam.global_basis.z) * 5.5, Game.L_WORLD, [p.get_rid()])
+		var rr := get_world_3d().direct_space_state.intersect_ray(q)
+		if not rr.is_empty() and rr.collider.has_meta("harvest"):
+			tips.append(tx("F: ia cuțitul, apoi click ca să tai / spargi", "F: take the knife, then click to chop / mine"))
+	if not build_mode and (inv.wood + inv.stone) >= 4:
+		tips.append(tx("B: construiește cu lemnul și piatra", "B: build with your wood and stone"))
+	tip_label.text = "\n".join(tips)
 
 var near_shop := false
