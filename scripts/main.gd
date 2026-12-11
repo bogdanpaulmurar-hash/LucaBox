@@ -48,6 +48,19 @@ func _shots() -> void:
 			screen.day_t = 0.76
 			await get_tree().create_timer(1.0).timeout
 			get_viewport().get_texture().get_image().save_png(out + "t_night.png")
+			screen.player.global_position = Vector3(150, 1, 10)
+			screen.player.pitch = 0.1
+			screen.player.yaw = -1.2
+			await get_tree().create_timer(5.0).timeout
+			get_viewport().get_texture().get_image().save_png(out + "skyline.png")
+			screen.player.global_position = Vector3(5, 1, 20)
+			screen.player.yaw = 0.0
+			screen.player.pitch = 0.05
+			await get_tree().create_timer(1.0).timeout
+			screen._spawn_vehicle("car")
+			screen._spawn_vehicle("car")
+			await get_tree().create_timer(1.5).timeout
+			get_viewport().get_texture().get_image().save_png(out + "cars.png")
 			var br: Rect2 = screen.rects[0]
 			for rr in screen.rects:
 				if rr.size.x >= 12.0 and rr.size.y >= 10.0:
@@ -63,6 +76,16 @@ func _shots() -> void:
 			screen.player.yaw = 0.0
 			await get_tree().create_timer(4.0).timeout
 			get_viewport().get_texture().get_image().save_png(out + "airport.png")
+			screen._spawn_vehicle("car")
+			var cv: Car = screen.spawned.back()
+			screen.player.global_position = cv.global_position + cv.global_basis.x * 7.0 + Vector3(0, 0.5, 0)
+			var dd: Vector3 = -cv.global_basis.x
+			screen.player.yaw = atan2(-dd.x, -dd.z)
+			screen.player.pitch = 0.05
+			screen.player.set_view(true)
+			await get_tree().create_timer(1.5).timeout
+			get_viewport().get_texture().get_image().save_png(out + "car_side.png")
+			screen.player.set_view(false)
 			var jt: Car = screen.cars.filter(func(c): return c is Airplane and c.fighter)[0]
 			screen.player.global_position = jt.global_position + Vector3(4, 0.5, 0)
 			screen._toggle_car()

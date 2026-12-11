@@ -49,9 +49,44 @@ func take_damage(amount: float, attacker = null, _head := false, _slow := false)
 	if hp <= 0.0:
 		_wreck()
 
+var _glb_done := false
+var glb_root: Node3D
 var _dmg_meshes: Array = []
 
+func _attach_glb(path: String, scl: float, yaw_deg: float) -> bool:
+	if not ResourceLoader.exists(path):
+		return false
+	var ps = load(path)
+	if ps == null:
+		return false
+	glb_root = ps.instantiate()
+	glb_root.scale = Vector3.ONE * scl
+	glb_root.rotation_degrees.y = yaw_deg
+	add_child(glb_root)
+	return true
+
+func _glb_meshes(n: Node, out: Array) -> void:
+	if n is MeshInstance3D:
+		out.append(n)
+	for ch in n.get_children():
+		_glb_meshes(ch, out)
+
 func _damage_look() -> void:
+	if glb_root != null:
+		if _dmg_meshes.is_empty():
+			var ms: Array = []
+			_glb_meshes(glb_root, ms)
+			for m in ms:
+				for i in m.mesh.get_surface_count():
+					var base = m.get_active_material(i)
+					if base is StandardMaterial3D:
+						var dup: StandardMaterial3D = base.duplicate()
+						m.set_surface_override_material(i, dup)
+						_dmg_meshes.append([dup, dup.albedo_color])
+		var k0 := clampf(1.0 - hp / max_hp, 0.0, 1.0)
+		for e in _dmg_meshes:
+			e[0].albedo_color = e[1].lerp(Color("1c1917"), k0 * 0.75)
+		return
 	if _dmg_meshes.is_empty():
 		for ch in get_children():
 			if ch is MeshInstance3D and ch.material_override is StandardMaterial3D:
@@ -73,9 +108,10 @@ func _wreck() -> void:
 			arena.force_exit_car()
 		d.take_damage(25.0, null)
 	arena._explode(global_position + Vector3(0, 1.0, 0), 5.0, 30.0, arena.player if arena.player != null else null)
-	for ch in get_children():
-		if ch is MeshInstance3D:
-			ch.material_override = CharacterBuilder.mat(Color("27272a"))
+	var wm: Array = []
+	_glb_meshes(self, wm)
+	for ch in wm:
+		ch.material_override = CharacterBuilder.mat(Color("27272a"))
 	speed = 0.0
 	if marker:
 		marker.visible = false
@@ -135,7 +171,18 @@ func _ready() -> void:
 	hp = max_hp
 	var B := CharacterBuilder
 	var c := body_color
+	if kind == "car":
+		var vs := ["sedan", "sedan-sports", "suv", "suv-luxury", "hatchback-sports", "taxi", "police", "van"]
+		_glb_done = _attach_glb("res://assets/kenney/car/%s.glb" % vs[randi() % vs.size()], 1.4, 180.0)
+	elif kind == "boat":
+		_glb_done = _attach_glb("res://assets/kenney/boats/boat-speed-a.glb", 1.5, 180.0)
+	elif kind == "kayak":
+		_glb_done = _attach_glb("res://assets/kenney/boats/boat-row-small.glb", 0.9, 270.0)
 	match kind:
+		"boat" when _glb_done:
+			pass
+		"kayak" when _glb_done:
+			pass
 		"boat":
 			B.box(self, Vector3(2.0, 0.6, 4.2), c, Vector3(0, 0.45, 0.3))
 			B.box(self, Vector3(1.4, 0.6, 1.6), c, Vector3(0, 0.45, -2.3), Vector3(0, 0, 0))
@@ -149,7 +196,7 @@ func _ready() -> void:
 			B.cone(self, 0.3, 0.8, kc, Vector3(0, 0.25, -1.5), Vector3(-PI / 2, 0, 0), 6)
 			B.cone(self, 0.3, 0.8, kc, Vector3(0, 0.25, 1.5), Vector3(PI / 2, 0, 0), 6)
 			B.box(self, Vector3(0.9, 0.04, 0.08), Color("e5e7eb"), Vector3(0, 0.7, -0.2), Vector3(0, 0.3, 0.3))
-		"car":
+		"car" when not _glb_done:
 			B.box(self, Vector3(1.9, 0.7, 4.0), c, Vector3(0, 0.75, 0))
 			B.box(self, Vector3(1.7, 0.6, 2.0), c.darkened(0.15), Vector3(0, 1.4, 0.3))
 			B.box(self, Vector3(1.6, 0.45, 1.8), Color("93c5fd"), Vector3(0, 1.45, 0.3))

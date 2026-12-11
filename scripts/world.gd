@@ -263,6 +263,49 @@ func _build_airport_sign() -> void:
 	l.position = shop_pos + Vector3(0, 7.5, 0)
 	add_child(l)
 
+const SKY := ["building-a", "building-b", "building-c", "building-d", "building-e", "building-f", "building-g", "building-h",
+	"building-skyscraper-a", "building-skyscraper-b", "building-skyscraper-c", "building-skyscraper-d", "building-skyscraper-e"]
+
+func _aabb_of(n: Node3D) -> AABB:
+	var res := AABB()
+	var first := true
+	var stack: Array = [n]
+	while not stack.is_empty():
+		var c = stack.pop_back()
+		if c is MeshInstance3D:
+			var bb: AABB = c.transform * c.get_aabb()
+			if first:
+				res = bb
+				first = false
+			else:
+				res = res.merge(bb)
+		for ch in c.get_children():
+			stack.append(ch)
+	return res
+
+func _kenney_building(parent: Node3D, pos: Vector3, rr: RandomNumberGenerator) -> void:
+	var name: String = SKY[rr.randi() % SKY.size()]
+	var path := "res://assets/kenney/city/%s.glb" % name
+	if not ResourceLoader.exists(path):
+		return
+	var inst: Node3D = load(path).instantiate()
+	var sk := name.contains("skyscraper")
+	var scl := rr.randf_range(11.0, 14.0) if sk else rr.randf_range(9.0, 12.0)
+	var body := StaticBody3D.new()
+	body.collision_layer = Game.L_WORLD
+	inst.scale = Vector3.ONE * scl
+	var bb := _aabb_of(inst)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(bb.size.x * scl * 0.95, bb.size.y * scl, bb.size.z * scl * 0.95)
+	cs.shape = bs
+	cs.position = Vector3(0, bb.size.y * scl / 2.0, 0)
+	body.add_child(cs)
+	body.add_child(inst)
+	parent.add_child(body)
+	body.global_position = pos
+	body.rotation.y = float(rr.randi() % 4) * PI / 2.0
+
 func _build_service() -> void:
 	service_pos = shop_pos + Vector3(13, 0, 0)
 	var v := Node3D.new()
@@ -1335,17 +1378,20 @@ func _gen_chunk(cx: int, cz: int, light := false) -> void:
 						yaw = -PI / 2 if lc.x > 0 else PI / 2
 					_build_enterable(c, (1 + crng.randi() % 3) if crng.randf() < 0.6 else (3 + crng.randi() % 4), yaw)
 				else:
-					if kind == "building":
-						kind = "crate"
-					var saved := rng
-					rng = crng
-					var p := _make_prop(kind)
-					rng = saved
-					var body := _add_prop(p.v, c, p.half, p.h)
-					if kind in ["tree", "pine"]:
-						body.set_meta("harvest", {"kind": "wood", "hp": 4, "qty": 5})
-					elif kind == "rock":
-						body.set_meta("harvest", {"kind": "stone", "hp": 4, "qty": 4})
+					if kind == "building" and world_id == "town":
+						_kenney_building(node, Vector3(c.x, 0, c.y), crng)
+					else:
+						if kind == "building":
+							kind = "crate"
+						var saved := rng
+						rng = crng
+						var p := _make_prop(kind)
+						rng = saved
+						var body := _add_prop(p.v, c, p.half, p.h)
+						if kind in ["tree", "pine"]:
+							body.set_meta("harvest", {"kind": "wood", "hp": 4, "qty": 5})
+						elif kind == "rock":
+							body.set_meta("harvest", {"kind": "stone", "hp": 4, "qty": 4})
 			z += step
 		x += step
 	prop_parent = self

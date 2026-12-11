@@ -1,0 +1,3 @@
+3D models in this folder: Kenney (www.kenney.nl), license CC0 1.0 (public domain).
+Kits used: Car Kit, Watercraft Kit, City Kit (Commercial).
+Obtained from the public CC0 mirror github.com/shorepine/kenney.
