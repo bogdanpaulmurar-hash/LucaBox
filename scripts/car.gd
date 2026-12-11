@@ -148,9 +148,10 @@ func _add_marker(h: float) -> void:
 	marker = Label3D.new()
 	marker.text = "%s  [Y]" % Game.pick(vname)
 	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	marker.font_size = 56
-	marker.pixel_size = 0.01
-	marker.outline_size = 14
+	marker.font_size = 40
+	marker.pixel_size = 0.006
+	marker.outline_size = 10
+	marker.fixed_size = false
 	marker.modulate = Color("fde047")
 	marker.position = Vector3(0, h + 0.8, 0)
 	marker.no_depth_test = true

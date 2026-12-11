@@ -143,6 +143,7 @@ func _physics_process(delta: float) -> void:
 	var hs := Vector2(velocity.x, velocity.z).length()
 	_walk_t += hs * delta * 1.6
 	var sw := sin(_walk_t) * 0.7 * clampf(hs / 5.0, 0.0, 1.0)
+	CharacterBuilder.kenney_anim(model, hs, sprint)
 	model.get_node("LegL").rotation.x = sw
 	model.get_node("LegR").rotation.x = -sw
 	model.get_node("ArmR").rotation.x = PI / 2 + aim_pitch

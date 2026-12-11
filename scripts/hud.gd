@@ -152,17 +152,17 @@ func _ready() -> void:
 	weapons_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	weapons_label.add_theme_font_size_override("bold_font_size", 18)
 	root.add_child(weapons_label)
-	center_label = _lbl("", 34, Color("fde68a"))
-	center_label.set_anchors_preset(Control.PRESET_CENTER)
-	center_label.position = Vector2(-300, 90)
-	center_label.custom_minimum_size = Vector2(600, 0)
+	center_label = _lbl("", 26, Color("fde68a"))
+	center_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	center_label.position = Vector2(-320, 92)
+	center_label.custom_minimum_size = Vector2(640, 0)
 	center_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	center_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(center_label)
-	hint_label = _lbl(Game.t("controls"), 16, Color(1, 1, 1, 0.85))
+	hint_label = _lbl(Game.t("controls"), 14, Color(1, 1, 1, 0.9))
 	hint_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	hint_label.position = Vector2(-450, -110)
-	hint_label.custom_minimum_size = Vector2(900, 0)
+	hint_label.position = Vector2(-300, -62)
+	hint_label.custom_minimum_size = Vector2(600, 0)
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(hint_label)

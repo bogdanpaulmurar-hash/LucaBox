@@ -438,6 +438,9 @@ func show_customize() -> void:
 		Game.look.hat = id
 		upd.call()))
 	if Game.look.head == "human":
+		v.add_child(_option_row(Game.t("body"), CharacterBuilder.BODIES, Game.look.get("body", "m0"), func(id):
+			Game.look.body = id
+			upd.call()))
 		v.add_child(_option_row(Game.t("hair"), CharacterBuilder.HAIRS, Game.look.get("hair", "short"), func(id):
 			Game.look.hair = id
 			upd.call()))

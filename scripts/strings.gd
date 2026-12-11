@@ -36,6 +36,7 @@ const T := {
 	"hat": ["Pălărie", "Hat"],
 	"hair": ["Păr", "Hair"],
 	"hair_color": ["Culoare păr", "Hair color"],
+	"body": ["Aspect", "Look"],
 	"check_update": ["Verifică actualizări", "Check for updates"],
 	"checking": ["Se verifică...", "Checking..."],
 	"up_to_date": ["Ai ultima versiune.", "You have the latest version."],

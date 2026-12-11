@@ -107,3 +107,7 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 ## Nou în 0.17.0
 - 5 misiuni noi cu vehicule: pilot de elicopter, pilot de vânătoare, tanchistul, serviciul orașului (taxi/poliție/ambulanță/pompieri/gunoi/dubă), pilot de curse.
 - Culori mai bogate și contrast mai bun (aspect mai realist).
+
+## Nou în 0.18.0
+- **Jucătorul și boții** sunt acum modele animate (12 aspecte: în „Personajul meu" alegi „Aspect"). „Clasic (cuburi)" păstrează stilul vechi; capetele de animale rămân din cuburi.
+- Ecranul reorganizat: mesajele mari sus în mijloc, sfaturile în stânga sub panou, controalele mici jos. Nimic nu mai stă peste personaj.

@@ -1459,14 +1459,25 @@ func _build_ui() -> void:
 	loc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	root.add_child(loc_label)
 	mode_label = _lbl(22, Color("fbbf24"))
-	mode_label.position = Vector2(20, 470)
+	mode_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	mode_label.position = Vector2(-300, 140)
+	mode_label.custom_minimum_size = Vector2(600, 0)
+	mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(mode_label)
-	tip_label = _lbl(22, Color("86efac"))
-	tip_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	tip_label.position = Vector2(-350, -170)
-	tip_label.custom_minimum_size = Vector2(700, 0)
+	tip_label = _lbl(16, Color("86efac"))
+	tip_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	tip_label.position = Vector2(24, 438)
+	tip_label.custom_minimum_size = Vector2(430, 0)
 	tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var tsb := StyleBoxFlat.new()
+	tsb.bg_color = Color(0.04, 0.08, 0.12, 0.55)
+	tsb.set_corner_radius_all(8)
+	tsb.content_margin_left = 10
+	tsb.content_margin_right = 10
+	tsb.content_margin_top = 4
+	tsb.content_margin_bottom = 4
+	tip_label.add_theme_stylebox_override("normal", tsb)
 	root.add_child(tip_label)
 	shop_panel = PanelContainer.new()
 	shop_panel.set_anchors_preset(Control.PRESET_CENTER)
@@ -2348,5 +2359,6 @@ func _process(delta: float) -> void:
 	if not build_mode and (inv.wood + inv.stone) >= 4:
 		tips.append(tx("B: construiește cu lemnul și piatra", "B: build with your wood and stone"))
 	tip_label.text = "\n".join(tips)
+	tip_label.visible = not tips.is_empty()
 
 var near_shop := false

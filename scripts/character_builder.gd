@@ -13,6 +13,12 @@ const HATS := [
 const HAIRS := [
 	["short", "Scurt", "Short"], ["long", "Lung", "Long"], ["spiky", "Țepos", "Spiky"], ["bald", "Chel", "Bald"], ["pony", "Coadă", "Ponytail"],
 ]
+const BODIES := [
+	["m0", "Animat 1", "Animated 1"], ["m1", "Animat 2", "Animated 2"], ["m2", "Animat 3", "Animated 3"], ["m3", "Animat 4", "Animated 4"],
+	["m4", "Animat 5", "Animated 5"], ["m5", "Animat 6", "Animated 6"], ["f0", "Animat 7", "Animated 7"], ["f1", "Animat 8", "Animated 8"],
+	["f2", "Animat 9", "Animated 9"], ["f3", "Animat 10", "Animated 10"], ["f4", "Animat 11", "Animated 11"], ["f5", "Animat 12", "Animated 12"],
+	["classic", "Clasic (cuburi)", "Classic (blocks)"],
+]
 const SKINS := ["f2c6a0", "e0ac7e", "c68642", "8d5524", "ffdbb4", "a86b3c"]
 const HAIR_COLS := ["2b1b10", "5a3825", "111111", "c9a14a", "8a3b12", "d8d8d8"]
 const HEAD_COLORS := {
@@ -32,6 +38,7 @@ static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 	var h: String = HEADS[rng.randi() % HEADS.size()][0]
 	var pal := ["ef4444", "3b82f6", "22c55e", "a855f7", "f59e0b", "ec4899", "14b8a6", "f97316", "64748b", "eab308"]
 	return {
+		"body": BODIES[rng.randi() % 12][0],
 		"head": h, "hat": HATS[rng.randi() % HATS.size()][0], "glasses": rng.randf() < 0.3,
 		"skin": Color(SKINS[rng.randi() % SKINS.size()]) if h == "human" else Color(HEAD_COLORS[h]),
 		"hair": HAIRS[rng.randi() % HAIRS.size()][0], "hair_color": Color(HAIR_COLS[rng.randi() % HAIR_COLS.size()]),
@@ -160,7 +167,54 @@ static func build(look: Dictionary) -> Node3D:
 		box(head, Vector3(0.14, 0.1, 0.03), Color("0f172a"), Vector3(-0.12, 0.3, -0.27))
 		box(head, Vector3(0.14, 0.1, 0.03), Color("0f172a"), Vector3(0.12, 0.3, -0.27))
 		box(head, Vector3(0.1, 0.02, 0.03), Color("0f172a"), Vector3(0, 0.31, -0.27))
+	var body: String = look.get("body", "m0")
+	if look.head == "human" and body != "classic":
+		_apply_kenney(root, body)
 	return root
+
+static func _apply_kenney(root: Node3D, body: String) -> void:
+	var sex := "male" if body.begins_with("m") else "female"
+	var idx := clampi(int(body.substr(1)), 0, 5)
+	var ps = load("res://assets/kenney/people/character-%s-%s.glb" % [sex, "abcdef"[idx]])
+	if ps == null:
+		return
+	var hold: Node = root.get_node("ArmR/Hold")
+	for m in root.find_children("*", "MeshInstance3D", true, false):
+		if not hold.is_ancestor_of(m):
+			m.visible = false
+	var n: Node3D = ps.instantiate()
+	var box := AABB()
+	var first := true
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		var a: AABB = m.global_transform * m.get_aabb()
+		box = a if first else box.merge(a)
+		first = false
+	n.scale = Vector3.ONE * (1.75 / maxf(box.size.y, 0.01))
+	n.rotation.y = PI
+	n.name = "KModel"
+	root.add_child(n)
+	var ap := n.find_child("AnimationPlayer", true, false)
+	if ap is AnimationPlayer:
+		for an in ["walk", "sprint", "idle", "holding-both"]:
+			if ap.has_animation(an):
+				ap.get_animation(an).loop_mode = Animation.LOOP_LINEAR
+		root.set_meta("kanim", ap)
+		if ap.has_animation("holding-both"):
+			ap.play("holding-both")
+			root.set_meta("kcur", "holding-both")
+
+static func kenney_anim(model: Node3D, speed: float, sprint: bool) -> void:
+	if not model.has_meta("kanim"):
+		return
+	var ap: AnimationPlayer = model.get_meta("kanim")
+	var want := "holding-both"
+	if speed > 5.5 or (speed > 1.0 and sprint):
+		want = "sprint"
+	elif speed > 0.5:
+		want = "walk"
+	if model.get_meta("kcur", "") != want and ap.has_animation(want):
+		model.set_meta("kcur", want)
+		ap.play(want, 0.15)
 
 static func _eyes(h: Node3D, y := 0.32, z := -0.23, x := 0.11, r := 0.04) -> void:
 	for s in [-1, 1]:
