@@ -26,6 +26,9 @@ var sprint := false
 var dive := false
 var driving := false
 var in_water := false
+var chute := false
+var glide := false
+var chute_node: Node3D
 var base_speed := 6.0
 var slow_t := 0.0
 var invul_t := 0.0
@@ -101,6 +104,8 @@ func _physics_process(delta: float) -> void:
 			return
 	in_water = arena.is_water_at(global_position + Vector3(0, 0.2, 0))
 	var spd := base_speed * (1.6 if sprint else 1.0) * (0.55 if slow_t > 0.0 else 1.0) * (0.6 if in_water else 1.0)
+	if chute:
+		spd = 14.0 if glide else 9.0
 	var on_floor := is_on_floor()
 	var accel := 40.0 if on_floor else 12.0
 	velocity.x = move_toward(velocity.x, want_dir.x * spd, accel * delta)
@@ -117,6 +122,10 @@ func _physics_process(delta: float) -> void:
 			velocity.y = 8.0
 	else:
 		velocity.y -= GRAVITY * delta
+		if chute:
+			velocity.y = maxf(velocity.y, -2.0 if glide else -4.5)
+	if chute and (on_floor or in_water):
+		set_chute(false)
 	move_and_slide()
 	# animatie
 	var hs := Vector2(velocity.x, velocity.z).length()
@@ -126,6 +135,23 @@ func _physics_process(delta: float) -> void:
 	model.get_node("LegR").rotation.x = -sw
 	model.get_node("ArmR").rotation.x = PI / 2 + aim_pitch
 	model.get_node("ArmL").rotation.x = PI / 2 + aim_pitch - 0.2
+
+func set_chute(on: bool) -> void:
+	chute = on and alive
+	if not chute:
+		glide = false
+	if chute and chute_node == null:
+		chute_node = Node3D.new()
+		var B := CharacterBuilder
+		var cols := [Color("ef4444"), Color("f8fafc"), Color("3b82f6")]
+		var top := B.sphere(chute_node, 1.9, cols[randi() % 3], Vector3(0, 4.2, 0), Vector3(1.0, 0.55, 1.0))
+		B.box(chute_node, Vector3(0.03, 3.0, 0.03), Color("e5e7eb"), Vector3(0.4, 2.2, 0.2), Vector3(0, 0, 0.3))
+		B.box(chute_node, Vector3(0.03, 3.0, 0.03), Color("e5e7eb"), Vector3(-0.4, 2.2, 0.2), Vector3(0, 0, -0.3))
+		B.box(chute_node, Vector3(0.03, 3.0, 0.03), Color("e5e7eb"), Vector3(0.4, 2.2, -0.2), Vector3(0, 0, 0.3))
+		B.box(chute_node, Vector3(0.03, 3.0, 0.03), Color("e5e7eb"), Vector3(-0.4, 2.2, -0.2), Vector3(0, 0, -0.3))
+		add_child(chute_node)
+	if chute_node != null:
+		chute_node.visible = chute
 
 func try_fire(origin: Vector3, dir: Vector3) -> bool:
 	if not alive or cooldown > 0.0 or reload_left > 0.0:

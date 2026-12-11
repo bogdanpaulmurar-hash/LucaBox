@@ -61,3 +61,12 @@ La pornire jocul verifică singur versiunea nouă. Dacă există, apare **Actual
 
 ## Planificat
 Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc online privat · construit clădiri și tăiat copaci ca în Minecraft · misiuni · joc online privat cu prieteni.
+
+
+## Nou în 0.9.0
+- **N** = garaj: alegi orice vehicul (mașini, tanc, elicopter cu rachete, avion de pasageri, avion de luptă, rachetă spațială, barcă, caiac).
+- **Aeroport**: 280 m la est de start (un indicator te îndrumă). Avioane: W/S motor, A/D virează, Spațiu nas sus (decolezi la viteză mare), Ctrl nas jos. Avionul de luptă și elicopterul trag rachete cu click.
+- **Rachetă spațială**: Spațiu urcă, peste 600 m ești în spațiu; Ctrl coboară.
+- **P** = parașută (din avion, de pe bloc). În lumea sălbatică, pe munte, **P** = parapantă. **Y** în aer = sari cu parașuta.
+- Vehiculele se strică la lovituri; la **SERVICE** (lângă magazin) apeși **T** ca să le repari contra monede.
+- Sus în colț vezi țara peste care zbori.

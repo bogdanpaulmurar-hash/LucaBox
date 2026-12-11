@@ -6,9 +6,21 @@ var rotor: Node3D
 var tail_rotor: Node3D
 var vy := 0.0
 var _yaw_rate := 0.0
+var cd := 0.0
+const MISSILE := {"id": "hmissile", "name": ["Rachetă", "Missile"], "dmg": 100.0, "rate": 1.0, "mag": 99, "reload": 0.1, "spread": 0.0, "pellets": 1, "range": 250.0, "kind": "rocket", "auto": false, "color": Color("f97316"), "len": 1.0, "sfx": "boom", "zoom": 1.0, "splash": 6.0}
+
+func drive_input(pl: Player, delta: float) -> void:
+	cd = maxf(0.0, cd - delta)
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_just_pressed("fire") and cd <= 0.0 and not wrecked:
+		cd = 1.2
+		var d := -pl.cam.global_basis.z
+		arena.shoot(pl, MISSILE, global_position + Vector3(0, 1.0, 0) + d * 5.0, d)
 
 func _ready() -> void:
 	follow_cam = true
+	max_hp = 200.0
+	hp = max_hp
+	cam_dist = 11.0
 	vname = ["Elicopter", "Helicopter"]
 	collision_layer = Game.L_BODY
 	collision_mask = Game.L_WORLD
@@ -38,6 +50,10 @@ func _ready() -> void:
 	_add_marker(3.0)
 
 func _physics_process(delta: float) -> void:
+	if wrecked:
+		velocity = Vector3(0, velocity.y - 24.0 * delta, 0)
+		move_and_slide()
+		return
 	var thr := 0.0
 	var st := 0.0
 	var lift := 0.0
@@ -61,6 +77,8 @@ func _physics_process(delta: float) -> void:
 	velocity = Vector3(fwd.x * speed, vy, fwd.z * speed)
 	move_and_slide()
 	if is_on_floor() and vy < 0.0:
+		if vy < -10.0:
+			take_damage(absf(vy) * 5.0)
 		vy = 0.0
 		speed = move_toward(speed, 0.0, 20.0 * delta)
 	rotation.x = lerpf(rotation.x, -thr * 0.12, minf(1.0, delta * 3.0))

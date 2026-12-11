@@ -46,7 +46,278 @@ const MISSIONS := [
 ]
 var stats := {}
 var cars: Array = []
+var service_pos := Vector3.ZERO
+var mt_pos := Vector3(40, 0, -40)
+const AIRPORT := Vector2i(2, 0)
+var airport_spawned := false
+var spawned: Array = []
+var loc_label: Label
+var base_fog := 0.0
+const GRID := 1200.0
+const COUNTRIES_RO := [
+	["Canada", "Groenlanda", "Islanda", "Norvegia", "Finlanda", "Rusia", "Rusia"],
+	["SUA", "Irlanda", "Franța", "Germania", "Polonia", "Ucraina", "Kazahstan"],
+	["Mexic", "Spania", "Italia", "România", "Turcia", "Iran", "China"],
+	["Brazilia", "Maroc", "Algeria", "Egipt", "Arabia Saudită", "India", "Japonia"],
+	["Argentina", "Nigeria", "Congo", "Kenya", "Madagascar", "Indonezia", "Australia"],
+]
+const COUNTRIES_EN := [
+	["Canada", "Greenland", "Iceland", "Norway", "Finland", "Russia", "Russia"],
+	["USA", "Ireland", "France", "Germany", "Poland", "Ukraine", "Kazakhstan"],
+	["Mexico", "Spain", "Italy", "Romania", "Turkey", "Iran", "China"],
+	["Brazil", "Morocco", "Algeria", "Egypt", "Saudi Arabia", "India", "Japan"],
+	["Argentina", "Nigeria", "Congo", "Kenya", "Madagascar", "Indonesia", "Australia"],
+]
+
+func country_at(p: Vector3) -> String:
+	var cx := int(floor((p.x + GRID / 2.0) / GRID)) + 3
+	var cz := int(floor((p.z + GRID / 2.0) / GRID)) + 2
+	if cx < 0 or cx > 6 or cz < 0 or cz > 4:
+		return tx("Ocean", "Ocean")
+	return (COUNTRIES_RO if Game.lang == "ro" else COUNTRIES_EN)[cz][cx]
+
+func on_mountain(p: Vector3) -> bool:
+	return world_id == "wild" and Vector2(p.x - mt_pos.x, p.z - mt_pos.z).length() < 34.0 and p.y > 10.0
+
+func _repair_cost(c: Car) -> int:
+	return maxi(5, int(ceil((c.max_hp - c.hp) / 4.0)))
+
+func repair_car() -> void:
+	var c: Car = player.car
+	if c == null or c.hp >= c.max_hp:
+		say(tx("Vehiculul e deja în regulă.", "The vehicle is already fine."))
+		return
+	var cost := _repair_cost(c)
+	if coins < cost:
+		say(tx("Nu ai destule monede (%d).", "Not enough coins (%d).") % cost)
+		return
+	coins -= cost
+	c.repair()
+	Game.play_ui("good")
+	say(tx("Vehicul reparat! -%d monede", "Vehicle repaired! -%d coins") % cost)
+
+func _build_airport_sign() -> void:
+	var l := Label3D.new()
+	l.text = tx("AEROPORT ➜ 280 m est", "AIRPORT ➜ 280 m east")
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.pixel_size = 0.014
+	l.font_size = 70
+	l.outline_size = 16
+	l.modulate = Color("fde047")
+	l.position = shop_pos + Vector3(0, 7.5, 0)
+	add_child(l)
+
+func _build_service() -> void:
+	service_pos = shop_pos + Vector3(13, 0, 0)
+	var v := Node3D.new()
+	var B := CharacterBuilder
+	B.box(v, Vector3(9.0, 0.3, 7.0), Color("1d4ed8"), Vector3(0, 3.6, 0))
+	for sx in [-4.2, 4.2]:
+		for sz in [-3.2, 3.2]:
+			B.box(v, Vector3(0.3, 3.6, 0.3), Color("e5e7eb"), Vector3(sx, 1.8, sz))
+	B.box(v, Vector3(8.0, 0.04, 6.0), Color("475569"), Vector3(0, 0.04, 0))
+	B.box(v, Vector3(2.0, 0.05, 6.0), Color("facc15"), Vector3(0, 0.07, 0))
+	var l := Label3D.new()
+	l.text = tx("SERVICE AUTO", "AUTO SERVICE")
+	l.font_size = 100
+	l.pixel_size = 0.012
+	l.outline_size = 16
+	l.position = Vector3(0, 5.0, 3.4)
+	v.add_child(l)
+	var l2 := Label3D.new()
+	l2.text = tx("T: repară vehiculul", "T: repair vehicle")
+	l2.font_size = 50
+	l2.pixel_size = 0.01
+	l2.outline_size = 10
+	l2.position = Vector3(0, 4.1, 3.4)
+	v.add_child(l2)
+	add_child(v)
+	v.global_position = service_pos
+
+func _build_mountain() -> void:
+	var cm := CylinderMesh.new()
+	cm.top_radius = 4.0
+	cm.bottom_radius = 34.0
+	cm.height = 18.0
+	cm.radial_segments = 12
+	cm.rings = 1
+	var mi := MeshInstance3D.new()
+	mi.mesh = cm
+	mi.material_override = CharacterBuilder.mat(Color("6b8f4e"))
+	var body := StaticBody3D.new()
+	body.collision_layer = Game.L_WORLD
+	var cs := CollisionShape3D.new()
+	cs.shape = cm.create_convex_shape()
+	body.add_child(cs)
+	body.add_child(mi)
+	add_child(body)
+	body.global_position = mt_pos + Vector3(0, 9.0, 0)
+	var snow := CharacterBuilder.cyl(body, 4.3, 0.6, Color("f8fafc"), Vector3(0, 8.8, 0))
+	snow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var lb := Label3D.new()
+	lb.text = tx("PARAPANTĂ", "PARAGLIDER")
+	lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lb.pixel_size = 0.02
+	lb.font_size = 60
+	lb.outline_size = 14
+	lb.position = Vector3(0, 13.0, 0)
+	body.add_child(lb)
+
+func _gen_airport(node: Node3D) -> void:
+	prop_parent = node
+	var org := Vector2(AIRPORT.x * 140.0, AIRPORT.y * 140.0)
+	var B := CharacterBuilder
+	_slab(Rect2(org - Vector2(70, 70), Vector2(140, 140)), 0.0, 5.0, Color("9ca3af"), false)
+	B.box(node, Vector3(44.0, 0.05, 130.0), Color("3f3f46"), Vector3(org.x, 0.04, org.y))
+	for i in 12:
+		B.box(node, Vector3(0.6, 0.06, 5.0), Color("f8fafc"), Vector3(org.x, 0.07, org.y - 58.0 + i * 10.5))
+	for sx in [-20.0, 20.0]:
+		B.box(node, Vector3(0.5, 0.06, 130.0), Color("f8fafc"), Vector3(org.x + sx, 0.07, org.y))
+	# terminal, turn, hangar
+	B.box(node, Vector3(30.0, 9.0, 12.0), Color("e2e8f0"), Vector3(org.x + 55.0, 4.5, org.y - 20.0))
+	B.box(node, Vector3(30.2, 2.6, 12.2), Color("38bdf8"), Vector3(org.x + 55.0, 6.0, org.y - 20.0))
+	B.cyl(node, 2.0, 22.0, Color("cbd5e1"), Vector3(org.x + 55.0, 11.0, org.y + 12.0))
+	B.cyl(node, 3.6, 3.0, Color("38bdf8"), Vector3(org.x + 55.0, 23.0, org.y + 12.0))
+	B.box(node, Vector3(26.0, 10.0, 18.0), Color("94a3b8"), Vector3(org.x - 52.0, 5.0, org.y + 30.0))
+	var l := Label3D.new()
+	l.text = tx("AEROPORT", "AIRPORT")
+	l.font_size = 140
+	l.pixel_size = 0.03
+	l.outline_size = 20
+	l.position = Vector3(org.x + 55.0, 14.0, org.y - 13.5)
+	node.add_child(l)
+	# colizii pentru cladiri
+	for r in [[Vector3(org.x + 55.0, 4.5, org.y - 20.0), Vector3(30, 9, 12)], [Vector3(org.x + 55.0, 11.0, org.y + 12.0), Vector3(4, 22, 4)], [Vector3(org.x - 52.0, 5.0, org.y + 30.0), Vector3(26, 10, 18)]]:
+		var sb := StaticBody3D.new()
+		sb.collision_layer = Game.L_WORLD
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = r[1]
+		cs.shape = bs
+		sb.add_child(cs)
+		node.add_child(sb)
+		sb.global_position = r[0]
+	if not airport_spawned:
+		airport_spawned = true
+		var spots := [["plane", Vector3(org.x - 14.0, 0.3, org.y + 52.0)], ["plane", Vector3(org.x + 14.0, 0.3, org.y + 28.0)],
+			["jet", Vector3(org.x, 0.3, org.y + 52.0)], ["jet", Vector3(org.x + 12.0, 0.3, org.y + 52.0)],
+			["rocket", Vector3(org.x - 35.0, 0.3, org.y - 10.0)], ["heli", Vector3(org.x + 32.0, 0.3, org.y + 45.0)]]
+		for sp in spots:
+			var v := _make_vehicle(sp[0])
+			v.global_position = sp[1]
+			v.rotation.y = 0.0
+	prop_parent = self
+
+func _make_vehicle(k: String) -> Car:
+	var cols := ["ef4444", "3b82f6", "facc15", "22c55e", "f97316", "a855f7", "e5e7eb", "ec4899"]
+	var col := Color(cols[randi() % cols.size()])
+	var v: Car
+	match k:
+		"tank":
+			v = Tank.new()
+		"heli":
+			v = Heli.new()
+		"plane":
+			v = Airplane.new()
+			v.body_color = col
+		"jet":
+			v = Airplane.new()
+			v.fighter = true
+			v.body_color = col
+		"rocket":
+			v = SpaceRocket.new()
+		_:
+			v = Car.new()
+			v.kind = k
+			v.body_color = col
+	v.arena = self
+	add_child(v)
+	cars.append(v)
+	return v
+
+const SPAWN_LIST := [
+	["car", "Mașină", "Car"], ["moto", "Motocicletă", "Motorcycle"], ["bus", "Autobuz", "Bus"], ["truck", "TIR", "Truck"],
+	["bike", "Bicicletă", "Bicycle"], ["scooter", "Trotinetă", "E-scooter"], ["carriage", "Căruță cu cai", "Horse carriage"],
+	["tank", "Tanc", "Tank"], ["heli", "Elicopter cu rachete", "Rocket helicopter"], ["plane", "Avion de pasageri", "Airliner"],
+	["jet", "Avion de luptă", "Fighter jet"], ["rocket", "Rachetă spațială", "Space rocket"], ["boat", "Barcă", "Boat"], ["kayak", "Caiac", "Kayak"],
+]
+
+func open_spawn() -> void:
+	shop_open = true
+	for ch in shop_box.get_children():
+		ch.queue_free()
+	var t := _lbl(30, Color("fbbf24"))
+	t.text = tx("Garaj: alege un vehicul", "Garage: pick a vehicle")
+	shop_box.add_child(t)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	for it in SPAWN_LIST:
+		var b := Button.new()
+		b.text = it[1] if Game.lang == "ro" else it[2]
+		var k: String = it[0]
+		b.pressed.connect(func():
+			close_shop()
+			_spawn_vehicle(k))
+		grid.add_child(b)
+	shop_box.add_child(grid)
+	var cl := Button.new()
+	cl.text = tx("Închide", "Close")
+	cl.pressed.connect(close_shop)
+	shop_box.add_child(cl)
+	shop_panel.visible = true
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _spawn_vehicle(k: String) -> void:
+	var p := player
+	if p.driving:
+		say(tx("Coboară din vehicul mai întâi (Y).", "Get out of your vehicle first (Y)."))
+		return
+	var fwd := -p.cam.global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var pos := p.global_position + fwd * 9.0 + Vector3(0, 0.4, 0)
+	if k in ["boat", "kayak"]:
+		var found := false
+		for r in [10.0, 20.0, 35.0, 55.0, 80.0]:
+			for i in 16:
+				var a := TAU * i / 16.0
+				var cand: Vector3 = p.global_position + Vector3(cos(a), 0, sin(a)) * r
+				if is_water_at(cand + Vector3(0, 0.3, 0)):
+					pos = Vector3(cand.x, -0.15, cand.z)
+					found = true
+					break
+			if found:
+				break
+		if not found:
+			say(tx("Nu e apă în apropiere pentru barcă.", "No water nearby for a boat."))
+			return
+	if k in ["plane", "jet", "rocket"]:
+		pos += fwd * 8.0
+	var v := _make_vehicle(k)
+	v.global_position = pos
+	v.rotation.y = atan2(-fwd.x, -fwd.z)
+	spawned.append(v)
+	while spawned.size() > 10:
+		var old = spawned.pop_front()
+		if is_instance_valid(old) and old.driver == null:
+			old.queue_free()
+	say(tx("Vehicul adus: ", "Vehicle spawned: ") + Game.pick(v.vname))
+
+func _update_loc() -> void:
+	var p := player
+	var pos: Vector3 = p.car.global_position if p.driving and p.car != null else p.global_position
+	var s := tx("Locație: ", "Location: ") + country_at(pos)
+	if pos.y > 3.0 or (p.driving and (p.car is Airplane or p.car is Heli or p.car is SpaceRocket)):
+		s += "  ·  " + tx("alt. ", "alt. ") + "%d m" % int(pos.y)
+	if p.driving and p.car != null:
+		s += "  ·  %d km/h" % int(absf(p.car.speed) * 3.6)
+	loc_label.text = s
+	if pos.y > 600.0:
+		loc_label.text += "  ·  " + tx("SPAȚIU", "SPACE")
+
 var win_mat: StandardMaterial3D
+var _cars_t := 2.0
 var traffic: Array = []
 var seabed: StaticBody3D
 var water_mi: MeshInstance3D
@@ -79,6 +350,9 @@ func _ready() -> void:
 	_build_terrain()
 	_build_props_world()
 	_build_shop()
+	_build_service()
+	if world_id == "wild":
+		_build_mountain()
 	player = Player.new()
 	player.setup(self, Game.player_name, Game.look)
 	add_child(player)
@@ -97,6 +371,7 @@ func _ready() -> void:
 	hud.arena = self
 	add_child(hud)
 	_build_ui()
+	_build_airport_sign()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	hud.show_center(tx("T la magazin (acolo primești misiuni), F cuțit, C mănâncă, X bea, B construiește", "T shop (get missions there), F knife, C eat, X drink, B build"), 8.0)
 
@@ -231,7 +506,7 @@ func _build_props_world() -> void:
 		var z := -W_HALF + 6.0
 		while z < W_HALF - 4.0:
 			var c := Vector2(x + rng.randf_range(-2, 2), z + rng.randf_range(-2, 2))
-			var okc := on_land(Vector3(c.x, 0, c.y), 4.0) and Vector2(c.x - shop_pos.x, c.y - shop_pos.z).length() > 14.0
+			var okc := on_land(Vector3(c.x, 0, c.y), 4.0) and Vector2(c.x - shop_pos.x, c.y - shop_pos.z).length() > 14.0 and (world_id != "wild" or Vector2(c.x - mt_pos.x, c.y - mt_pos.z).length() > 40.0)
 			if world_id == "town" and (absf(c.x) < 8.0 or absf(c.y) < 8.0):
 				okc = false
 			if okc and rng.randf() < 0.8:
@@ -486,13 +761,20 @@ func _build_ui() -> void:
 	inv_label = _lbl(18, Color("e2e8f0"))
 	inv_label.position = Vector2(20, 220)
 	root.add_child(inv_label)
+	loc_label = _lbl(20, Color("fef08a"))
+	loc_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	loc_label.position = Vector2(-640, 14)
+	loc_label.custom_minimum_size = Vector2(620, 0)
+	loc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	root.add_child(loc_label)
 	mode_label = _lbl(22, Color("fbbf24"))
 	mode_label.position = Vector2(20, 280)
 	root.add_child(mode_label)
 	tip_label = _lbl(22, Color("86efac"))
 	tip_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	tip_label.position = Vector2(-250, -150)
-	tip_label.custom_minimum_size = Vector2(500, 0)
+	tip_label.position = Vector2(-350, -170)
+	tip_label.custom_minimum_size = Vector2(700, 0)
+	tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(tip_label)
 	shop_panel = PanelContainer.new()
@@ -717,33 +999,54 @@ func _spawn_vehicles() -> void:
 func _chunk_of(p: Vector3) -> Vector2i:
 	return Vector2i(int(floor((p.x + 70.0) / 140.0)), int(floor((p.z + 70.0) / 140.0)))
 
+var light_chunks := {}
+
 func _update_chunks(delta: float) -> void:
 	chunk_t -= delta
+	var high := player.global_position.y > 25.0
 	if chunk_t <= 0.0:
-		chunk_t = 0.4
+		chunk_t = 0.25 if high else 0.4
 		var pc := _chunk_of(player.global_position)
-		for dx in range(-1, 2):
-			for dz in range(-1, 2):
+		var rad := 3 if high else 1
+		if high and player.driving and player.car != null:
+			var ahead: Vector3 = player.car.global_position - player.car.global_basis.z * 220.0
+			pc = _chunk_of(ahead)
+			rad = 2
+		for dx in range(-rad, rad + 1):
+			for dz in range(-rad, rad + 1):
 				var k := Vector2i(pc.x + dx, pc.y + dz)
 				if k != Vector2i(0, 0) and not chunks.has(k) and not (k in chunk_queue):
 					chunk_queue.append(k)
+		if not high:
+			var pc2 := _chunk_of(player.global_position)
+			for k in light_chunks.keys():
+				if maxi(absi(k.x - pc2.x), absi(k.y - pc2.y)) <= 1 and chunks.has(k):
+					chunks[k].queue_free()
+					chunks.erase(k)
+					light_chunks.erase(k)
+					chunk_queue.append(k)
+		var pcu := _chunk_of(player.global_position)
 		for k in chunks.keys():
-			if maxi(absi(k.x - pc.x), absi(k.y - pc.y)) > 2:
+			if k != AIRPORT and maxi(absi(k.x - pcu.x), absi(k.y - pcu.y)) > (5 if high else 2):
 				chunks[k].queue_free()
 				chunks.erase(k)
-		chunk_queue = chunk_queue.filter(func(k): return maxi(absi(k.x - pc.x), absi(k.y - pc.y)) <= 1)
+				light_chunks.erase(k)
+		chunk_queue = chunk_queue.filter(func(k): return maxi(absi(k.x - pcu.x), absi(k.y - pcu.y)) <= (6 if high else 1))
 	if not chunk_queue.is_empty():
 		var nk: Vector2i = chunk_queue.pop_front()
 		if not chunks.has(nk):
-			_gen_chunk(nk.x, nk.y)
+			_gen_chunk(nk.x, nk.y, high)
 	var sp := player.global_position
 	seabed.global_position = Vector3(snappedf(sp.x, 50.0), -5.5, snappedf(sp.z, 50.0))
 	water_mi.global_position = Vector3(snappedf(sp.x, 20.0), WATER_Y, snappedf(sp.z, 20.0))
 
-func _gen_chunk(cx: int, cz: int) -> void:
+func _gen_chunk(cx: int, cz: int, light := false) -> void:
 	var node := Node3D.new()
 	add_child(node)
 	chunks[Vector2i(cx, cz)] = node
+	if Vector2i(cx, cz) == AIRPORT:
+		_gen_airport(node)
+		return
 	if world_id == "island":
 		return
 	var crng := RandomNumberGenerator.new()
@@ -751,6 +1054,10 @@ func _gen_chunk(cx: int, cz: int) -> void:
 	var org := Vector2(cx * 140.0, cz * 140.0)
 	prop_parent = node
 	_slab(Rect2(org - Vector2(70, 70), Vector2(140, 140)), 0.0, 5.0, Color(theme.floor_a), true)
+	if light:
+		light_chunks[Vector2i(cx, cz)] = true
+		prop_parent = self
+		return
 	if world_id == "town":
 		CharacterBuilder.box(node, Vector3(7.0, 0.04, 140.0), Color("3f3f46"), Vector3(org.x, 0.03, org.y))
 		CharacterBuilder.box(node, Vector3(140.0, 0.04, 7.0), Color("3f3f46"), Vector3(org.x, 0.03, org.y))
@@ -833,24 +1140,35 @@ func _spawn_traffic() -> void:
 		if rng.randf() < 0.5:
 			wk.dir = -wk.dir
 
+func force_exit_car() -> void:
+	var p := player
+	if not p.driving or p.car == null:
+		return
+	var c: Car = p.car
+	p.driving = false
+	p.car = null
+	c.driver = null
+	p.col.set_deferred("disabled", false)
+	p.model.visible = true
+	p.arm.spring_length = 0.0 if p.first_person else 3.6
+	p.global_position = c.global_position + c.global_basis.x * (2.6 if not (c is Airplane or c is SpaceRocket) else 5.0) + Vector3(0, 0.6, 0)
+	p.velocity = Vector3.ZERO
+
 func _toggle_car() -> void:
 	var p := player
 	if p.driving:
 		var c: Car = p.car
-		if c.global_position.y > 3.0 and p.alive:
-			say(tx("Aterizează înainte să cobori!", "Land before you get out!"))
-			return
-		p.driving = false
-		p.car = null
-		c.driver = null
-		p.col.set_deferred("disabled", false)
-		p.model.visible = true
-		p.arm.spring_length = 0.0 if p.first_person else 3.6
-		p.global_position = c.global_position + c.global_basis.x * 2.6 + Vector3(0, 0.6, 0)
+		var high: bool = c.global_position.y > 3.0
+		force_exit_car()
+		if high and p.alive:
+			p.set_chute(true)
+			say(tx("Parașuta s-a deschis! Ghidează-te cu W/A/S/D.", "Parachute open! Steer with W/A/S/D."))
 	else:
 		var best: Car = null
 		var bd := 6.0
 		for c in cars + traffic:
+			if not is_instance_valid(c) or c.wrecked:
+				continue
 			var dd: float = c.global_position.distance_to(p.global_position)
 			if c.driver == null and dd < bd:
 				bd = dd
@@ -861,12 +1179,13 @@ func _toggle_car() -> void:
 				best.speed = 0.0
 				stat("steal")
 				say(tx("Ai furat o mașină!", "You stole a car!"))
+			p.set_chute(false)
 			p.driving = true
 			p.car = best
 			best.driver = p
 			p.col.set_deferred("disabled", true)
 			p.model.visible = false
-			p.arm.spring_length = 7.5
+			p.arm.spring_length = best.cam_dist
 
 func stat(k: String, n := 1) -> void:
 	stats[k] = stats.get(k, 0) + n
@@ -909,6 +1228,7 @@ var sky_cols := {}
 func _build_sky() -> void:
 	base_amb = env_ref.ambient_light_energy
 	env_ref.fog_density *= 0.5
+	base_fog = env_ref.fog_density
 	env_ref.tonemap_exposure = 0.8
 	base_sun = sun_light.light_energy
 	sky_cols = {"top": Color(theme.sky_top), "hor": Color(theme.sky_hor), "ground": Color(theme.ground), "fog": Color(theme.fog)}
@@ -1005,6 +1325,11 @@ func _update_sky(delta: float) -> void:
 	var hor: Color = Color("7ec0f7").lerp(Color("141a3c"), 1.0 - day)
 	hor = hor.lerp(Color("ff9a5c"), dusk * 0.7)
 	top = top.lerp(Color("5a4a8a"), dusk * 0.3)
+	var alt0 := player.global_position.y
+	var sp0 := clampf((alt0 - 250.0) / 550.0, 0.0, 1.0)
+	top = top.lerp(Color("000008"), sp0)
+	hor = hor.lerp(Color("02030f"), sp0 * 0.9)
+	env_ref.fog_density = base_fog * (1.0 - sp0)
 	sky_mat.sky_top_color = top
 	sky_mat.sky_horizon_color = hor
 	sky_mat.ground_horizon_color = hor
@@ -1021,8 +1346,11 @@ func _update_sky(delta: float) -> void:
 	moon_light.light_energy = 0.3 * night
 	moon_light.visible = night > 0.01
 	# stele + luna + nori urmaresc jucatorul
-	sky_root.global_position = player.global_position
-	star_root.visible = night > 0.05
+	sky_root.global_position = Vector3(player.global_position.x, 0, player.global_position.z)
+	var alt := player.global_position.y
+	var sp := clampf((alt - 250.0) / 550.0, 0.0, 1.0)
+	star_root.visible = night > 0.05 or sp > 0.05
+	cloud_root.visible = alt < 260.0
 	star_root.rotation.y = day_t * TAU * 0.5
 	moon_mi.visible = night > 0.05
 	var mdir := Vector3(-0.4, clampf(-elev, 0.0, 1.0) + 0.05, 0.9).normalized()
@@ -1088,6 +1416,12 @@ func _process(delta: float) -> void:
 	_update_chunks(delta)
 	_update_sky(delta)
 	_update_beacon()
+	_update_loc()
+	_cars_t -= delta
+	if _cars_t <= 0.0:
+		_cars_t = 2.0
+		cars = cars.filter(func(c): return is_instance_valid(c))
+		traffic = traffic.filter(func(c): return is_instance_valid(c))
 	if world_id == "town" and not player.driving and player.global_position.y > 8.0 and not stats.has("roof"):
 		var near_bld := false
 		for r in rects:
@@ -1133,8 +1467,13 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("build"):
 		build_mode = not build_mode
 	near_shop = p.global_position.distance_to(shop_pos) < 8.0
-	if Input.is_action_just_pressed("interact") and near_shop and p.alive:
-		open_shop()
+	if Input.is_action_just_pressed("interact") and p.alive:
+		if p.driving and p.car.global_position.distance_to(service_pos) < 11.0:
+			repair_car()
+		elif near_shop and not p.driving:
+			open_shop()
+	if Input.is_action_just_pressed("spawnmenu") and not shop_open and p.alive and not quiz_open:
+		open_spawn()
 	if build_mode and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_just_pressed("fire"):
 		_try_place()
 	# obiecte de pe jos
@@ -1168,6 +1507,8 @@ func _process(delta: float) -> void:
 		var nb: Car = null
 		var nd := 6.0
 		for c in cars + traffic:
+			if not is_instance_valid(c) or c.wrecked:
+				continue
 			var d2: float = c.global_position.distance_to(p.global_position)
 			if c.driver == null and d2 < nd:
 				nd = d2
@@ -1180,9 +1521,26 @@ func _process(delta: float) -> void:
 		tips.append(tx("Elicopter: Spațiu urcă, Ctrl coboară, W/S, A/D, Y coboară (la sol)", "Helicopter: Space up, Ctrl down, W/S, A/D, Y exit (on ground)"))
 	elif p.car is Tank:
 		tips.append(tx("Tanc: W/S, A/D, mouse țintește, click trage, Y coboară", "Tank: W/S, A/D, mouse aims, click fires, Y exit"))
+	elif p.car is Airplane or p.car is SpaceRocket:
+		pass
 	else:
 		tips.append(tx("Vehicul: W/S accelerează, A/D virezi, Spațiu frână, Y coboară", "Vehicle: W/S drive, A/D steer, Space brake, Y exit"))
-	if near_shop:
+	if p.driving:
+		var cc: Car = p.car
+		tips.append(tx("Stare vehicul: ", "Vehicle health: ") + "%d%%" % int(100.0 * cc.hp / cc.max_hp))
+		if cc is Airplane:
+			tips.append(tx("Avion: W/S motor, A/D virează, Spațiu nas sus, Ctrl nas jos (decolezi la viteză mare), Y coboară cu parașuta", "Airplane: W/S throttle, A/D turn, Space nose up, Ctrl nose down (take off at speed), Y bail out") + (tx(", click = rachetă", ", click = missile") if cc.fighter else ""))
+		elif cc is SpaceRocket:
+			tips.append(tx("Rachetă: Spațiu motor sus, Ctrl jos, W/S, A/D. Peste 600 m ești în spațiu!", "Rocket: Space thrust up, Ctrl down, W/S, A/D. Above 600 m you are in space!"))
+		if cc.global_position.distance_to(service_pos) < 11.0 and cc.hp < cc.max_hp:
+			tips.append(tx("T: repară vehiculul (%d monede)", "T: repair vehicle (%d coins)") % _repair_cost(cc))
+	elif p.chute:
+		tips.append(tx("Parașută: W/A/S/D te ghidezi", "Parachute: steer with W/A/S/D"))
+	elif not p.is_on_floor() and not p.in_water and p.global_position.y > 4.0:
+		tips.append(tx("P: deschide parașuta", "P: open parachute"))
+	if world_id == "wild" and not p.driving and Vector2(p.global_position.x - mt_pos.x, p.global_position.z - mt_pos.z).length() < 30.0 and p.global_position.y > 12.0:
+		tips.append(tx("Ești pe munte! P: parapantă", "You are on the mountain! P: paraglider"))
+	if near_shop and not p.driving:
 		tips.append(tx("T: deschide magazinul", "T: open the shop"))
 	if hunger < 35.0:
 		tips.append(tx("Ți-e foame! C: mănâncă", "You're hungry! C: eat") if (inv.meat + inv.fish + inv.shark_meat + inv.bread) > 0 else tx("Ți-e foame! Vânează (F cuțit / arme) sau cumpără mâncare", "You're hungry! Hunt (F knife / guns) or buy food"))

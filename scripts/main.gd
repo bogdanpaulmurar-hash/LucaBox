@@ -48,6 +48,22 @@ func _shots() -> void:
 			screen.day_t = 0.76
 			await get_tree().create_timer(1.0).timeout
 			get_viewport().get_texture().get_image().save_png(out + "t_night.png")
+			screen.day_t = 0.2
+			screen.player.pitch = 0.1
+			screen.player.global_position = Vector3(280, 1, 72)
+			screen.player.yaw = 0.0
+			await get_tree().create_timer(4.0).timeout
+			get_viewport().get_texture().get_image().save_png(out + "airport.png")
+			var jt: Car = screen.cars.filter(func(c): return c is Airplane and c.fighter)[0]
+			screen.player.global_position = jt.global_position + Vector3(4, 0.5, 0)
+			screen._toggle_car()
+			Input.action_press("forward")
+			await get_tree().create_timer(2.5).timeout
+			Input.action_press("jump")
+			await get_tree().create_timer(3.0).timeout
+			get_viewport().get_texture().get_image().save_png(out + "jet.png")
+			Input.action_release("jump")
+			Input.action_release("forward")
 	for id in ["space", "city"]:
 		start_arena({"arena": id, "players": 8, "difficulty": "normal"})
 		await get_tree().create_timer(4.0).timeout
@@ -560,6 +576,57 @@ func _selftest() -> void:
 		for i in 120:
 			await get_tree().physics_frame
 		print("  pickups=", w.pickups.size(), " blocks=", w.blocks.size(), " hunger=", int(w.hunger))
+		if wid == "town":
+			w.player.global_position = Vector3(280, 2, 40)
+			for i in 200:
+				await get_tree().physics_frame
+			var jets: Array = w.cars.filter(func(c): return c is Airplane and c.fighter)
+			print("  airport jets=", jets.size(), " airliners=", w.cars.filter(func(c): return c is Airplane and not c.fighter).size(), " rockets=", w.cars.filter(func(c): return c is SpaceRocket).size())
+			var jet: Airplane = jets[0]
+			w.player.global_position = jet.global_position + Vector3(4, 0.5, 0)
+			w._toggle_car()
+			Input.action_press("forward")
+			for i in 200:
+				await get_tree().physics_frame
+			Input.action_press("jump")
+			for i in 200:
+				await get_tree().physics_frame
+			Input.action_release("jump")
+			print("  jet driving=", w.player.driving, " speed=", jet.speed, " y=", jet.global_position.y, " z=", jet.global_position.z)
+			jet.drive_input(w.player, 0.1)
+			Input.action_press("fire")
+			await get_tree().physics_frame
+			Input.action_release("fire")
+			Input.action_release("forward")
+			w._toggle_car()
+			for i in 90:
+				await get_tree().physics_frame
+			print("  bailed out chute=", w.player.chute, " vy=", w.player.velocity.y, " country=", w.country_at(w.player.global_position))
+			w.player.global_position = Vector3(300, 1, 0)
+			await get_tree().physics_frame
+			var rk: SpaceRocket = w.cars.filter(func(c): return c is SpaceRocket)[0]
+			w.player.global_position = rk.global_position + Vector3(4, 0.5, 0)
+			w._toggle_car()
+			Input.action_press("jump")
+			for i in 300:
+				await get_tree().physics_frame
+			Input.action_release("jump")
+			print("  rocket y=", rk.global_position.y, " hp=", rk.hp)
+			w._toggle_car()
+			w.player.global_position = Vector3(0, 1, 5)
+			await get_tree().physics_frame
+			w._spawn_vehicle("car")
+			w._spawn_vehicle("boat")
+			var cr: Car = w.spawned[0]
+			cr.take_damage(60.0, null)
+			w.coins = 100
+			w.player.global_position = cr.global_position + Vector3(2, 0.5, 0)
+			w._toggle_car()
+			w.service_pos = cr.global_position
+			w.repair_car()
+			print("  spawned=", w.spawned.size(), " car hp after repair=", cr.hp, " coins=", w.coins)
+			cr.take_damage(500.0, null)
+			print("  wrecked=", cr.wrecked, " driving=", w.player.driving)
 	print("SELFTEST OK")
 	get_tree().quit(0)
 

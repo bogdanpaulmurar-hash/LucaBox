@@ -20,6 +20,8 @@ const KINDS := {
 	"moto": {"name": ["Motocicletă", "Motorcycle"], "max": 48.0, "turn": 2.0, "size": Vector3(0.8, 1.3, 2.2)},
 	"bike": {"name": ["Bicicletă", "Bicycle"], "max": 16.0, "turn": 2.2, "size": Vector3(0.7, 1.2, 1.9)},
 	"scooter": {"name": ["Trotinetă electrică", "E-scooter"], "max": 22.0, "turn": 2.2, "size": Vector3(0.6, 1.2, 1.4)},
+	"boat": {"name": ["Barcă", "Boat"], "max": 26.0, "turn": 1.3, "size": Vector3(2.2, 1.0, 5.0)},
+	"kayak": {"name": ["Caiac", "Kayak"], "max": 9.0, "turn": 1.8, "size": Vector3(0.8, 0.5, 3.2)},
 	"carriage": {"name": ["Căruță cu cai", "Horse carriage"], "max": 14.0, "turn": 1.5, "size": Vector3(2.0, 2.0, 5.5)},
 }
 var kind := "car"
@@ -28,6 +30,44 @@ var half_h := 1.5
 var ai := false
 var ai_speed := 12.0
 var hit_cd := 0.0
+var hp := 100.0
+var max_hp := 100.0
+var wrecked := false
+var cam_dist := 7.5
+var smoke_t := 0.0
+var _body_mats: Array = []
+
+func take_damage(amount: float, attacker = null, _head := false, _slow := false) -> void:
+	if wrecked:
+		return
+	hp -= amount
+	if arena != null and arena.has_method("on_damage") and attacker != null and attacker == arena.player and driver != arena.player:
+		arena.on_damage(self, attacker, amount, false)
+	if hp <= 0.0:
+		_wreck()
+
+func _wreck() -> void:
+	wrecked = true
+	hp = 0.0
+	if driver != null:
+		var d = driver
+		if arena.has_method("force_exit_car"):
+			arena.force_exit_car()
+		d.take_damage(25.0, null)
+	arena._explode(global_position + Vector3(0, 1.0, 0), 5.0, 30.0, arena.player if arena.player != null else null)
+	for ch in get_children():
+		if ch is MeshInstance3D:
+			ch.material_override = CharacterBuilder.mat(Color("27272a"))
+	speed = 0.0
+	if marker:
+		marker.visible = false
+	get_tree().create_timer(20.0).timeout.connect(func():
+		if is_instance_valid(self) and driver == null:
+			queue_free())
+
+func repair() -> void:
+	if not wrecked:
+		hp = max_hp
 
 func _wheel(pos: Vector3, r: float, wd: float, col := Color("1f2937"), is_front := false) -> void:
 	var w := Node3D.new()
@@ -55,7 +95,7 @@ func _add_marker(h: float) -> void:
 func _process(_d: float) -> void:
 	if marker == null or arena == null:
 		return
-	marker.visible = driver == null and arena.player != null and arena.player.alive and global_position.distance_to(arena.player.global_position) < 22.0
+	marker.visible = not wrecked and driver == null and arena.player != null and arena.player.alive and global_position.distance_to(arena.player.global_position) < 22.0
 
 func _ready() -> void:
 	var def: Dictionary = KINDS[kind]
@@ -70,9 +110,25 @@ func _ready() -> void:
 	cs.shape = bs
 	cs.position.y = def.size.y / 2.0
 	add_child(cs)
+	if kind in ["truck", "bus", "carriage"]:
+		max_hp = 160.0
+	hp = max_hp
 	var B := CharacterBuilder
 	var c := body_color
 	match kind:
+		"boat":
+			B.box(self, Vector3(2.0, 0.6, 4.2), c, Vector3(0, 0.45, 0.3))
+			B.box(self, Vector3(1.4, 0.6, 1.6), c, Vector3(0, 0.45, -2.3), Vector3(0, 0, 0))
+			B.cone(self, 0.95, 1.4, c, Vector3(0, 0.45, -2.9), Vector3(-PI / 2, 0, 0), 4)
+			B.box(self, Vector3(1.6, 0.9, 0.12), Color("93c5fd"), Vector3(0, 1.2, -0.6))
+			B.box(self, Vector3(1.8, 0.1, 1.0), Color("e5e7eb"), Vector3(0, 0.8, 1.3))
+			B.box(self, Vector3(0.3, 0.5, 0.4), Color("27272a"), Vector3(0, 0.7, 2.5))
+		"kayak":
+			var kc := c
+			B.box(self, Vector3(0.6, 0.3, 2.4), kc, Vector3(0, 0.25, 0))
+			B.cone(self, 0.3, 0.8, kc, Vector3(0, 0.25, -1.5), Vector3(-PI / 2, 0, 0), 6)
+			B.cone(self, 0.3, 0.8, kc, Vector3(0, 0.25, 1.5), Vector3(PI / 2, 0, 0), 6)
+			B.box(self, Vector3(0.9, 0.04, 0.08), Color("e5e7eb"), Vector3(0, 0.7, -0.2), Vector3(0, 0.3, 0.3))
 		"car":
 			B.box(self, Vector3(1.9, 0.7, 4.0), c, Vector3(0, 0.75, 0))
 			B.box(self, Vector3(1.7, 0.6, 2.0), c.darkened(0.15), Vector3(0, 1.4, 0.3))
@@ -141,7 +197,50 @@ func _ready() -> void:
 				_wheel(Vector3(x, 0.6, 1.0), 0.6, 0.12, wood.darkened(0.3))
 	_add_marker(def.size.y)
 
+func _boat_physics(delta: float) -> void:
+	var thr := 0.0
+	var st := 0.0
+	if driver != null and not wrecked:
+		thr = Input.get_axis("back", "forward")
+		st = Input.get_axis("right", "left")
+	var in_w: bool = arena.is_water_at(global_position + Vector3(0, 0.3, 0))
+	if in_w:
+		if thr != 0.0:
+			speed = move_toward(speed, thr * max_speed * (1.0 if thr > 0.0 else 0.4), max_speed * 0.5 * delta)
+		else:
+			speed = move_toward(speed, 0.0, 3.0 * delta)
+	else:
+		speed = move_toward(speed, 0.0, 30.0 * delta)
+	if absf(speed) > 0.5:
+		rotation.y += st * turn * delta * signf(speed) * clampf(absf(speed) / 5.0, 0.3, 1.0)
+	var fwd := -global_basis.z
+	velocity.x = fwd.x * speed
+	velocity.z = fwd.z * speed
+	if in_w:
+		velocity.y = (-0.15 - global_position.y) * 6.0
+	else:
+		velocity.y -= 24.0 * delta
+	move_and_slide()
+	if get_slide_collision_count() > 0 and absf(speed) > 6.0:
+		take_damage(absf(speed) * 0.5)
+		speed *= 0.4
+	rotation.z = lerpf(rotation.z, -st * 0.15 * clampf(speed / max_speed, 0.0, 1.0), minf(1.0, delta * 3.0))
+	if driver != null:
+		driver.global_position = global_position + Vector3(0, 0.8, 0)
+
 func _physics_process(delta: float) -> void:
+	if wrecked:
+		velocity = Vector3(0, velocity.y - 24.0 * delta, 0)
+		move_and_slide()
+		return
+	if hp < max_hp * 0.35:
+		smoke_t -= delta
+		if smoke_t <= 0.0:
+			smoke_t = 0.35
+			arena._burst(global_position + Vector3(0, 1.4, 0), Vector3.UP, Color("52525b"), 3, 0.35, 2.5, 1.0)
+	if kind in ["boat", "kayak"]:
+		_boat_physics(delta)
+		return
 	var thr := 0.0
 	var st := 0.0
 	if driver != null:
@@ -187,6 +286,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= 24.0 * delta
 	move_and_slide()
 	if get_slide_collision_count() > 0 and absf(speed) > 4.0:
+		if absf(speed) > 10.0:
+			take_damage((absf(speed) - 10.0) * 1.3)
 		speed *= 0.4
 	for w in wheels:
 		w.rotation.x -= speed * delta * 2.0
@@ -196,5 +297,7 @@ func _physics_process(delta: float) -> void:
 		driver.global_position = global_position + Vector3(0, 0.6, 0)
 		if absf(speed) > 6.0:
 			for c in get_tree().get_nodes_in_group("creature"):
+				if c == self:
+					continue
 				if c.alive and c.global_position.distance_to(global_position + fwd * 1.5) < 2.4:
 					c.take_damage(absf(speed) * 4.0, driver)

@@ -46,6 +46,10 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventKey and e.pressed and not e.echo:
 		if arena.quiz_open or arena.build_mode:
 			return
+		if e.is_action_pressed("chute") and not driving and not is_on_floor() and not in_water:
+			if not chute:
+				glide = arena.has_method("on_mountain") and arena.on_mountain(global_position)
+			set_chute(not chute)
 		var n: int = e.physical_keycode - KEY_1
 		if n >= 0 and n < 9 and n < Weapons.LIST.size():
 			equip(n)

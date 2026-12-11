@@ -511,7 +511,10 @@ func shoot(shooter: Fighter, w: Dictionary, origin: Vector3, dir: Vector3) -> vo
 		elif hit != null and hit.has_method("take_damage"):
 			var head: bool = r.position.y > hit.global_position.y + 1.45
 			hit.take_damage(w.dmg * shooter.dmg_mult * (1.5 if head else 1.0), shooter, head, w.kind == "frost")
-			_blood(r.position, r.normal)
+			if hit is Car:
+				_spark(r.position, r.normal, Color("fde047"))
+			else:
+				_blood(r.position, r.normal)
 		elif hit != null:
 			_spark(r.position, r.normal, tcol)
 			on_world_hit(hit, shooter, w)
