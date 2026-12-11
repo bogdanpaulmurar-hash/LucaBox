@@ -52,7 +52,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _think(delta: float) -> void:
 	gren_cd = maxf(0.0, gren_cd - delta)
-	if driving and car != null:
+	if driving and car != null and car.follow_cam:
 		yaw = lerp_angle(yaw, car.rotation.y, minf(1.0, delta * 1.5))
 	rotation.y = yaw
 	pivot.rotation.x = pitch
@@ -68,6 +68,8 @@ func _think(delta: float) -> void:
 		g.linear_velocity = d * 16.0 + Vector3(0, 3.5, 0)
 		Game.play_sfx("hit", arena, g.global_position)
 	var v := Input.get_vector("left", "right", "forward", "back")
+	if driving and car != null and car.has_method("drive_input"):
+		car.drive_input(self, delta)
 	want_dir = (global_transform.basis * Vector3(v.x, 0, v.y)).normalized() * minf(v.length(), 1.0)
 	want_jump = Input.is_action_pressed("jump")
 	sprint = Input.is_action_pressed("sprint") and v.y < 0.1

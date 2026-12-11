@@ -19,6 +19,7 @@
 | Esc | pauză |
 | G | aruncă o grenadă (explodează după ~2 s, reîncărcare 3 s) |
 | Y | urcă / coboară din mașină (în lumea deschisă); la volan: W/S, A/D, Spațiu frână |
+| Tanc / elicopter | Y urci. Tanc: mouse țintește tunul, click trage. Elicopter: Spațiu urcă, Ctrl coboară, W/S, A/D; poți coborî doar la sol |
 | F | cuțit (taie copaci, sparge pietre, vânează) |
 | C / X | mănâncă / bea |
 | T | magazin (lângă clădirea MAGAZIN) |
@@ -53,4 +54,4 @@ La pornire jocul verifică singur versiunea nouă. Dacă există, apare **Actual
 - Un push în `main` construiește și publică `.exe`; versiunea e `config/version` în `project.godot`.
 
 ## Planificat
-Tancuri, elicoptere, avioane · mașini mai realiste · joc online privat · construit clădiri și tăiat copaci ca în Minecraft · misiuni · joc online privat cu prieteni.
+Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc online privat · construit clădiri și tăiat copaci ca în Minecraft · misiuni · joc online privat cu prieteni.

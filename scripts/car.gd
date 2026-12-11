@@ -2,7 +2,10 @@ class_name Car
 extends CharacterBody3D
 # Masina simpla (arcade). Y: urci / cobori.
 
-const MAX_SPEED := 24.0
+var max_speed := 24.0
+var turn := 1.7
+var follow_cam := true
+var vname := ["Mașină", "Car"]
 var arena
 var driver
 var speed := 0.0
@@ -44,7 +47,7 @@ func _physics_process(delta: float) -> void:
 		thr = Input.get_axis("back", "forward")
 		st = Input.get_axis("right", "left")
 	if thr != 0.0:
-		speed = move_toward(speed, thr * MAX_SPEED * (1.0 if thr > 0.0 else 0.4), 14.0 * delta)
+		speed = move_toward(speed, thr * max_speed * (1.0 if thr > 0.0 else 0.4), 14.0 * delta)
 	else:
 		speed = move_toward(speed, 0.0, 8.0 * delta)
 	if driver != null and Input.is_action_pressed("jump"):
@@ -52,7 +55,7 @@ func _physics_process(delta: float) -> void:
 	if arena.is_water_at(global_position + Vector3(0, 0.3, 0)):
 		speed = move_toward(speed, 0.0, 25.0 * delta)
 	if absf(speed) > 0.5:
-		rotation.y += st * 1.7 * delta * signf(speed) * clampf(absf(speed) / 8.0, 0.3, 1.0)
+		rotation.y += st * turn * delta * signf(speed) * clampf(absf(speed) / 8.0, 0.3, 1.0)
 	var fwd := -global_basis.z
 	velocity.x = fwd.x * speed
 	velocity.z = fwd.z * speed

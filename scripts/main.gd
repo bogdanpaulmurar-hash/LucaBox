@@ -487,6 +487,33 @@ func _selftest() -> void:
 		g.global_position = w.player.global_position + Vector3(0, 2, -3)
 		for i in 150:
 			await get_tree().physics_frame
+		var hel: Car = w.cars[w.cars.size() - 1]
+		w.player.global_position = hel.global_position + Vector3(2.5, 0.5, 0)
+		w._toggle_car()
+		Input.action_press("jump")
+		for i in 90:
+			await get_tree().physics_frame
+		Input.action_release("jump")
+		print("  heli driving=", w.player.driving, " y=", hel.global_position.y)
+		w._toggle_car()
+		print("  exit refused in air=", w.player.driving)
+		hel.global_position.y = 0.3
+		hel.vy = 0.0
+		await get_tree().physics_frame
+		w._toggle_car()
+		var tkk: Car = w.cars[w.cars.size() - 2]
+		w.player.global_position = tkk.global_position + Vector3(3.5, 0.5, 0)
+		w._toggle_car()
+		Input.action_press("forward")
+		for i in 60:
+			await get_tree().physics_frame
+		Input.action_release("forward")
+		tkk.drive_input(w.player, 0.1)
+		Input.action_press("fire")
+		await get_tree().physics_frame
+		print("  tank driving=", w.player.driving, " is_tank=", w.player.car is Tank, " pos=", tkk.global_position)
+		Input.action_release("fire")
+		w._toggle_car()
 		w.active_mission = "build"
 		w.mission_base = 0
 		w.stats["blocks"] = 8

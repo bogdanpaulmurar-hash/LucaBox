@@ -85,6 +85,16 @@ func _ready() -> void:
 		add_child(cr)
 		cr.global_position = shop_pos + Vector3(-9.0 + i * 5.0, 0.3, 14.0)
 		cars.append(cr)
+	var tk := Tank.new()
+	tk.arena = self
+	add_child(tk)
+	tk.global_position = shop_pos + Vector3(10.0, 0.3, 16.0)
+	cars.append(tk)
+	var hl := Heli.new()
+	hl.arena = self
+	add_child(hl)
+	hl.global_position = shop_pos + Vector3(-12.0, 0.3, 20.0)
+	cars.append(hl)
 	var HudScript = load("res://scripts/hud.gd")
 	hud = HudScript.new()
 	hud.arena = self
@@ -523,6 +533,9 @@ func _toggle_car() -> void:
 	var p := player
 	if p.driving:
 		var c: Car = p.car
+		if c.global_position.y > 3.0 and p.alive:
+			say(tx("Aterizează înainte să cobori!", "Land before you get out!"))
+			return
 		p.driving = false
 		p.car = null
 		c.driver = null
@@ -644,8 +657,12 @@ func _process(delta: float) -> void:
 	if not p.driving:
 		for c in cars:
 			if c.global_position.distance_to(p.global_position) < 5.0:
-				tips.append(tx("Y: urcă în mașină", "Y: get in the car"))
+				tips.append(tx("Y: urcă în vehicul", "Y: get in the vehicle"))
 				break
+	elif p.car is Heli:
+		tips.append(tx("Elicopter: Spațiu urcă, Ctrl coboară, W/S, A/D, Y coboară (la sol)", "Helicopter: Space up, Ctrl down, W/S, A/D, Y exit (on ground)"))
+	elif p.car is Tank:
+		tips.append(tx("Tanc: W/S, A/D, mouse țintește, click trage, Y coboară", "Tank: W/S, A/D, mouse aims, click fires, Y exit"))
 	else:
 		tips.append(tx("Mașină: W/S accelerează, A/D virezi, Spațiu frână, Y coboară", "Car: W/S drive, A/D steer, Space brake, Y exit"))
 	if near_shop:
