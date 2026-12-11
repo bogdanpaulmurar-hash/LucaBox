@@ -1,0 +1,411 @@
+extends Node
+# Ecranele jocului: meniu, personaj, setari, alegere arena, meci.
+
+var screen: Node
+var sel_arena := "city"
+var sel_players := 6
+var sel_diff := "normal"
+var last_cfg := {}
+var update_banner: Control
+
+func _ready() -> void:
+	Game.update_found.connect(func():
+		if update_banner and is_instance_valid(update_banner):
+			_fill_update(update_banner))
+	if "--selftest" in OS.get_cmdline_user_args():
+		_selftest()
+		return
+	if "--shots" in OS.get_cmdline_user_args():
+		_shots()
+		return
+	show_menu()
+
+func _shots() -> void:
+	var out := "/tmp/shots/"
+	DirAccess.make_dir_recursive_absolute(out)
+	show_menu()
+	await get_tree().create_timer(1.0).timeout
+	get_viewport().get_texture().get_image().save_png(out + "menu.png")
+	show_customize()
+	await get_tree().create_timer(1.0).timeout
+	get_viewport().get_texture().get_image().save_png(out + "custom.png")
+	show_arena_select()
+	await get_tree().create_timer(0.5).timeout
+	get_viewport().get_texture().get_image().save_png(out + "select.png")
+	for id in ["city", "jungle", "space", "desert", "snow", "candy"]:
+		start_arena({"arena": id, "players": 8, "difficulty": "normal"})
+		await get_tree().create_timer(4.0).timeout
+		get_viewport().get_texture().get_image().save_png(out + id + ".png")
+	get_tree().quit()
+
+func _set_screen(n: Node) -> void:
+	if screen:
+		screen.queue_free()
+	screen = n
+	add_child(n)
+
+func _root_control() -> Control:
+	var c := Control.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.theme = Game.theme_res
+	var bg := TextureRect.new()
+	var g := Gradient.new()
+	g.colors = PackedColorArray([Color("0f172a"), Color("1e3a5f"), Color("312e81")])
+	g.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(1, 1)
+	bg.texture = gt
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	c.add_child(bg)
+	return c
+
+func _lbl(t: String, size := 22, col := Color.WHITE) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	return l
+
+func _btn(t: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = t
+	b.pressed.connect(func():
+		Game.play_ui("hit")
+		cb.call())
+	return b
+
+func _left_column(c: Control, w := 420) -> VBoxContainer:
+	var m := MarginContainer.new()
+	m.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	m.custom_minimum_size = Vector2(w, 0)
+	m.add_theme_constant_override("margin_left", 60)
+	m.add_theme_constant_override("margin_top", 40)
+	m.add_theme_constant_override("margin_bottom", 40)
+	c.add_child(m)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	m.add_child(v)
+	return v
+
+func _preview(c: Control) -> CharPreview:
+	var p := CharPreview.new()
+	p.set_anchors_preset(Control.PRESET_FULL_RECT)
+	p.offset_left = 460
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(p)
+	return p
+
+# ---------- meniu ----------
+func show_menu() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var c := _root_control()
+	_preview(c)
+	var v := _left_column(c)
+	v.add_child(_lbl("LucaBox", 64, Color("fbbf24")))
+	v.add_child(_lbl(Game.t("tagline"), 18, Color("cbd5e1")))
+	var sp := Control.new()
+	sp.custom_minimum_size = Vector2(0, 20)
+	v.add_child(sp)
+	v.add_child(_btn(Game.t("play"), show_arena_select))
+	v.add_child(_btn(Game.t("customize"), show_customize))
+	v.add_child(_btn(Game.t("settings"), show_settings))
+	if OS.get_name() != "Web":
+		v.add_child(_btn(Game.t("quit"), func(): get_tree().quit()))
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(spacer)
+	update_banner = VBoxContainer.new()
+	v.add_child(update_banner)
+	_fill_update(update_banner)
+	v.add_child(_lbl("%s %s" % [Game.t("version"), Game.version], 14, Color("94a3b8")))
+	_set_screen(c)
+
+func _fill_update(box: Control) -> void:
+	for ch in box.get_children():
+		ch.queue_free()
+	if Game.update_info.is_empty():
+		return
+	box.add_child(_lbl(Game.t("update_available") % Game.update_info.tag, 18, Color("86efac")))
+	var status := _lbl("", 14, Color("fca5a5"))
+	Game.update_progress.connect(func(m): status.text = m)
+	box.add_child(_btn(Game.t("update_now"), Game.self_update))
+	box.add_child(_btn(Game.t("download_page"), Game.open_download_page))
+	box.add_child(status)
+
+# ---------- alegere arena ----------
+func show_arena_select() -> void:
+	var c := _root_control()
+	var m := MarginContainer.new()
+	m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for s in ["left", "right", "top", "bottom"]:
+		m.add_theme_constant_override("margin_" + s, 40)
+	c.add_child(m)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	m.add_child(v)
+	v.add_child(_lbl(Game.t("choose_arena"), 40, Color("fbbf24")))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	v.add_child(grid)
+	var buttons := {}
+	for id in Arena.ARENA_ORDER:
+		var th: Dictionary = Arena.THEMES[id]
+		var b := Button.new()
+		b.toggle_mode = true
+		b.custom_minimum_size = Vector2(360, 110)
+		b.text = "%s\n%s" % [Game.pick(th.name), Game.pick(th.desc)]
+		b.add_theme_font_size_override("font_size", 20)
+		b.button_pressed = id == sel_arena
+		b.pressed.connect(func():
+			sel_arena = id
+			for k in buttons:
+				buttons[k].button_pressed = k == id)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(th.floor_a).darkened(0.35)
+		sb.set_corner_radius_all(12)
+		sb.set_border_width_all(4)
+		sb.border_color = Color(th.accent)
+		b.add_theme_stylebox_override("pressed", sb)
+		buttons[id] = b
+		grid.add_child(b)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	v.add_child(row)
+	row.add_child(_lbl(Game.t("bots"), 22))
+	var sl := HSlider.new()
+	sl.min_value = 3
+	sl.max_value = 12
+	sl.step = 1
+	sl.value = sel_players
+	sl.custom_minimum_size = Vector2(240, 30)
+	var val := _lbl(str(sel_players), 22)
+	sl.value_changed.connect(func(x):
+		sel_players = int(x)
+		val.text = str(sel_players))
+	row.add_child(sl)
+	row.add_child(val)
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 20)
+	v.add_child(row2)
+	row2.add_child(_lbl(Game.t("difficulty"), 22))
+	var ob := OptionButton.new()
+	for d in ["easy", "normal", "hard"]:
+		ob.add_item(Game.t(d))
+	ob.select(["easy", "normal", "hard"].find(sel_diff))
+	ob.item_selected.connect(func(i): sel_diff = ["easy", "normal", "hard"][i])
+	row2.add_child(ob)
+	var row3 := HBoxContainer.new()
+	row3.add_theme_constant_override("separation", 20)
+	v.add_child(row3)
+	row3.add_child(_btn(Game.t("back"), show_menu))
+	var go := _btn(Game.t("start"), func(): start_arena({"arena": sel_arena, "players": sel_players, "difficulty": sel_diff}))
+	go.add_theme_font_size_override("font_size", 28)
+	row3.add_child(go)
+	_set_screen(c)
+
+# ---------- personaj ----------
+func show_customize() -> void:
+	var c := _root_control()
+	var prev := _preview(c)
+	prev.offset_left = 520
+	var m := MarginContainer.new()
+	m.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	m.custom_minimum_size = Vector2(500, 0)
+	m.add_theme_constant_override("margin_left", 40)
+	m.add_theme_constant_override("margin_top", 30)
+	m.add_theme_constant_override("margin_bottom", 30)
+	c.add_child(m)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 10)
+	m.add_child(outer)
+	outer.add_child(_lbl(Game.t("customize"), 38, Color("fbbf24")))
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_child(sc)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	v.custom_minimum_size = Vector2(440, 0)
+	sc.add_child(v)
+	var upd := func():
+		Game.save()
+		prev.refresh()
+	var name_row := HBoxContainer.new()
+	name_row.add_child(_lbl(Game.t("name") + ": ", 20))
+	var le := LineEdit.new()
+	le.text = Game.player_name
+	le.max_length = 14
+	le.custom_minimum_size = Vector2(220, 0)
+	le.text_changed.connect(func(t):
+		var cl := Game.clean_name(t) if t != "" else ""
+		if cl != t:
+			le.text = cl
+			le.caret_column = cl.length()
+		Game.player_name = cl if cl != "" else "Luca"
+		Game.save())
+	name_row.add_child(le)
+	v.add_child(name_row)
+	var lang := Game.lang
+	# cap
+	v.add_child(_option_row(Game.t("head"), CharacterBuilder.HEADS, Game.look.head, func(id):
+		Game.look.head = id
+		Game.look.skin = Color(CharacterBuilder.HEAD_COLORS[id])
+		upd.call()
+		show_customize()))
+	v.add_child(_option_row(Game.t("hat"), CharacterBuilder.HATS, Game.look.hat, func(id):
+		Game.look.hat = id
+		upd.call()))
+	var gl := CheckButton.new()
+	gl.text = Game.t("glasses")
+	gl.button_pressed = Game.look.glasses
+	gl.toggled.connect(func(on):
+		Game.look.glasses = on
+		upd.call())
+	v.add_child(gl)
+	for k in [["skin", "skin"], ["shirt", "shirt"], ["pants", "pants"], ["shoes", "shoes"], ["hat_color", "hat_color"]]:
+		var row := HBoxContainer.new()
+		var l := _lbl(Game.t(k[1]), 20)
+		l.custom_minimum_size = Vector2(230, 0)
+		row.add_child(l)
+		var cp := ColorPickerButton.new()
+		cp.color = Game.look[k[0]]
+		cp.custom_minimum_size = Vector2(120, 40)
+		cp.edit_alpha = false
+		cp.color_changed.connect(func(col):
+			Game.look[k[0]] = col
+			upd.call())
+		row.add_child(cp)
+		v.add_child(row)
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 12)
+	bar.add_child(_btn(Game.t("random"), func():
+		var r := RandomNumberGenerator.new()
+		r.randomize()
+		Game.look = CharacterBuilder.random_look(r)
+		Game.save()
+		show_customize()))
+	bar.add_child(_btn(Game.t("back"), func():
+		Game.save()
+		show_menu()))
+	outer.add_child(bar)
+	_set_screen(c)
+
+func _option_row(label: String, items: Array, current: String, cb: Callable) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var l := _lbl(label, 20)
+	l.custom_minimum_size = Vector2(230, 0)
+	row.add_child(l)
+	var ob := OptionButton.new()
+	ob.custom_minimum_size = Vector2(200, 0)
+	var idx := 0
+	for i in items.size():
+		ob.add_item(items[i][1] if Game.lang == "ro" else items[i][2])
+		if items[i][0] == current:
+			idx = i
+	ob.select(idx)
+	ob.item_selected.connect(func(i): cb.call(items[i][0]))
+	row.add_child(ob)
+	return row
+
+# ---------- setari ----------
+func show_settings() -> void:
+	var c := _root_control()
+	var v := _left_column(c, 700)
+	v.add_child(_lbl(Game.t("settings"), 40, Color("fbbf24")))
+	var r1 := HBoxContainer.new()
+	var l1 := _lbl(Game.t("language"), 22)
+	l1.custom_minimum_size = Vector2(260, 0)
+	r1.add_child(l1)
+	var lo := OptionButton.new()
+	lo.add_item("Română")
+	lo.add_item("English")
+	lo.select(0 if Game.lang == "ro" else 1)
+	lo.item_selected.connect(func(i):
+		Game.lang = "ro" if i == 0 else "en"
+		Game.save()
+		show_settings())
+	r1.add_child(lo)
+	v.add_child(r1)
+	var r2 := HBoxContainer.new()
+	var l2 := _lbl(Game.t("quality"), 22)
+	l2.custom_minimum_size = Vector2(260, 0)
+	r2.add_child(l2)
+	var qo := OptionButton.new()
+	for q in ["low", "medium", "high"]:
+		qo.add_item(Game.t(q))
+	qo.select(Game.quality)
+	qo.item_selected.connect(func(i):
+		Game.quality = i
+		Game.save())
+	r2.add_child(qo)
+	v.add_child(r2)
+	v.add_child(_slider_row(Game.t("sens"), 0.3, 3.0, Game.sens, func(x):
+		Game.sens = x
+		Game.save()))
+	v.add_child(_slider_row(Game.t("volume"), 0.0, 1.0, Game.volume, func(x):
+		Game.volume = x
+		Game.save()))
+	var fs := CheckButton.new()
+	fs.text = Game.t("fullscreen")
+	fs.button_pressed = Game.fullscreen
+	fs.toggled.connect(func(on):
+		Game.fullscreen = on
+		Game._apply_window()
+		Game.save())
+	v.add_child(fs)
+	v.add_child(_btn(Game.t("back"), show_menu))
+	_set_screen(c)
+
+func _slider_row(label: String, mn: float, mx: float, val: float, cb: Callable) -> HBoxContainer:
+	var r := HBoxContainer.new()
+	var l := _lbl(label, 22)
+	l.custom_minimum_size = Vector2(260, 0)
+	r.add_child(l)
+	var s := HSlider.new()
+	s.min_value = mn
+	s.max_value = mx
+	s.step = 0.05
+	s.value = val
+	s.custom_minimum_size = Vector2(260, 30)
+	s.value_changed.connect(cb)
+	r.add_child(s)
+	return r
+
+# ---------- meci ----------
+func start_arena(cfg: Dictionary) -> void:
+	last_cfg = cfg
+	var a := Arena.new()
+	a.cfg = cfg
+	a.request_menu.connect(show_menu)
+	a.request_restart.connect(func(): start_arena(last_cfg))
+	_set_screen(a)
+
+# ---------- test automat (rulat cu: godot --headless -- --selftest) ----------
+func _selftest() -> void:
+	var errors := 0
+	for id in Arena.ARENA_ORDER:
+		start_arena({"arena": id, "players": 8, "difficulty": "hard", "time": 20.0})
+		await get_tree().process_frame
+		var a: Arena = screen
+		for i in 120:
+			await get_tree().physics_frame
+		var p: Player = a.player
+		p.equip(i_wrap(Arena.ARENA_ORDER.find(id)))
+		for i in 240:
+			await get_tree().physics_frame
+		var total_kills := 0
+		for f in a.fighters:
+			total_kills += f.kills
+		print("ARENA ", id, " fighters=", a.fighters.size(), " kills=", total_kills, " props=", a.rects.size())
+		a.open_quiz()
+		a.answer_quiz(0)
+	print("SELFTEST OK")
+	get_tree().quit(0)
+
+func i_wrap(i: int) -> int:
+	return i % Weapons.LIST.size()
