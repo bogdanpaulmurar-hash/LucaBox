@@ -402,21 +402,55 @@ func _slab(r: Rect2, top: float, thick: float, color: Color, textured := false) 
 	top_mi.mesh = pm
 	top_mi.position.y = thick / 2.0
 	if textured:
-		var img := Image.create(32, 32, true, Image.FORMAT_RGB8)
-		var a := Color(theme.floor_a)
-		var b := Color(theme.floor_b)
-		for x in 32:
-			for y in 32:
-				img.set_pixel(x, y, a if ((x / 16) + (y / 16)) % 2 == 0 else b)
-		img.generate_mipmaps()
 		var m := StandardMaterial3D.new()
-		m.albedo_texture = ImageTexture.create_from_image(img)
-		m.uv1_scale = Vector3(r.size.x / 2.0, r.size.y / 2.0, 1)
-		m.roughness = 0.9
+		m.albedo_texture = _noise_tex()
+		m.albedo_color = Color(theme.floor_a).lerp(Color(theme.floor_b), 0.5)
+		m.uv1_scale = Vector3(r.size.x / 7.0, r.size.y / 7.0, 1)
+		m.roughness = 0.95
 		top_mi.material_override = m
 	else:
 		top_mi.material_override = _mat(color)
 	body.add_child(top_mi)
+
+var _ntex: ImageTexture
+var _wall_mats := {}
+
+func _noise_tex() -> ImageTexture:
+	if _ntex != null:
+		return _ntex
+	var n := FastNoiseLite.new()
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.frequency = 0.045
+	n.seed = 11
+	var n2 := FastNoiseLite.new()
+	n2.noise_type = FastNoiseLite.TYPE_CELLULAR
+	n2.frequency = 0.25
+	n2.seed = 5
+	var img := n.get_seamless_image(128, 128)
+	var img2 := n2.get_seamless_image(128, 128)
+	var out := Image.create(128, 128, true, Image.FORMAT_RGB8)
+	for x in 128:
+		for y in 128:
+			var a: float = img.get_pixel(x, y).r
+			var b: float = img2.get_pixel(x, y).r
+			var v := 0.72 + a * 0.2 + b * 0.1
+			out.set_pixel(x, y, Color(v, v, v))
+	out.generate_mipmaps()
+	_ntex = ImageTexture.create_from_image(out)
+	return _ntex
+
+func _wall_mat(c: Color) -> StandardMaterial3D:
+	var key := c.to_html()
+	if _wall_mats.has(key):
+		return _wall_mats[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.albedo_texture = _noise_tex()
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3(0.25, 0.25, 0.25)
+	m.roughness = 0.85
+	_wall_mats[key] = m
+	return m
 
 func _build_terrain() -> void:
 	match world_id:
@@ -461,9 +495,9 @@ func _build_terrain() -> void:
 	add_child(water_mi)
 	if world_id == "town":
 		for i in [-1, 1]:
-			CharacterBuilder.box(self, Vector3(W_HALF * 2, 0.04, 7.0), Color("3f3f46"), Vector3(0, 0.03, 0)).position.z = 0.0
+			CharacterBuilder.box(self, Vector3(W_HALF * 2, 0.04, 7.0), Color("52525b"), Vector3(0, 0.03, 0)).material_override = _wall_mat(Color("52525b"))
 			break
-		CharacterBuilder.box(self, Vector3(7.0, 0.04, 92.0), Color("3f3f46"), Vector3(0, 0.03, -24.0))
+		CharacterBuilder.box(self, Vector3(7.0, 0.04, 92.0), Color("52525b"), Vector3(0, 0.03, -24.0)).material_override = _wall_mat(Color("52525b"))
 		CharacterBuilder.box(self, Vector3(W_HALF * 2, 0.045, 0.3), Color("fde047"), Vector3(0, 0.05, 0))
 
 func on_land(p: Vector3, margin := 0.0) -> bool:
@@ -541,7 +575,46 @@ func _wbox(body: StaticBody3D, size: Vector3, pos: Vector3, color: Color, solid 
 		cs.shape = bs
 		cs.position = pos
 		body.add_child(cs)
-	CharacterBuilder.box(body, size, color, pos, Vector3.ZERO, emissive)
+	var mi := CharacterBuilder.box(body, size, color, pos, Vector3.ZERO, emissive)
+	if not emissive and size.y > 2.0:
+		mi.material_override = _wall_mat(color)
+
+func _furnish(body: StaticBody3D, f: int, H: float) -> void:
+	var y0 := f * H + (0.1 if f == 0 else 0.15)
+	var B := CharacterBuilder
+	var pal := [Color("7c3aed"), Color("0f766e"), Color("b45309"), Color("be123c"), Color("1d4ed8")]
+	var c: Color = pal[(f + rng.randi()) % pal.size()]
+	var wood := Color("8b5a2b")
+	# covor
+	B.box(body, Vector3(3.4, 0.03, 2.6), c.lightened(0.35), Vector3(0, y0 + 0.02, 1.2))
+	# canapea
+	_wbox(body, Vector3(2.4, 0.5, 0.9), Vector3(0, y0 + 0.25, 3.4), c)
+	_wbox(body, Vector3(2.4, 0.55, 0.2), Vector3(0, y0 + 0.55, 3.9), c.darkened(0.2))
+	for sx in [-1.2, 1.2]:
+		_wbox(body, Vector3(0.2, 0.35, 0.9), Vector3(sx, y0 + 0.5, 3.4), c.darkened(0.2))
+	# masa
+	_wbox(body, Vector3(1.2, 0.4, 0.7), Vector3(0, y0 + 0.2, 1.8), wood)
+	# TV
+	_wbox(body, Vector3(2.0, 0.5, 0.5), Vector3(0, y0 + 0.25, -4.5), wood.darkened(0.3))
+	B.box(body, Vector3(1.4, 0.8, 0.07), Color("0f172a"), Vector3(0, y0 + 0.95, -4.55))
+	B.box(body, Vector3(1.3, 0.7, 0.02), Color("38bdf8"), Vector3(0, y0 + 0.95, -4.5), Vector3.ZERO, true)
+	# pat (stanga) cu perna
+	_wbox(body, Vector3(2.0, 0.45, 2.4), Vector3(-4.3, y0 + 0.22, 3.4), wood)
+	_wbox(body, Vector3(1.9, 0.2, 2.2), Vector3(-4.3, y0 + 0.55, 3.4), Color("f1f5f9"))
+	B.box(body, Vector3(0.9, 0.12, 0.5), Color("fde68a"), Vector3(-4.3, y0 + 0.72, 2.6))
+	# bucatarie (dreapta, spate)
+	_wbox(body, Vector3(1.0, 0.9, 1.6), Vector3(5.0, y0 + 0.45, -3.9), Color("e5e7eb"))
+	B.box(body, Vector3(1.02, 0.05, 1.62), Color("475569"), Vector3(5.0, y0 + 0.92, -3.9))
+	_wbox(body, Vector3(0.8, 1.8, 0.8), Vector3(4.9, y0 + 0.9, -2.5), Color("cbd5e1"))
+	# plante si lampa
+	for px in [-2.0, 2.0]:
+		B.cyl(body, 0.22, 0.4, Color("b45309"), Vector3(px, y0 + 0.2, 4.35))
+		B.sphere(body, 0.4, Color("16a34a"), Vector3(px, y0 + 0.75, 4.35))
+	B.cyl(body, 0.03, 1.6, Color("52525b"), Vector3(2.0, y0 + 0.8, 0.4))
+	B.sphere(body, 0.2, Color("fde68a"), Vector3(2.0, y0 + 1.7, 0.4)).material_override = CharacterBuilder.mat(Color("fde68a"), true)
+	# tablouri
+	B.box(body, Vector3(1.4, 0.9, 0.05), Color("3b3b3b"), Vector3(-0.2, y0 + 1.9, -4.78))
+	B.box(body, Vector3(1.25, 0.75, 0.02), c.lightened(0.2), Vector3(-0.2, y0 + 1.9, -4.75))
 
 func _win(body: Node3D, size: Vector3, pos: Vector3) -> void:
 	if win_mat == null:
@@ -657,9 +730,7 @@ func _build_enterable(center: Vector2, floors: int, yaw: float) -> void:
 			lt.light_energy = 1.1
 			lt.shadow_enabled = false
 			body.add_child(lt)
-		var fz := 3.0 if f % 2 == 0 else -3.0
-		CharacterBuilder.box(body, Vector3(1.6, 0.8, 0.9), Color("92400e"), Vector3(3.0, f * H + 0.5, fz))
-		CharacterBuilder.box(body, Vector3(1.0, 0.4, 2.0), Color("e11d48"), Vector3(-3.0 if floors == 1 else 3.0, f * H + 0.3, -fz * 0.4))
+		_furnish(body, f, H)
 	if floors > 1:
 		# detalii pe acoperis: aer conditionat, rezervor
 		CharacterBuilder.box(body, Vector3(1.4, 0.9, 1.2), Color("cbd5e1"), Vector3(-2.0, total + 0.6, -3.0))
@@ -1059,8 +1130,8 @@ func _gen_chunk(cx: int, cz: int, light := false) -> void:
 		prop_parent = self
 		return
 	if world_id == "town":
-		CharacterBuilder.box(node, Vector3(7.0, 0.04, 140.0), Color("3f3f46"), Vector3(org.x, 0.03, org.y))
-		CharacterBuilder.box(node, Vector3(140.0, 0.04, 7.0), Color("3f3f46"), Vector3(org.x, 0.03, org.y))
+		CharacterBuilder.box(node, Vector3(7.0, 0.04, 140.0), Color("52525b"), Vector3(org.x, 0.03, org.y)).material_override = _wall_mat(Color("52525b"))
+		CharacterBuilder.box(node, Vector3(140.0, 0.04, 7.0), Color("52525b"), Vector3(org.x, 0.03, org.y)).material_override = _wall_mat(Color("52525b"))
 		CharacterBuilder.box(node, Vector3(0.3, 0.045, 140.0), Color("fde047"), Vector3(org.x, 0.05, org.y))
 		CharacterBuilder.box(node, Vector3(140.0, 0.045, 0.3), Color("fde047"), Vector3(org.x, 0.05, org.y))
 	var kinds: Array = theme.props
