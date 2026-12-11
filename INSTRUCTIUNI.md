@@ -99,3 +99,7 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 
 ## Nou în 0.15.0
 - **Animale de companie** (magazin, 80 monede): pisică, câine, iepure, vulpe, panda, leu, tigru, porc, pinguin sau maimuță, animate, te urmează oriunde. Poți avea până la 3.
+
+## Nou în 0.16.0
+- **Ploaie**: din când în când plouă (nu plouă în clădiri și nici sus în aer).
+- Spațiul are acum mult mai multe stele în toate direcțiile.

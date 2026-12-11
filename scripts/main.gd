@@ -123,6 +123,11 @@ func _shots() -> void:
 			screen.player.pitch = 0.0
 			await get_tree().create_timer(0.3).timeout
 			get_viewport().get_texture().get_image().save_png(out + "pets.png")
+			screen.raining = true
+			screen.rain_t = 60.0
+			await get_tree().create_timer(1.0).timeout
+			get_viewport().get_texture().get_image().save_png(out + "rain.png")
+			screen.raining = false
 			screen.player.set_jet(true)
 			screen.player.global_position = Vector3(5, 30, 20)
 			screen.player.set_view(false)

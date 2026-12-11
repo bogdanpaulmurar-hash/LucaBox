@@ -619,6 +619,49 @@ func _update_counters(delta: float) -> void:
 	if p.jet and not p.driving and not p.is_on_floor():
 		stats["jetfly"] = stats.get("jetfly", 0.0) + delta
 	_update_events(delta)
+	_update_rain(delta)
+
+# ---- ploaie ----
+var rain_node: CPUParticles3D
+var rain_t := 120.0
+var raining := false
+
+func _update_rain(delta: float) -> void:
+	var p := player
+	rain_t -= delta
+	if rain_t <= 0.0:
+		raining = not raining
+		rain_t = rng.randf_range(40.0, 80.0) if raining else rng.randf_range(120.0, 240.0)
+		if raining:
+			say(tx("Începe să plouă.", "It starts to rain."))
+	var want := raining and p.global_position.y < 200.0 and not p.auto_fp
+	if want and rain_node == null:
+		rain_node = CPUParticles3D.new()
+		rain_node.amount = 900
+		rain_node.lifetime = 0.9
+		rain_node.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		rain_node.emission_box_extents = Vector3(14, 0.5, 14)
+		rain_node.direction = Vector3(0.1, -1, 0)
+		rain_node.spread = 3.0
+		rain_node.initial_velocity_min = 28.0
+		rain_node.initial_velocity_max = 34.0
+		rain_node.gravity = Vector3(0, -10, 0)
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.04, 1.1)
+		rain_node.mesh = qm
+		var rm := StandardMaterial3D.new()
+		rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		rm.albedo_color = Color(0.8, 0.9, 1.0, 0.8)
+		rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		rm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		rain_node.material_override = rm
+		rain_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(rain_node)
+	if rain_node != null:
+		rain_node.emitting = want
+		rain_node.global_position = p.global_position + Vector3(0, 12, 0)
+		if not want and not raining:
+			pass
 
 # ---- evenimente: invazie de dinozauri, tornada ----
 var dinos: Array = []
@@ -1962,12 +2005,12 @@ func _build_sky() -> void:
 	qm.radial_segments = 4
 	qm.rings = 2
 	mm.mesh = qm
-	mm.instance_count = 220
+	mm.instance_count = 420
 	var rr := RandomNumberGenerator.new()
 	rr.seed = 7
-	for i in 220:
-		var d := Vector3(rr.randf_range(-1, 1), rr.randf_range(0.05, 1), rr.randf_range(-1, 1)).normalized() * 420.0
-		var sc := rr.randf_range(0.8, 2.0)
+	for i in 420:
+		var d := Vector3(rr.randf_range(-1, 1), rr.randf_range(-0.6, 1), rr.randf_range(-1, 1)).normalized() * 420.0
+		var sc := rr.randf_range(1.0, 3.0)
 		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * sc), d))
 	var smi := MultiMeshInstance3D.new()
 	smi.multimesh = mm
@@ -2072,6 +2115,7 @@ func _update_sky(delta: float) -> void:
 	star_root.visible = night > 0.05 or sp > 0.05
 	cloud_root.visible = alt < 260.0
 	star_root.rotation.y = day_t * TAU * 0.5
+	star_root.position.y = alt if sp > 0.05 else 0.0
 	moon_mi.visible = night > 0.05
 	var mdir := Vector3(-0.4, clampf(-elev, 0.0, 1.0) + 0.05, 0.9).normalized()
 	moon_mi.position = mdir * 380.0
