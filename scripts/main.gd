@@ -472,8 +472,13 @@ func _selftest() -> void:
 		w._try_place()
 		w.eat()
 		w.drink()
+		w.active_mission = "build"
+		w.mission_base = 0
+		w.stats["blocks"] = 8
+		w._check_mission()
 		w.open_shop()
 		w.close_shop()
+		print("  missions done=", w.done_missions, " coins=", w.coins)
 		for i in 120:
 			await get_tree().physics_frame
 		print("  pickups=", w.pickups.size(), " blocks=", w.blocks.size(), " hunger=", int(w.hunger))

@@ -30,6 +30,21 @@ var mode_label: Label
 var water_overlay: ColorRect
 var shop_panel: PanelContainer
 var shop_box: VBoxContainer
+const MISSIONS := [
+	{"id": "boar", "name": ["Prima vânătoare", "First hunt"], "desc": ["Vânează 1 mistreț", "Hunt 1 boar"], "stat": "kill_boar", "qty": 1, "reward": 15},
+	{"id": "fish", "name": ["Pescarul", "The fisher"], "desc": ["Prinde 3 pești", "Catch 3 fish"], "stat": "kill_fish", "qty": 3, "reward": 15},
+	{"id": "wood", "name": ["Tăietorul", "The woodcutter"], "desc": ["Adună 10 lemne", "Collect 10 wood"], "stat": "wood", "qty": 10, "reward": 12},
+	{"id": "build", "name": ["Constructorul", "The builder"], "desc": ["Pune 8 blocuri", "Place 8 blocks"], "stat": "blocks", "qty": 8, "reward": 20},
+	{"id": "swim", "name": ["Înotătorul", "The swimmer"], "desc": ["Înoată 150 m", "Swim 150 m"], "stat": "swim", "qty": 150, "reward": 20},
+	{"id": "quiz", "name": ["Elevul isteț", "The smart student"], "desc": ["Răspunde corect la 3 întrebări-bonus", "Answer 3 bonus questions correctly"], "stat": "quiz", "qty": 3, "reward": 25},
+	{"id": "sell", "name": ["Negustorul", "The trader"], "desc": ["Vinde mărfuri de 40 de monede", "Sell goods worth 40 coins"], "stat": "sold", "qty": 40, "reward": 20},
+	{"id": "shark", "name": ["Curajosul", "The brave"], "desc": ["Învinge un rechin", "Defeat a shark"], "stat": "kill_shark", "qty": 1, "reward": 60, "world": "island"},
+	{"id": "deer", "name": ["Vânătorul de căprioare", "Deer hunter"], "desc": ["Vânează 2 căprioare", "Hunt 2 deer"], "stat": "kill_deer", "qty": 2, "reward": 30, "world": "wild"},
+]
+var stats := {}
+var active_mission := ""
+var mission_base := 0.0
+var done_missions: Array = []
 var _dmg_acc := 0.0
 var _mats := {}
 
@@ -67,7 +82,7 @@ func _ready() -> void:
 	add_child(hud)
 	_build_ui()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	hud.show_center(tx("Folosește T la magazin, F cuțit, C mănâncă, X bea, B construiește", "T shop, F knife, C eat, X drink, B build"), 8.0)
+	hud.show_center(tx("T la magazin (acolo primești misiuni), F cuțit, C mănâncă, X bea, B construiește", "T shop (get missions there), F knife, C eat, X drink, B build"), 8.0)
 
 # ---------- teren ----------
 func _mat(c: Color) -> StandardMaterial3D:
@@ -346,10 +361,30 @@ func _refresh_shop() -> void:
 			b2.text = "%s x%d  →  +%d" % [item_name(k), inv[k], inv[k] * SELL_PRICES[k]]
 			b2.pressed.connect(func():
 				coins += inv[k] * SELL_PRICES[k]
+				stat("sold", inv[k] * SELL_PRICES[k])
 				inv[k] = 0
 				Game.play_ui("good")
 				_refresh_shop())
 			shop_box.add_child(b2)
+	var ml := _lbl(20)
+	ml.text = tx("Misiuni:", "Missions:")
+	shop_box.add_child(ml)
+	if active_mission != "":
+		var am := get_mission(active_mission)
+		var al := _lbl(18, Color("86efac"))
+		al.text = "%s: %s (%d/%d)  +%d" % [Game.pick(am.name), Game.pick(am.desc), int(mission_progress()), am.qty, am.reward]
+		shop_box.add_child(al)
+	else:
+		for m in MISSIONS:
+			if m.id in done_missions or (m.has("world") and m.world != world_id):
+				continue
+			var mb := Button.new()
+			mb.text = "%s — %s  (+%d)" % [Game.pick(m.name), Game.pick(m.desc), m.reward]
+			mb.pressed.connect(func():
+				active_mission = m.id
+				mission_base = stats.get(m.stat, 0)
+				_refresh_shop())
+			shop_box.add_child(mb)
 	var cl := Button.new()
 	cl.text = tx("Închide", "Close")
 	cl.pressed.connect(close_shop)
@@ -405,6 +440,8 @@ func on_world_hit(collider: Object, shooter: Fighter, w: Dictionary) -> void:
 		Game.play_sfx("hit", self, collider.global_position)
 		if h.hp <= 0:
 			inv[h.kind] += h.qty
+			if h.kind == "wood":
+				stat("wood", h.qty)
 			say("+%d %s" % [h.qty, item_name(h.kind)])
 			collider.queue_free()
 	elif collider.has_meta("block"):
@@ -447,6 +484,7 @@ func _try_place() -> void:
 	body.global_position = c
 	blocks[cell] = body
 	inv[block_type] -= 1
+	stat("blocks")
 	Game.play_sfx("hit", self, c)
 
 func answer_quiz(i: int) -> void:
@@ -454,6 +492,7 @@ func answer_quiz(i: int) -> void:
 	super.answer_quiz(i)
 	if was and i == quiz_correct:
 		coins += 10
+		stat("quiz")
 
 func respawn(f: Fighter) -> void:
 	if f == player:
@@ -470,6 +509,32 @@ func _unhandled_input(e: InputEvent) -> void:
 			block_type = "wood"
 		elif e.physical_keycode == KEY_2:
 			block_type = "stone"
+
+func stat(k: String, n := 1) -> void:
+	stats[k] = stats.get(k, 0) + n
+
+func get_mission(id: String) -> Dictionary:
+	for m in MISSIONS:
+		if m.id == id:
+			return m
+	return {}
+
+func mission_progress() -> float:
+	var m := get_mission(active_mission)
+	if m.is_empty():
+		return 0.0
+	return stats.get(m.stat, 0) - mission_base
+
+func _check_mission() -> void:
+	if active_mission == "":
+		return
+	var m := get_mission(active_mission)
+	if mission_progress() >= m.qty:
+		coins += m.reward
+		done_missions.append(active_mission)
+		hud.show_center(tx("Misiune îndeplinită: ", "Mission complete: ") + Game.pick(m.name) + "  +%d" % m.reward, 5.0)
+		Game.play_ui("good")
+		active_mission = ""
 
 func _process(delta: float) -> void:
 	super._process(delta)
@@ -496,6 +561,10 @@ func _process(delta: float) -> void:
 		else:
 			oxygen = minf(25.0, oxygen + delta * 10.0)
 	water_overlay.visible = p.cam.global_position.y < WATER_Y and is_water_at(p.cam.global_position)
+	if p.in_water:
+		stat("swim", 0)
+		stats["swim"] = stats.get("swim", 0.0) + Vector2(p.velocity.x, p.velocity.z).length() * delta
+	_check_mission()
 	# actiuni
 	if Input.is_action_just_pressed("eat"):
 		eat()
@@ -530,6 +599,9 @@ func _process(delta: float) -> void:
 		tx("Aer", "Air"), oxygen, "" if oxygen > 24.0 else " (!)"]
 	inv_label.text = "%s %d · %s %d · %s %d · %s %d · %s %d · %s %d · %s %d" % [item_name("meat"), inv.meat, item_name("fish"), inv.fish, item_name("shark_meat"), inv.shark_meat,
 		item_name("wood"), inv.wood, item_name("stone"), inv.stone, item_name("bottle"), inv.bottle, item_name("bread"), inv.bread]
+	var mm := get_mission(active_mission)
+	inv_label.text += "" if mm.is_empty() else "\n" + tx("Misiune: ", "Mission: ") + Game.pick(mm.desc) + " (%d/%d)" % [int(mission_progress()), mm.qty]
+	mode_label.position.y = 310
 	mode_label.text = (tx("CONSTRUIEȘTI: ", "BUILDING: ") + item_name(block_type) + tx("  (1 lemn, 2 piatră, click = pune, cuțit = sparge)", "  (1 wood, 2 stone, click = place, knife = break)")) if build_mode else ""
 	var tips: Array = []
 	if near_shop:

@@ -36,6 +36,7 @@ Din meniu: **Lumea deschisă**, apoi alegi lumea: Insula Tropicală (ocean cu pe
 - La **Magazin** vinzi carne, pește, lemn, piatră și cumperi apă, pâine, tratament. Monedele sunt doar în joc (nu se cheltuie bani reali).
 - Cu **cuțitul** tai copaci (lemn) și spargi pietre, apoi construiești cu **B**.
 - Dacă mori, pierzi jumătate din monede și reapari lângă magazin.
+- **Misiuni**: la magazin (T) alegi o misiune (vânătoare, pescuit, tăiat lemne, construit, înot, întrebări, comerț, rechin/căprioare după lume). Progresul apare pe ecran, iar la final primești monede.
 - Orb-urile „?” cu întrebări dau și monede.
 
 ## Actualizări

@@ -186,6 +186,8 @@ func take_damage(amount: float, attacker, head := false, _slow := false) -> void
 		alive = false
 		collision_layer = 0
 		arena.spawn_pickup(def.drop, def.qty, global_position)
+		if attacker == arena.player:
+			arena.stat("kill_" + kind)
 		var tw := create_tween()
 		tw.tween_property(self, "scale", Vector3(0.01, 0.01, 0.01), 0.35)
 		tw.tween_callback(queue_free)

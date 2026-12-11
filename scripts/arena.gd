@@ -499,6 +499,11 @@ func shoot(shooter: Fighter, w: Dictionary, origin: Vector3, dir: Vector3) -> vo
 			_spark(r.position, r.normal, tcol)
 			on_world_hit(hit, shooter, w)
 
+func stat(_k: String, _n := 1) -> void:
+	pass
+
+var streaks := {}
+
 func is_water_at(_p: Vector3) -> bool:
 	return false
 
@@ -618,6 +623,15 @@ func on_kill(victim, killer) -> void:
 	else:
 		msg = ("%s » %s" % [killer.display_name, victim.display_name])
 	hud.feed(msg, killer == player or victim == player)
+	streaks[victim] = 0
+	if killer and killer != victim:
+		streaks[killer] = streaks.get(killer, 0) + 1
+		var sk: int = streaks[killer]
+		if killer == player and sk >= 3 and not survival:
+			hud.show_center((("Serie de %d eliminări!" if Game.lang == "ro" else "%d kill streak!") % sk), 2.5)
+			Game.play_ui("good")
+		elif killer != player and sk >= 5:
+			hud.feed(("%s are o serie de %d!" if Game.lang == "ro" else "%s is on a %d streak!") % [killer.display_name, sk], false)
 	if victim == player:
 		hud.show_center("")
 	if killer and killer.kills >= kill_limit and not ended:
