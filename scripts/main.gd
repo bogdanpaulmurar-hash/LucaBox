@@ -472,6 +472,21 @@ func _selftest() -> void:
 		w._try_place()
 		w.eat()
 		w.drink()
+		w.player.global_position = w.cars[0].global_position + Vector3(2.5, 0.5, 0)
+		w._toggle_car()
+		Input.action_press("forward")
+		for i in 90:
+			await get_tree().physics_frame
+		Input.action_release("forward")
+		print("  driving=", w.player.driving, " carpos=", w.player.car.global_position, " speed=", w.player.car.speed, " alive=", w.player.alive, " car=", w.player.car)
+		w._toggle_car()
+		var g := Grenade.new()
+		g.arena = w
+		g.thrower = w.player
+		w.add_child(g)
+		g.global_position = w.player.global_position + Vector3(0, 2, -3)
+		for i in 150:
+			await get_tree().physics_frame
 		w.active_mission = "build"
 		w.mission_base = 0
 		w.stats["blocks"] = 8

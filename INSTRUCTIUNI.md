@@ -17,6 +17,8 @@
 | Shift | aleargă |
 | Spațiu | sare |
 | Esc | pauză |
+| G | aruncă o grenadă (explodează după ~2 s, reîncărcare 3 s) |
+| Y | urcă / coboară din mașină (în lumea deschisă); la volan: W/S, A/D, Spațiu frână |
 | F | cuțit (taie copaci, sparge pietre, vânează) |
 | C / X | mănâncă / bea |
 | T | magazin (lângă clădirea MAGAZIN) |
@@ -51,4 +53,4 @@ La pornire jocul verifică singur versiunea nouă. Dacă există, apare **Actual
 - Un push în `main` construiește și publică `.exe`; versiunea e `config/version` în `project.godot`.
 
 ## Planificat
-Grenade · vehicule (mașini, tancuri, elicoptere, avioane) · construit clădiri și tăiat copaci ca în Minecraft · misiuni · joc online privat cu prieteni.
+Tancuri, elicoptere, avioane · mașini mai realiste · joc online privat · construit clădiri și tăiat copaci ca în Minecraft · misiuni · joc online privat cu prieteni.

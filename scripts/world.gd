@@ -42,6 +42,7 @@ const MISSIONS := [
 	{"id": "deer", "name": ["Vânătorul de căprioare", "Deer hunter"], "desc": ["Vânează 2 căprioare", "Hunt 2 deer"], "stat": "kill_deer", "qty": 2, "reward": 30, "world": "wild"},
 ]
 var stats := {}
+var cars: Array = []
 var active_mission := ""
 var mission_base := 0.0
 var done_missions: Array = []
@@ -76,6 +77,14 @@ func _ready() -> void:
 	quiz_pool.shuffle()
 	orb_t = 25.0
 	_spawn_creatures()
+	var car_cols := ["ef4444", "3b82f6", "facc15"]
+	for i in (3 if world_id == "town" else 2):
+		var cr := Car.new()
+		cr.arena = self
+		cr.body_color = Color(car_cols[i % 3])
+		add_child(cr)
+		cr.global_position = shop_pos + Vector3(-9.0 + i * 5.0, 0.3, 14.0)
+		cars.append(cr)
 	var HudScript = load("res://scripts/hud.gd")
 	hud = HudScript.new()
 	hud.arena = self
@@ -510,6 +519,30 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.physical_keycode == KEY_2:
 			block_type = "stone"
 
+func _toggle_car() -> void:
+	var p := player
+	if p.driving:
+		var c: Car = p.car
+		p.driving = false
+		p.car = null
+		c.driver = null
+		p.col.set_deferred("disabled", false)
+		p.model.visible = true
+		p.arm.spring_length = 0.0 if p.first_person else 3.6
+		p.global_position = c.global_position + c.global_basis.x * 2.6 + Vector3(0, 0.6, 0)
+	else:
+		var best: Car = null
+		for c in cars:
+			if c.driver == null and c.global_position.distance_to(p.global_position) < 5.0:
+				best = c
+		if best != null and p.alive:
+			p.driving = true
+			p.car = best
+			best.driver = p
+			p.col.set_deferred("disabled", true)
+			p.model.visible = false
+			p.arm.spring_length = 7.5
+
 func stat(k: String, n := 1) -> void:
 	stats[k] = stats.get(k, 0) + n
 
@@ -566,6 +599,10 @@ func _process(delta: float) -> void:
 		stats["swim"] = stats.get("swim", 0.0) + Vector2(p.velocity.x, p.velocity.z).length() * delta
 	_check_mission()
 	# actiuni
+	if Input.is_action_just_pressed("vehicle"):
+		_toggle_car()
+	if p.driving and not p.alive:
+		_toggle_car()
 	if Input.is_action_just_pressed("eat"):
 		eat()
 	if Input.is_action_just_pressed("drink"):
@@ -604,6 +641,13 @@ func _process(delta: float) -> void:
 	mode_label.position.y = 310
 	mode_label.text = (tx("CONSTRUIEȘTI: ", "BUILDING: ") + item_name(block_type) + tx("  (1 lemn, 2 piatră, click = pune, cuțit = sparge)", "  (1 wood, 2 stone, click = place, knife = break)")) if build_mode else ""
 	var tips: Array = []
+	if not p.driving:
+		for c in cars:
+			if c.global_position.distance_to(p.global_position) < 5.0:
+				tips.append(tx("Y: urcă în mașină", "Y: get in the car"))
+				break
+	else:
+		tips.append(tx("Mașină: W/S accelerează, A/D virezi, Spațiu frână, Y coboară", "Car: W/S drive, A/D steer, Space brake, Y exit"))
 	if near_shop:
 		tips.append(tx("T: deschide magazinul", "T: open the shop"))
 	if hunger < 35.0:

@@ -24,6 +24,7 @@ var want_dir := Vector3.ZERO
 var want_jump := false
 var sprint := false
 var dive := false
+var driving := false
 var in_water := false
 var base_speed := 6.0
 var slow_t := 0.0
@@ -95,6 +96,9 @@ func _physics_process(delta: float) -> void:
 		want_jump = false
 	else:
 		_think(delta)
+		if driving:
+			velocity = Vector3.ZERO
+			return
 	in_water = arena.is_water_at(global_position + Vector3(0, 0.2, 0))
 	var spd := base_speed * (1.6 if sprint else 1.0) * (0.55 if slow_t > 0.0 else 1.0) * (0.6 if in_water else 1.0)
 	var on_floor := is_on_floor()

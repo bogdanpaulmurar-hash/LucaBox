@@ -9,6 +9,8 @@ var cam: Camera3D
 var fov_target := 75.0
 var first_person := false
 var prev_w := 0
+var car
+var gren_cd := 0.0
 
 func _ready() -> void:
 	super._ready()
@@ -49,9 +51,22 @@ func _unhandled_input(e: InputEvent) -> void:
 			equip(n)
 
 func _think(delta: float) -> void:
+	gren_cd = maxf(0.0, gren_cd - delta)
+	if driving and car != null:
+		yaw = lerp_angle(yaw, car.rotation.y, minf(1.0, delta * 1.5))
 	rotation.y = yaw
 	pivot.rotation.x = pitch
 	aim_pitch = pitch
+	if Input.is_action_just_pressed("grenade") and gren_cd <= 0.0 and not driving and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		gren_cd = 3.0
+		var g := Grenade.new()
+		g.arena = arena
+		g.thrower = self
+		arena.add_child(g)
+		var d := -cam.global_basis.z
+		g.global_position = global_position + Vector3(0, 1.6, 0) + (-global_basis.z) * 0.8
+		g.linear_velocity = d * 16.0 + Vector3(0, 3.5, 0)
+		Game.play_sfx("hit", arena, g.global_position)
 	var v := Input.get_vector("left", "right", "forward", "back")
 	want_dir = (global_transform.basis * Vector3(v.x, 0, v.y)).normalized() * minf(v.length(), 1.0)
 	want_jump = Input.is_action_pressed("jump")
@@ -77,7 +92,7 @@ func _think(delta: float) -> void:
 	var w := weapon()
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var want_fire: bool = Input.is_action_pressed("fire") if w.auto else Input.is_action_just_pressed("fire")
-		if want_fire and not arena.build_mode:
+		if want_fire and not arena.build_mode and not driving:
 			var d := -cam.global_basis.z
 			try_fire(cam.global_position + d * 2.2, d)
 		fov_target = 75.0 / (w.zoom if Input.is_action_pressed("aim") else 1.0)
