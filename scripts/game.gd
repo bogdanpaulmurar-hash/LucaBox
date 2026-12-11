@@ -63,6 +63,15 @@ func _apply_window() -> void:
 		return
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
 
+func is_realistic() -> bool:
+	return RenderingServer.get_current_rendering_method() != "gl_compatibility"
+
+func relaunch(realistic: bool) -> void:
+	save()
+	var args := ["--rendering-method", "forward_plus" if realistic else "gl_compatibility"]
+	OS.create_process(OS.get_executable_path(), args)
+	get_tree().quit()
+
 func apply_quality(vp: Viewport) -> void:
 	match quality:
 		0:

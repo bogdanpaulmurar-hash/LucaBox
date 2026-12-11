@@ -358,6 +358,11 @@ func show_settings() -> void:
 		Game._apply_window()
 		Game.save())
 	v.add_child(fs)
+	var rl := CheckButton.new()
+	rl.text = Game.t("realistic")
+	rl.button_pressed = Game.is_realistic()
+	rl.toggled.connect(func(on): Game.relaunch(on))
+	v.add_child(rl)
 	v.add_child(_btn(Game.t("back"), show_menu))
 	_set_screen(c)
 

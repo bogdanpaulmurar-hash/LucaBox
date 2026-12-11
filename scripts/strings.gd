@@ -55,6 +55,7 @@ const T := {
 	"orb": ["Orb-bonus la %d m", "Bonus orb %d m away"],
 	"controls": ["WASD mișcare · Mouse țintește · Click stânga trage · Click dreapta țintește · R reîncarcă · 1-9 / rotiță schimbă arma · Shift aleargă · Spațiu sare · Esc pauză",
 		"WASD move · Mouse aim · Left click shoot · Right click aim · R reload · 1-9 / wheel switch weapon · Shift sprint · Space jump · Esc pause"],
+	"realistic": ["Grafică realistă (necesită placă video bună; repornește jocul)", "Realistic graphics (needs a good graphics card; restarts the game)"],
 	"unlimited": ["∞ muniție", "∞ ammo"],
 	"reloading": ["Se reîncarcă...", "Reloading..."],
 }

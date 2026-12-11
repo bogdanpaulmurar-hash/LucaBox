@@ -126,7 +126,18 @@ func _build_env() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(theme.fog)
 	env.fog_density = theme.fog_d * 0.45
-	if Game.quality >= 2:
+	if Game.is_realistic():
+		env.ssao_enabled = true
+		env.ssao_intensity = 2.5
+		env.ssr_enabled = true
+		env.volumetric_fog_enabled = true
+		env.volumetric_fog_density = 0.012
+		env.volumetric_fog_albedo = Color(theme.fog)
+		env.adjustment_enabled = true
+		env.adjustment_contrast = 1.08
+		env.adjustment_saturation = 1.1
+		env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	if Game.quality >= 2 or Game.is_realistic():
 		env.glow_enabled = true
 		env.glow_intensity = 0.6
 		env.glow_bloom = 0.1
@@ -138,6 +149,9 @@ func _build_env() -> void:
 	sun.light_energy = theme.sun * 0.7
 	sun.light_color = Color(theme.sun_col)
 	sun.shadow_enabled = Game.quality >= 1
+	if Game.is_realistic():
+		sun.shadow_blur = 1.5
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_max_distance = 70.0
 	add_child(sun)
 	Game.apply_quality(get_viewport())
