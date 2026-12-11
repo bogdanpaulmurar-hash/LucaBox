@@ -260,18 +260,53 @@ func open_download_page() -> void:
 	if url.begins_with("https://github.com/" + REPO + "/"):
 		OS.shell_open(url)
 
+var _updating := false
+
 func self_update() -> void:
 	var url: String = update_info.get("exe", "")
 	var prefix := "https://github.com/" + REPO + "/releases/download/"
 	if OS.get_name() != "Windows" or OS.has_feature("editor") or not url.begins_with(prefix):
 		open_download_page()
 		return
+	if _updating:
+		return
+	_updating = true
 	update_progress.emit(t("updating"))
 	var dl := HTTPRequest.new()
+	dl.use_threads = true
+	dl.download_chunk_size = 1048576
 	dl.download_file = OS.get_user_data_dir() + "/LucaBox_new.exe"
 	add_child(dl)
+	var tm := Timer.new()
+	tm.wait_time = 0.5
+	add_child(tm)
+	var last := [0, 0.0]
+	tm.timeout.connect(func():
+		if not is_instance_valid(dl):
+			tm.queue_free()
+			return
+		var got := dl.get_downloaded_bytes()
+		var tot := dl.get_body_size()
+		if got != last[0]:
+			last[0] = got
+			last[1] = 0.0
+		else:
+			last[1] += 0.5
+		if tot > 0:
+			update_progress.emit("%s %d%%  (%d / %d MB)" % [t("updating"), int(100.0 * got / tot), got / 1048576, tot / 1048576])
+		else:
+			update_progress.emit("%s %d MB" % [t("updating"), got / 1048576])
+		if last[1] > 60.0:
+			dl.cancel_request()
+			dl.queue_free()
+			tm.queue_free()
+			_updating = false
+			update_progress.emit(t("update_failed")))
+	tm.start()
 	dl.request_completed.connect(func(result: int, code: int, _h: PackedStringArray, _b: PackedByteArray):
 		dl.queue_free()
+		tm.queue_free()
+		_updating = false
 		if result != HTTPRequest.RESULT_SUCCESS or code != 200:
 			update_progress.emit(t("update_failed"))
 			return
@@ -283,7 +318,7 @@ func self_update() -> void:
 			update_progress.emit(t("update_failed"))
 			return
 		var w := func(p: String) -> String: return p.replace("/", "\\")
-		f.store_string("@echo off\r\ntimeout /t 3 /nobreak >nul\r\nmove /y \"%s\" \"%s\" >nul\r\nstart \"\" \"%s\"\r\n" % [w.call(newf), w.call(exe), w.call(exe)])
+		f.store_string("@echo off\r\ntimeout /t 3 /nobreak >nul\r\n:retry\r\nmove /y \"%s\" \"%s\" >nul 2>&1\r\nif errorlevel 1 (timeout /t 2 /nobreak >nul & goto retry)\r\nstart \"\" \"%s\"\r\n" % [w.call(newf), w.call(exe), w.call(exe)])
 		f.close()
 		OS.create_process("cmd.exe", ["/c", w.call(bat)])
 		get_tree().quit())
