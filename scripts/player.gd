@@ -7,6 +7,7 @@ var pivot: Node3D
 var arm: SpringArm3D
 var cam: Camera3D
 var fov_target := 75.0
+var first_person := false
 
 func _ready() -> void:
 	super._ready()
@@ -52,6 +53,11 @@ func _think(delta: float) -> void:
 	want_dir = (global_transform.basis * Vector3(v.x, 0, v.y)).normalized() * minf(v.length(), 1.0)
 	want_jump = Input.is_action_pressed("jump")
 	sprint = Input.is_action_pressed("sprint") and v.y < 0.1
+	if Input.is_action_just_pressed("view"):
+		first_person = not first_person
+		arm.spring_length = 0.0 if first_person else 3.6
+		arm.position = Vector3(0, 0.15, -0.25) if first_person else Vector3(0.65, 0.2, 0)
+		model.get_node("Head").visible = not first_person
 	if Input.is_action_just_pressed("next_weapon"):
 		equip(weapon_idx + 1)
 	if Input.is_action_just_pressed("prev_weapon"):

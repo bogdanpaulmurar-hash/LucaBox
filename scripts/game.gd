@@ -43,7 +43,7 @@ func _setup_input() -> void:
 	var map := {
 		"forward": KEY_W, "back": KEY_S, "left": KEY_A, "right": KEY_D,
 		"jump": KEY_SPACE, "sprint": KEY_SHIFT, "reload": KEY_R,
-		"next_weapon": KEY_E, "prev_weapon": KEY_Q,
+		"next_weapon": KEY_E, "prev_weapon": KEY_Q, "view": KEY_V,
 	}
 	for a in map:
 		if not InputMap.has_action(a):
