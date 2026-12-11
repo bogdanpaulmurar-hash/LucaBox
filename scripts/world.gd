@@ -908,6 +908,8 @@ var sky_cols := {}
 
 func _build_sky() -> void:
 	base_amb = env_ref.ambient_light_energy
+	env_ref.fog_density *= 0.5
+	env_ref.tonemap_exposure = 0.8
 	base_sun = sun_light.light_energy
 	sky_cols = {"top": Color(theme.sky_top), "hor": Color(theme.sky_hor), "ground": Color(theme.ground), "fog": Color(theme.fog)}
 	sky_root = Node3D.new()
@@ -999,15 +1001,15 @@ func _update_sky(delta: float) -> void:
 	var day := clampf(elev * 2.2 + 0.35, 0.0, 1.0)
 	var night := clampf(-elev * 2.5 - 0.1, 0.0, 1.0)
 	var dusk := clampf(1.0 - absf(elev) * 3.5, 0.0, 1.0)
-	var top: Color = sky_cols.top.lerp(Color("0a1030"), 1.0 - day)
-	var hor: Color = sky_cols.hor.lerp(Color("141a3c"), 1.0 - day)
+	var top: Color = Color("0b55dc").lerp(Color("0a1030"), 1.0 - day)
+	var hor: Color = Color("7ec0f7").lerp(Color("141a3c"), 1.0 - day)
 	hor = hor.lerp(Color("ff9a5c"), dusk * 0.7)
 	top = top.lerp(Color("5a4a8a"), dusk * 0.3)
 	sky_mat.sky_top_color = top
 	sky_mat.sky_horizon_color = hor
 	sky_mat.ground_horizon_color = hor
 	sky_mat.ground_bottom_color = sky_cols.ground.lerp(Color("05070f"), 1.0 - day)
-	env_ref.fog_light_color = sky_cols.fog.lerp(Color("0d1128"), 1.0 - day).lerp(Color("ffb27a"), dusk * 0.5)
+	env_ref.fog_light_color = Color("a9d4f5").lerp(Color("0d1128"), 1.0 - day).lerp(Color("ffb27a"), dusk * 0.5)
 	env_ref.ambient_light_energy = lerpf(0.2, base_amb, day)
 	env_ref.ambient_light_color = Color(0.9, 0.9, 0.92).lerp(Color(0.45, 0.5, 0.85), 1.0 - day)
 	# soarele (apare in cer prin lumina directionala)
