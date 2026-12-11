@@ -96,6 +96,162 @@ func repair_car() -> void:
 	Game.play_ui("good")
 	say(tx("Vehicul reparat! -%d monede", "Vehicle repaired! -%d coins") % cost)
 
+func _icon(c: Color) -> ColorRect:
+	var r := ColorRect.new()
+	r.color = c
+	r.custom_minimum_size = Vector2(16, 16)
+	return r
+
+func _bar_row(parent: Control, key: String, col: Color) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.add_child(_icon(col))
+	var nm := _lbl(17, Color("e2e8f0"))
+	nm.custom_minimum_size = Vector2(62, 0)
+	row.add_child(nm)
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(120, 14)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.show_percentage = false
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = col
+	fill.set_corner_radius_all(4)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0, 0, 0, 0.45)
+	bg.set_corner_radius_all(4)
+	bar.add_theme_stylebox_override("fill", fill)
+	bar.add_theme_stylebox_override("background", bg)
+	row.add_child(bar)
+	var val := _lbl(17, Color.WHITE)
+	val.custom_minimum_size = Vector2(36, 0)
+	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(val)
+	parent.add_child(row)
+	hud_w[key] = {"row": row, "name": nm, "bar": bar, "val": val}
+
+func _build_panel(root: Control) -> void:
+	var pan := PanelContainer.new()
+	pan.position = Vector2(16, 96)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.06, 0.12, 0.62)
+	sb.set_corner_radius_all(10)
+	sb.set_content_margin_all(10)
+	pan.add_theme_stylebox_override("panel", sb)
+	pan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 5)
+	pan.add_child(vb)
+	_bar_row(vb, "hunger", Color("f59e0b"))
+	_bar_row(vb, "thirst", Color("38bdf8"))
+	_bar_row(vb, "air", Color("a5f3fc"))
+	var crow := HBoxContainer.new()
+	crow.add_theme_constant_override("separation", 8)
+	var ci := _icon(Color("facc15"))
+	crow.add_child(ci)
+	var cl := _lbl(18, Color("fde047"))
+	crow.add_child(cl)
+	vb.add_child(crow)
+	hud_w["coins"] = cl
+	vb.add_child(HSeparator.new())
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 3)
+	var items := [["meat", Color("ef4444")], ["fish", Color("60a5fa")], ["shark_meat", Color("f43f5e")], ["bread", Color("d9a066")],
+		["wood", Color("92400e")], ["stone", Color("9ca3af")], ["bottle", Color("7dd3fc")]]
+	for it in items:
+		var cell := HBoxContainer.new()
+		cell.add_theme_constant_override("separation", 6)
+		cell.add_child(_icon(it[1]))
+		var l := _lbl(16, Color("e2e8f0"))
+		l.custom_minimum_size = Vector2(95, 0)
+		cell.add_child(l)
+		grid.add_child(cell)
+		hud_w["inv_" + it[0]] = l
+	vb.add_child(grid)
+	var mrow := VBoxContainer.new()
+	var ml := _lbl(16, Color("fde68a"))
+	ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ml.custom_minimum_size = Vector2(240, 0)
+	mrow.add_child(ml)
+	var mb := ProgressBar.new()
+	mb.custom_minimum_size = Vector2(240, 8)
+	mb.show_percentage = false
+	mrow.add_child(mb)
+	vb.add_child(HSeparator.new())
+	vb.add_child(mrow)
+	hud_w["mission"] = ml
+	hud_w["mission_bar"] = mb
+	hud_w["mission_box"] = mrow
+	root.add_child(pan)
+	# timp / locatie in dreapta sus
+	time_label = _lbl(18, Color("c7d2fe"))
+	time_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	time_label.position = Vector2(-640, 40)
+	time_label.custom_minimum_size = Vector2(620, 0)
+	time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	root.add_child(time_label)
+	sleep_fade = ColorRect.new()
+	sleep_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sleep_fade.color = Color(0, 0, 0, 1)
+	sleep_fade.modulate.a = 0.0
+	sleep_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(sleep_fade)
+
+func _update_panel() -> void:
+	var h := hud_w
+	h.hunger.name.text = tx("Foame", "Hunger")
+	h.hunger.bar.value = hunger
+	h.hunger.val.text = str(int(hunger))
+	h.thirst.name.text = tx("Sete", "Thirst")
+	h.thirst.bar.value = thirst
+	h.thirst.val.text = str(int(thirst))
+	h.air.row.visible = oxygen < 24.0 or player.in_water
+	h.air.name.text = tx("Aer", "Air")
+	h.air.bar.max_value = 25.0
+	h.air.bar.value = oxygen
+	h.air.val.text = str(int(oxygen))
+	h.coins.text = "%d %s" % [coins, tx("monede", "coins")]
+	for k in ["meat", "fish", "shark_meat", "bread", "wood", "stone", "bottle"]:
+		h["inv_" + k].text = "%s %d" % [item_name(k), inv[k]]
+	var mm := get_mission(active_mission)
+	h.mission_box.visible = not mm.is_empty()
+	if not mm.is_empty():
+		h.mission.text = "★ " + Game.pick(mm.name) + "\n" + Game.pick(mm.desc) + " (%d/%d)" % [int(mission_progress()), mm.qty]
+		h.mission_bar.max_value = mm.qty
+		h.mission_bar.value = mission_progress()
+
+func _fmt_time(sec: float) -> String:
+	return "%d:%02d" % [int(sec) / 60, int(sec) % 60]
+
+func _update_time_label() -> void:
+	var elev := sin(day_t * TAU)
+	if elev < 0.0:
+		time_label.text = tx("Noapte · dimineața peste ", "Night · morning in ") + _fmt_time((1.0 - day_t) * DAY_LEN)
+	else:
+		time_label.text = tx("Zi · seara peste ", "Day · evening in ") + _fmt_time((0.5 - day_t) * DAY_LEN)
+
+func _nearest_bed() -> Node3D:
+	beds = beds.filter(func(b): return is_instance_valid(b))
+	for b in beds:
+		if b.global_position.distance_to(player.global_position) < 3.2:
+			return b
+	return null
+
+func sleep_now() -> void:
+	if sin(day_t * TAU) >= 0.0:
+		say(tx("Nu ți-e somn, e zi. Poți dormi doar noaptea.", "Not sleepy, it's daytime. You can only sleep at night."))
+		return
+	var tw := create_tween()
+	tw.tween_property(sleep_fade, "modulate:a", 1.0, 0.8)
+	tw.tween_callback(func():
+		day_t = 0.01
+		player.hp = player.max_hp
+		hunger = maxf(10.0, hunger - 15.0)
+		thirst = maxf(10.0, thirst - 15.0)
+		say(tx("Bună dimineața! Te-ai odihnit.", "Good morning! You feel rested.")))
+	tw.tween_property(sleep_fade, "modulate:a", 0.0, 1.4)
+
 func _build_airport_sign() -> void:
 	var l := Label3D.new()
 	l.text = tx("AEROPORT ➜ 280 m est", "AIRPORT ➜ 280 m east")
@@ -304,6 +460,20 @@ func _spawn_vehicle(k: String) -> void:
 			old.queue_free()
 	say(tx("Vehicul adus: ", "Vehicle spawned: ") + Game.pick(v.vname))
 
+func _update_indoors() -> void:
+	var p := player
+	if p.driving:
+		return
+	var q := PhysicsRayQueryParameters3D.create(p.global_position + Vector3(0, 1.8, 0), p.global_position + Vector3(0, 14.0, 0), Game.L_WORLD, [p.get_rid()])
+	var rr := get_world_3d().direct_space_state.intersect_ray(q)
+	var inside: bool = not rr.is_empty() and rr.collider.has_meta("building")
+	if inside and not p.first_person:
+		p.set_view(true)
+		p.auto_fp = true
+	elif not inside and p.auto_fp:
+		p.set_view(false)
+		p.auto_fp = false
+
 func _update_loc() -> void:
 	var p := player
 	var pos: Vector3 = p.car.global_position if p.driving and p.car != null else p.global_position
@@ -316,6 +486,10 @@ func _update_loc() -> void:
 	if pos.y > 600.0:
 		loc_label.text += "  ·  " + tx("SPAȚIU", "SPACE")
 
+var beds: Array = []
+var time_label: Label
+var sleep_fade: ColorRect
+var hud_w := {}
 var win_mat: StandardMaterial3D
 var _cars_t := 2.0
 var traffic: Array = []
@@ -599,6 +773,10 @@ func _furnish(body: StaticBody3D, f: int, H: float) -> void:
 	B.box(body, Vector3(1.4, 0.8, 0.07), Color("0f172a"), Vector3(0, y0 + 0.95, -4.55))
 	B.box(body, Vector3(1.3, 0.7, 0.02), Color("38bdf8"), Vector3(0, y0 + 0.95, -4.5), Vector3.ZERO, true)
 	# pat (stanga) cu perna
+	var bm := Node3D.new()
+	bm.position = Vector3(-4.3, y0 + 0.5, 3.4)
+	body.add_child(bm)
+	beds.append(bm)
 	_wbox(body, Vector3(2.0, 0.45, 2.4), Vector3(-4.3, y0 + 0.22, 3.4), wood)
 	_wbox(body, Vector3(1.9, 0.2, 2.2), Vector3(-4.3, y0 + 0.55, 3.4), Color("f1f5f9"))
 	B.box(body, Vector3(0.9, 0.12, 0.5), Color("fde68a"), Vector3(-4.3, y0 + 0.72, 2.6))
@@ -640,6 +818,7 @@ func _build_enterable(center: Vector2, floors: int, yaw: float) -> void:
 	body.collision_layer = Game.L_WORLD
 	body.position = Vector3(center.x, 0, center.y)
 	body.rotation.y = yaw
+	body.set_meta("building", true)
 	(prop_parent if prop_parent != null else self).add_child(body)
 	var wall_cols := ["d6c7a1", "c9a8a0", "a8b8c9", "b9c9a8", "d9b38c", "e7e1d6", "b4745a"]
 	var wc := Color(wall_cols[rng.randi() % wall_cols.size()])
@@ -832,6 +1011,9 @@ func _build_ui() -> void:
 	inv_label = _lbl(18, Color("e2e8f0"))
 	inv_label.position = Vector2(20, 220)
 	root.add_child(inv_label)
+	sv_label.visible = false
+	inv_label.visible = false
+	_build_panel(root)
 	loc_label = _lbl(20, Color("fef08a"))
 	loc_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	loc_label.position = Vector2(-640, 14)
@@ -839,7 +1021,7 @@ func _build_ui() -> void:
 	loc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	root.add_child(loc_label)
 	mode_label = _lbl(22, Color("fbbf24"))
-	mode_label.position = Vector2(20, 280)
+	mode_label.position = Vector2(20, 470)
 	root.add_child(mode_label)
 	tip_label = _lbl(22, Color("86efac"))
 	tip_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -1039,7 +1221,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			block_type = "stone"
 
 func _spawn_vehicles() -> void:
-	var list := ["car", "car", "tank", "heli", "truck", "bus", "moto", "bike", "scooter", "carriage"]
+	var list := ["car", "moto", "car", "moto", "tank", "heli", "truck", "bus", "moto", "bike", "scooter", "carriage", "moto"]
 	var cols := ["ef4444", "3b82f6", "facc15", "22c55e", "f97316", "a855f7"]
 	var spots: Array = []
 	for row in 3:
@@ -1185,7 +1367,7 @@ func _spawn_traffic() -> void:
 		v.body_color = Color(cols[i % cols.size()])
 		v.arena = self
 		v.ai = true
-		v.ai_speed = rng.randf_range(8.0, 14.0)
+		v.ai_speed = rng.randf_range(14.0, 24.0)
 		add_child(v)
 		traffic.append(v)
 		# doua benzi: pe axa x (z=-1.8 / +1.8) si pe axa z (x=±1.8)
@@ -1255,7 +1437,7 @@ func _toggle_car() -> void:
 			p.car = best
 			best.driver = p
 			p.col.set_deferred("disabled", true)
-			p.model.visible = false
+			p.model.visible = best.rider
 			p.arm.spring_length = best.cam_dist
 
 func stat(k: String, n := 1) -> void:
@@ -1488,6 +1670,7 @@ func _process(delta: float) -> void:
 	_update_sky(delta)
 	_update_beacon()
 	_update_loc()
+	_update_indoors()
 	_cars_t -= delta
 	if _cars_t <= 0.0:
 		_cars_t = 2.0
@@ -1541,6 +1724,8 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("interact") and p.alive:
 		if p.driving and p.car.global_position.distance_to(service_pos) < 11.0:
 			repair_car()
+		elif not p.driving and _nearest_bed() != null:
+			sleep_now()
 		elif near_shop and not p.driving:
 			open_shop()
 	if Input.is_action_just_pressed("spawnmenu") and not shop_open and p.alive and not quiz_open:
@@ -1565,13 +1750,8 @@ func _process(delta: float) -> void:
 			pickups.erase(n)
 			n.queue_free()
 	# text
-	sv_label.text = "%s %d   %s %d   %s %d\n%s %d%s" % [tx("Foame", "Hunger"), hunger, tx("Sete", "Thirst"), thirst, tx("Monede", "Coins"), coins,
-		tx("Aer", "Air"), oxygen, "" if oxygen > 24.0 else " (!)"]
-	inv_label.text = "%s %d · %s %d · %s %d · %s %d · %s %d · %s %d · %s %d" % [item_name("meat"), inv.meat, item_name("fish"), inv.fish, item_name("shark_meat"), inv.shark_meat,
-		item_name("wood"), inv.wood, item_name("stone"), inv.stone, item_name("bottle"), inv.bottle, item_name("bread"), inv.bread]
-	var mm := get_mission(active_mission)
-	inv_label.text += "" if mm.is_empty() else "\n" + tx("Misiune: ", "Mission: ") + Game.pick(mm.desc) + " (%d/%d)" % [int(mission_progress()), mm.qty]
-	mode_label.position.y = 310
+	_update_panel()
+	_update_time_label()
 	mode_label.text = (tx("CONSTRUIEȘTI: ", "BUILDING: ") + item_name(block_type) + tx("  (1 lemn, 2 piatră, click = pune, cuțit = sparge)", "  (1 wood, 2 stone, click = place, knife = break)")) if build_mode else ""
 	var tips: Array = []
 	if not p.driving:
@@ -1613,6 +1793,11 @@ func _process(delta: float) -> void:
 		tips.append(tx("Ești pe munte! P: parapantă", "You are on the mountain! P: paraglider"))
 	if near_shop and not p.driving:
 		tips.append(tx("T: deschide magazinul", "T: open the shop"))
+	if not p.driving and _nearest_bed() != null:
+		if sin(day_t * TAU) < 0.0:
+			tips.append(tx("T: dormi până dimineața (", "T: sleep until morning (") + _fmt_time((1.0 - day_t) * DAY_LEN) + tx(" rămase)", " left)"))
+		else:
+			tips.append(tx("Pat: poți dormi doar noaptea", "Bed: you can only sleep at night"))
 	if hunger < 35.0:
 		tips.append(tx("Ți-e foame! C: mănâncă", "You're hungry! C: eat") if (inv.meat + inv.fish + inv.shark_meat + inv.bread) > 0 else tx("Ți-e foame! Vânează (F cuțit / arme) sau cumpără mâncare", "You're hungry! Hunt (F knife / guns) or buy food"))
 	if thirst < 35.0:

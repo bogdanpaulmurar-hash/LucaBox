@@ -13,16 +13,17 @@ var wheels: Array = []
 var front: Array = []
 var body_color := Color("ef4444")
 
+const ROFF := {"moto": 0.5, "bike": 0.55, "scooter": 0.35, "kayak": 0.2, "carriage": 1.0}
 const KINDS := {
-	"car": {"name": ["Mașină", "Car"], "max": 40.0, "turn": 1.7, "size": Vector3(2.0, 1.2, 4.2)},
-	"truck": {"name": ["TIR", "Truck"], "max": 30.0, "turn": 0.9, "size": Vector3(2.8, 3.2, 10.0)},
-	"bus": {"name": ["Autobuz", "Bus"], "max": 26.0, "turn": 1.1, "size": Vector3(2.6, 3.0, 8.5)},
-	"moto": {"name": ["Motocicletă", "Motorcycle"], "max": 48.0, "turn": 2.0, "size": Vector3(0.8, 1.3, 2.2)},
-	"bike": {"name": ["Bicicletă", "Bicycle"], "max": 16.0, "turn": 2.2, "size": Vector3(0.7, 1.2, 1.9)},
-	"scooter": {"name": ["Trotinetă electrică", "E-scooter"], "max": 22.0, "turn": 2.2, "size": Vector3(0.6, 1.2, 1.4)},
+	"car": {"name": ["Mașină", "Car"], "max": 60.0, "turn": 1.7, "size": Vector3(2.0, 1.2, 4.2)},
+	"truck": {"name": ["TIR", "Truck"], "max": 42.0, "turn": 0.9, "size": Vector3(2.8, 3.2, 10.0)},
+	"bus": {"name": ["Autobuz", "Bus"], "max": 36.0, "turn": 1.1, "size": Vector3(2.6, 3.0, 8.5)},
+	"moto": {"name": ["Motocicletă", "Motorcycle"], "max": 75.0, "turn": 2.0, "size": Vector3(0.8, 1.3, 2.2)},
+	"bike": {"name": ["Bicicletă", "Bicycle"], "max": 20.0, "turn": 2.2, "size": Vector3(0.7, 1.2, 1.9)},
+	"scooter": {"name": ["Trotinetă electrică", "E-scooter"], "max": 30.0, "turn": 2.2, "size": Vector3(0.6, 1.2, 1.4)},
 	"boat": {"name": ["Barcă", "Boat"], "max": 26.0, "turn": 1.3, "size": Vector3(2.2, 1.0, 5.0)},
 	"kayak": {"name": ["Caiac", "Kayak"], "max": 9.0, "turn": 1.8, "size": Vector3(0.8, 0.5, 3.2)},
-	"carriage": {"name": ["Căruță cu cai", "Horse carriage"], "max": 14.0, "turn": 1.5, "size": Vector3(2.0, 2.0, 5.5)},
+	"carriage": {"name": ["Căruță cu cai", "Horse carriage"], "max": 18.0, "turn": 1.5, "size": Vector3(2.0, 2.0, 5.5)},
 }
 var kind := "car"
 var marker: Label3D
@@ -31,6 +32,7 @@ var ai := false
 var ai_speed := 12.0
 var hit_cd := 0.0
 var hp := 100.0
+var rider := false
 var max_hp := 100.0
 var wrecked := false
 var cam_dist := 7.5
@@ -127,6 +129,7 @@ func _ready() -> void:
 	cs.shape = bs
 	cs.position.y = def.size.y / 2.0
 	add_child(cs)
+	rider = kind in ["moto", "bike", "scooter", "kayak", "carriage"]
 	if kind in ["truck", "bus", "carriage"]:
 		max_hp = 160.0
 	hp = max_hp
@@ -243,7 +246,7 @@ func _boat_physics(delta: float) -> void:
 		speed *= 0.4
 	rotation.z = lerpf(rotation.z, -st * 0.15 * clampf(speed / max_speed, 0.0, 1.0), minf(1.0, delta * 3.0))
 	if driver != null:
-		driver.global_position = global_position + Vector3(0, 0.8, 0)
+		driver.global_position = global_position + Vector3(0, 0.3 if kind == "kayak" else 0.8, 0)
 
 func _physics_process(delta: float) -> void:
 	if wrecked:
@@ -274,7 +277,7 @@ func _physics_process(delta: float) -> void:
 		if blocked:
 			speed = move_toward(speed, 0.0, 30.0 * delta)
 		else:
-			speed = move_toward(speed, ai_speed, 6.0 * delta)
+			speed = move_toward(speed, ai_speed, 10.0 * delta)
 		if absf(global_position.x) > 66.0 or absf(global_position.z) > 66.0:
 			rotation.y += PI
 			global_position += -global_basis.z * 3.0
@@ -285,7 +288,7 @@ func _physics_process(delta: float) -> void:
 	if ai and driver == null:
 		pass
 	elif thr != 0.0:
-		speed = move_toward(speed, thr * max_speed * (1.0 if thr > 0.0 else 0.4), max_speed * 0.6 * delta)
+		speed = move_toward(speed, thr * max_speed * (1.0 if thr > 0.0 else 0.4), max_speed * 0.9 * delta)
 	else:
 		speed = move_toward(speed, 0.0, 8.0 * delta)
 	if driver != null and Input.is_action_pressed("jump"):
@@ -311,7 +314,7 @@ func _physics_process(delta: float) -> void:
 	for w in front:
 		w.rotation.y = -st * 0.4
 	if driver != null:
-		driver.global_position = global_position + Vector3(0, 0.6, 0)
+		driver.global_position = global_position + Vector3(0, ROFF.get(kind, 0.6), 0)
 		if absf(speed) > 6.0:
 			for c in get_tree().get_nodes_in_group("creature"):
 				if c == self:

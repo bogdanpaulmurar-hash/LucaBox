@@ -70,3 +70,10 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 - **P** = parașută (din avion, de pe bloc). În lumea sălbatică, pe munte, **P** = parapantă. **Y** în aer = sari cu parașuta.
 - Vehiculele se strică la lovituri; la **SERVICE** (lângă magazin) apeși **T** ca să le repari contra monede.
 - Sus în colț vezi țara peste care zbori.
+
+## Nou în 0.10.0
+- Panou nou în stânga sus: bare pentru foame și sete, monede, inventar pe două coloane cu pătrate colorate, misiunea cu bară de progres.
+- Sus în dreapta: țara și ora (cât mai e până se face dimineață sau seară).
+- **Somn**: lângă un pat din clădiri, noaptea, apeși **T** și dormi până dimineața.
+- Când intri într-o clădire, vederea trece automat la persoana întâi (ca să nu te încurce pereții); când ieși revine.
+- Vehicule mai rapide, imaginea se lărgește când mergi repede. Motocicletele, bicicletele, trotinetele și caiacul au șoferul vizibil.

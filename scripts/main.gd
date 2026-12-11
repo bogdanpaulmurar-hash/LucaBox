@@ -48,7 +48,16 @@ func _shots() -> void:
 			screen.day_t = 0.76
 			await get_tree().create_timer(1.0).timeout
 			get_viewport().get_texture().get_image().save_png(out + "t_night.png")
+			var br: Rect2 = screen.rects[0]
+			for rr in screen.rects:
+				if rr.size.x >= 12.0 and rr.size.y >= 10.0:
+					br = rr
+					break
 			screen.day_t = 0.2
+			screen.player.global_position = Vector3(br.get_center().x, 0.5, br.get_center().y)
+			screen.player.pitch = 0.0
+			await get_tree().create_timer(2.5).timeout
+			get_viewport().get_texture().get_image().save_png(out + "inside.png")
 			screen.player.pitch = 0.1
 			screen.player.global_position = Vector3(280, 1, 72)
 			screen.player.yaw = 0.0

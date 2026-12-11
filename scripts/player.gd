@@ -8,6 +8,7 @@ var arm: SpringArm3D
 var cam: Camera3D
 var fov_target := 75.0
 var first_person := false
+var auto_fp := false
 var prev_w := 0
 var car
 var gren_cd := 0.0
@@ -26,6 +27,7 @@ func _ready() -> void:
 	pivot.add_child(arm)
 	cam = Camera3D.new()
 	cam.fov = 75.0
+	cam.near = 0.05
 	arm.add_child(cam)
 	cam.make_current()
 
@@ -54,7 +56,17 @@ func _unhandled_input(e: InputEvent) -> void:
 		if n >= 0 and n < 9 and n < Weapons.LIST.size():
 			equip(n)
 
+func set_view(fp: bool) -> void:
+	first_person = fp
+	arm.spring_length = 0.0 if fp else 3.6
+	arm.position = Vector3(0, 0.15, -0.25) if fp else Vector3(0.65, 0.2, 0)
+	model.get_node("Head").visible = not fp
+
 func _think(delta: float) -> void:
+	var target_fov := 75.0
+	if driving and car != null:
+		target_fov = 75.0 + clampf(absf(car.speed) / 70.0, 0.0, 1.0) * 28.0
+	cam.fov = lerpf(cam.fov, target_fov, minf(1.0, delta * 3.0))
 	gren_cd = maxf(0.0, gren_cd - delta)
 	if driving and car != null and car.follow_cam:
 		yaw = lerp_angle(yaw, car.rotation.y, minf(1.0, delta * 1.5))
@@ -85,10 +97,8 @@ func _think(delta: float) -> void:
 			prev_w = weapon_idx
 			equip(Weapons.LIST.size() - 1)
 	if Input.is_action_just_pressed("view"):
-		first_person = not first_person
-		arm.spring_length = 0.0 if first_person else 3.6
-		arm.position = Vector3(0, 0.15, -0.25) if first_person else Vector3(0.65, 0.2, 0)
-		model.get_node("Head").visible = not first_person
+		auto_fp = false
+		set_view(not first_person)
 	if Input.is_action_just_pressed("next_weapon"):
 		equip(weapon_idx + 1)
 	if Input.is_action_just_pressed("prev_weapon"):
