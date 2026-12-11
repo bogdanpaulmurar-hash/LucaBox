@@ -41,7 +41,41 @@ func _ready() -> void:
 	_build()
 	_t = randf() * 6.0
 
+const KGLB := {"deer": ["deer", 1.7], "boar": ["hog", 1.3], "rabbit": ["bunny", 0.6], "fish": ["fish", 0.9]}
+var kanim: AnimationPlayer
+var kcur := ""
+
+func _build_kenney() -> bool:
+	if not KGLB.has(kind):
+		return false
+	var ps = load("res://assets/kenney/pets/animal-%s.glb" % KGLB[kind][0])
+	if ps == null:
+		return false
+	var n: Node3D = ps.instantiate()
+	n.scale = Vector3.ONE * KGLB[kind][1]
+	n.rotation.y = PI
+	add_child(n)
+	var ap := n.find_child("AnimationPlayer", true, false)
+	if ap is AnimationPlayer:
+		kanim = ap
+		for an in ["walk", "idle", "run"]:
+			if kanim.has_animation(an):
+				kanim.get_animation(an).loop_mode = Animation.LOOP_LINEAR
+	return true
+
+func _kplay() -> void:
+	if kanim == null:
+		return
+	var want := "walk" if velocity.length() > 0.6 else "idle"
+	if kind == "fish":
+		want = "walk" if kanim.has_animation("walk") else "idle"
+	if want != kcur and kanim.has_animation(want):
+		kcur = want
+		kanim.play(want, 0.2)
+
 func _build() -> void:
+	if _build_kenney():
+		return
 	var B := CharacterBuilder
 	var m := Node3D.new()
 	add_child(m)
@@ -214,6 +248,7 @@ func _physics_process(delta: float) -> void:
 		if kind == "boar" and angry_t > 0.0 and bite_t <= 0.0 and pl.alive and pd < 1.9:
 			bite_t = 1.2
 			pl.take_damage(10.0, null)
+	_kplay()
 	if tail:
 		tail.rotation.y = sin(_t * 8.0) * 0.5
 

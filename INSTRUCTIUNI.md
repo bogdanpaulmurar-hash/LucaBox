@@ -111,3 +111,6 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 ## Nou în 0.18.0
 - **Jucătorul și boții** sunt acum modele animate (12 aspecte: în „Personajul meu" alegi „Aspect"). „Clasic (cuburi)" păstrează stilul vechi; capetele de animale rămân din cuburi.
 - Ecranul reorganizat: mesajele mari sus în mijloc, sfaturile în stânga sub panou, controalele mici jos. Nimic nu mai stă peste personaj.
+
+## Nou în 0.19.0
+- Căprioarele, mistreții, iepurii și peștii sunt acum modele animate (merg, stau, înoată).
