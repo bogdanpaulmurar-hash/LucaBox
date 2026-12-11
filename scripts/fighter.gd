@@ -123,7 +123,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y -= GRAVITY * delta
 		if chute:
-			velocity.y = maxf(velocity.y, -2.0 if glide else -4.5)
+			velocity.y = maxf(velocity.y, (-2.0 if glide else -4.5) if global_position.y < 450.0 else -60.0)
 	if chute and (on_floor or in_water):
 		set_chute(false)
 	move_and_slide()

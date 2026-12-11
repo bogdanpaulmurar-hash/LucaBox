@@ -3,6 +3,15 @@ extends Car
 # Racheta spatiala: Spatiu = motor sus, Ctrl = coboara, W/S/A/D = deplasare. Peste ~600 m e spatiu.
 
 var vy := 0.0
+var cd := 0.0
+const LASER := {"id": "rocketgun", "name": ["Tun spațial", "Space cannon"], "dmg": 90.0, "rate": 2.0, "mag": 99, "reload": 0.1, "spread": 0.0, "pellets": 1, "range": 400.0, "kind": "rocket", "auto": false, "color": Color("22d3ee"), "len": 1.0, "sfx": "boom", "zoom": 1.0, "splash": 7.0}
+
+func drive_input(pl: Player, delta: float) -> void:
+	cd = maxf(0.0, cd - delta)
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_just_pressed("fire") and cd <= 0.0 and not wrecked:
+		cd = 0.5
+		var d := -pl.cam.global_basis.z
+		arena.shoot(pl, LASER, global_position + Vector3(0, 6.0, 0) + d * 6.0, d)
 
 func _ready() -> void:
 	follow_cam = false

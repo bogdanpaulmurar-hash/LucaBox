@@ -77,3 +77,11 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 - **Somn**: lângă un pat din clădiri, noaptea, apeși **T** și dormi până dimineața.
 - Când intri într-o clădire, vederea trece automat la persoana întâi (ca să nu te încurce pereții); când ieși revine.
 - Vehicule mai rapide, imaginea se lărgește când mergi repede. Motocicletele, bicicletele, trotinetele și caiacul au șoferul vizibil.
+
+## Nou în 0.12.0
+- **Spațiu**: peste 300 m cerul se întunecă; din rachetă vezi Pământul, soarele și luna mare. Meteoriții plutesc în jur: **împușcă-i** (racheta trage cu click) și lasă „Rocă spațială", pe care o vinzi la magazin.
+- **M** = harta lumii (7×5 țări, cu semn la locul unde ești).
+- **Magazin** extins: mâncare (pizza, tratament medical), materiale de construcție în pachete de 10 (lemn, piatră, cărămidă, sticlă, metal, beton, asfalt), echipament (armură, bocanci de alergat).
+- **Construcții**: apasă B, apoi tastele **1–7** aleg materialul.
+- Vehicule noi în garaj (**N**) și în trafic: taxi, poliție, ambulanță, pompieri, gunoi, tractor, mașină de curse, dubă.
+- 10 misiuni noi: condus, motocicletă, barcă, zbor, spațiu, meteoriți, parașută, distrus mașină, somn, arhitect.

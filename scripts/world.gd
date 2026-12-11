@@ -4,12 +4,24 @@ extends Arena
 
 const W_HALF := 70.0
 const WATER_Y := -0.3
-const SHOP_PRICES := {"bottle": 5, "bread": 10, "medkit": 20}
-const SELL_PRICES := {"meat": 8, "fish": 5, "shark_meat": 25, "wood": 1, "stone": 1}
+const SHOP_GROUPS := [
+	["Mâncare și băuturi", "Food and drinks", [["bottle", 1, 5], ["bread", 1, 10], ["pizza", 1, 18], ["medkit", 1, 20]]],
+	["Materiale de construcție", "Building materials", [["wood", 10, 10], ["stone", 10, 10], ["brick", 10, 16], ["glass", 10, 20], ["metal", 10, 30], ["concrete", 10, 18], ["asphalt", 10, 14]]],
+	["Echipament", "Gear", [["armor", 1, 60], ["boots", 1, 45]]],
+]
+const SELL_PRICES := {"meat": 8, "fish": 5, "shark_meat": 25, "wood": 1, "stone": 1, "brick": 1, "glass": 1, "metal": 3, "concrete": 1, "asphalt": 1, "space_rock": 20}
+const BLOCKS := {
+	"wood": Color("a8744a"), "stone": Color("8b95a1"), "brick": Color("b4543a"), "glass": Color("9bd5f0"),
+	"metal": Color("a7b0ba"), "concrete": Color("c4c4c0"), "asphalt": Color("3f3f46"),
+}
+const BLOCK_ORDER := ["wood", "stone", "brick", "glass", "metal", "concrete", "asphalt"]
 const ITEM_NAMES := {
 	"meat": ["Carne", "Meat"], "fish": ["Pește", "Fish"], "shark_meat": ["Carne de rechin", "Shark meat"],
 	"wood": ["Lemn", "Wood"], "stone": ["Piatră", "Stone"], "bottle": ["Sticlă cu apă", "Water bottle"],
-	"bread": ["Pâine", "Bread"], "medkit": ["Tratament medical", "Medical care"],
+	"bread": ["Pâine", "Bread"], "medkit": ["Tratament medical", "Medical care"], "pizza": ["Pizza", "Pizza"],
+	"brick": ["Cărămidă", "Brick"], "glass": ["Sticlă", "Glass"], "metal": ["Metal", "Metal"], "concrete": ["Beton", "Concrete"],
+	"asphalt": ["Asfalt", "Asphalt"], "space_rock": ["Rocă spațială", "Space rock"], "armor": ["Armură (+50 viață)", "Armor (+50 health)"],
+	"boots": ["Bocanci de alergat", "Running boots"],
 }
 
 var world_id := "island"
@@ -19,7 +31,8 @@ var hunger := 100.0
 var thirst := 100.0
 var oxygen := 25.0
 var coins := 20
-var inv := {"meat": 0, "fish": 0, "shark_meat": 0, "wood": 0, "stone": 0, "bottle": 1, "bread": 0}
+var inv := {"meat": 0, "fish": 0, "shark_meat": 0, "wood": 0, "stone": 0, "bottle": 1, "bread": 0, "pizza": 0, "brick": 0, "glass": 0, "metal": 0, "concrete": 0, "asphalt": 0, "space_rock": 0}
+var owned := {}
 var pickups: Array = []
 var blocks := {}
 var block_type := "wood"
@@ -41,6 +54,16 @@ const MISSIONS := [
 	{"id": "steal", "name": ["Hoțul de mașini", "Car thief"], "desc": ["Fură o mașină din trafic", "Steal a car from traffic"], "stat": "steal", "qty": 1, "reward": 30, "world": "town"},
 	{"id": "roof", "name": ["Privește orașul", "City view"], "desc": ["Urcă pe acoperișul unui bloc", "Climb to a rooftop"], "stat": "roof", "qty": 1, "reward": 35, "world": "town"},
 	{"id": "deliver", "name": ["Curierul", "The courier"], "desc": ["Ajunge la 3 baloane de livrare (cu orice vehicul)", "Reach 3 delivery beacons (any vehicle)"], "stat": "deliver", "qty": 3, "reward": 40},
+	{"id": "drive", "name": ["Șoferul", "The driver"], "desc": ["Condu 2000 m cu o mașină", "Drive 2000 m in a car"], "stat": "drive", "qty": 2000, "reward": 30},
+	{"id": "ride2", "name": ["Motociclistul", "The rider"], "desc": ["Mergi 1500 m cu motocicleta, bicicleta sau trotineta", "Ride 1500 m on a motorbike, bicycle or scooter"], "stat": "ride2", "qty": 1500, "reward": 35},
+	{"id": "sail", "name": ["Căpitanul", "The captain"], "desc": ["Navighează 400 m cu barca sau caiacul", "Sail 400 m in a boat or kayak"], "stat": "sail", "qty": 400, "reward": 35},
+	{"id": "fly", "name": ["Pilotul", "The pilot"], "desc": ["Zboară 120 de secunde cu un avion sau elicopter", "Fly 120 seconds in a plane or helicopter"], "stat": "fly", "qty": 120, "reward": 60},
+	{"id": "space", "name": ["Astronautul", "The astronaut"], "desc": ["Petrece 60 de secunde în spațiu (peste 600 m)", "Spend 60 seconds in space (above 600 m)"], "stat": "space", "qty": 60, "reward": 120},
+	{"id": "meteor", "name": ["Vânătorul de meteoriți", "Meteor hunter"], "desc": ["Sparge 5 meteoriți cu racheta spațială (click)", "Break 5 meteors with the space rocket (click)"], "stat": "meteor", "qty": 5, "reward": 100},
+	{"id": "chute", "name": ["Parașutistul", "The skydiver"], "desc": ["Aterizează o dată cu parașuta", "Land once with a parachute"], "stat": "chute", "qty": 1, "reward": 40},
+	{"id": "wreck", "name": ["Demolatorul", "The demolisher"], "desc": ["Distruge 2 vehicule", "Destroy 2 vehicles"], "stat": "wreck", "qty": 2, "reward": 50},
+	{"id": "sleep", "name": ["Somn bun", "Good sleep"], "desc": ["Dormi o noapte într-un pat", "Sleep a night in a bed"], "stat": "sleep", "qty": 1, "reward": 15},
+	{"id": "arch", "name": ["Arhitectul", "The architect"], "desc": ["Construiește 25 de blocuri", "Place 25 blocks"], "stat": "blocks", "qty": 25, "reward": 50},
 	{"id": "shark", "name": ["Curajosul", "The brave"], "desc": ["Învinge un rechin", "Defeat a shark"], "stat": "kill_shark", "qty": 1, "reward": 60, "world": "island"},
 	{"id": "deer", "name": ["Vânătorul de căprioare", "Deer hunter"], "desc": ["Vânează 2 căprioare", "Hunt 2 deer"], "stat": "kill_deer", "qty": 2, "reward": 30, "world": "wild"},
 ]
@@ -158,7 +181,9 @@ func _build_panel(root: Control) -> void:
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 3)
 	var items := [["meat", Color("ef4444")], ["fish", Color("60a5fa")], ["shark_meat", Color("f43f5e")], ["bread", Color("d9a066")],
-		["wood", Color("92400e")], ["stone", Color("9ca3af")], ["bottle", Color("7dd3fc")]]
+		["wood", Color("92400e")], ["stone", Color("9ca3af")], ["bottle", Color("7dd3fc")],
+		["pizza", Color("f59e0b")], ["brick", Color("b45309")], ["glass", Color("a5f3fc")], ["metal", Color("94a3b8")],
+		["concrete", Color("6b7280")], ["asphalt", Color("374151")], ["space_rock", Color("c084fc")]]
 	for it in items:
 		var cell := HBoxContainer.new()
 		cell.add_theme_constant_override("separation", 6)
@@ -212,7 +237,7 @@ func _update_panel() -> void:
 	h.air.bar.value = oxygen
 	h.air.val.text = str(int(oxygen))
 	h.coins.text = "%d %s" % [coins, tx("monede", "coins")]
-	for k in ["meat", "fish", "shark_meat", "bread", "wood", "stone", "bottle"]:
+	for k in ["meat", "fish", "shark_meat", "bread", "wood", "stone", "bottle", "pizza", "brick", "glass", "metal", "concrete", "asphalt", "space_rock"]:
 		h["inv_" + k].text = "%s %d" % [item_name(k), inv[k]]
 	var mm := get_mission(active_mission)
 	h.mission_box.visible = not mm.is_empty()
@@ -246,6 +271,7 @@ func sleep_now() -> void:
 	tw.tween_property(sleep_fade, "modulate:a", 1.0, 0.8)
 	tw.tween_callback(func():
 		day_t = 0.01
+		stat("sleep")
 		player.hp = player.max_hp
 		hunger = maxf(10.0, hunger - 15.0)
 		thirst = maxf(10.0, thirst - 15.0)
@@ -439,6 +465,8 @@ const SPAWN_LIST := [
 	["bike", "Bicicletă", "Bicycle"], ["scooter", "Trotinetă", "E-scooter"], ["carriage", "Căruță cu cai", "Horse carriage"],
 	["tank", "Tanc", "Tank"], ["heli", "Elicopter cu rachete", "Rocket helicopter"], ["plane", "Avion de pasageri", "Airliner"],
 	["jet", "Avion de luptă", "Fighter jet"], ["rocket", "Rachetă spațială", "Space rocket"], ["boat", "Barcă", "Boat"], ["kayak", "Caiac", "Kayak"],
+	["taxi", "Taxi", "Taxi"], ["police", "Mașină de poliție", "Police car"], ["ambulance", "Ambulanță", "Ambulance"], ["firetruck", "Pompieri", "Fire truck"],
+	["garbage", "Mașina de gunoi", "Garbage truck"], ["tractor", "Tractor", "Tractor"], ["race", "Mașină de curse", "Race car"], ["delivery", "Dubă de livrări", "Delivery van"],
 ]
 
 func open_spawn() -> void:
@@ -459,6 +487,45 @@ func open_spawn() -> void:
 			_spawn_vehicle(k))
 		grid.add_child(b)
 	shop_box.add_child(grid)
+	var cl := Button.new()
+	cl.text = tx("Închide", "Close")
+	cl.pressed.connect(close_shop)
+	shop_box.add_child(cl)
+	shop_panel.visible = true
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func open_map() -> void:
+	shop_open = true
+	for ch in shop_box.get_children():
+		ch.queue_free()
+	var t := _lbl(30, Color("fbbf24"))
+	t.text = tx("Harta lumii (M)", "World map (M)")
+	shop_box.add_child(t)
+	var pp := player.global_position
+	var mx := int(floor((pp.x + GRID / 2.0) / GRID)) + 3
+	var mz := int(floor((pp.z + GRID / 2.0) / GRID)) + 2
+	var names: Array = COUNTRIES_RO if Game.lang == "ro" else COUNTRIES_EN
+	var grid := GridContainer.new()
+	grid.columns = 7
+	for z in 5:
+		for x in 7:
+			var l := Label.new()
+			l.custom_minimum_size = Vector2(112, 52)
+			l.text = ("📍 " if (x == mx and z == mz) else "") + str(names[z][x])
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color("ef4444") if (x == mx and z == mz) else Color("1e5a3a")
+			sb.set_corner_radius_all(6)
+			l.add_theme_stylebox_override("normal", sb)
+			grid.add_child(l)
+	shop_box.add_child(grid)
+	var info := _lbl(16, Color("e2e8f0"))
+	info.text = tx("Ești în: %s. Aeroportul e la est de orașul de start. Zboară cu avionul sau racheta ca să vezi toată lumea!", "You are in: %s. The airport is east of the start town. Fly the plane or rocket to see the whole world!") % country_at(pp)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.custom_minimum_size = Vector2(700, 0)
+	shop_box.add_child(info)
 	var cl := Button.new()
 	cl.text = tx("Închide", "Close")
 	cl.pressed.connect(close_shop)
@@ -502,6 +569,142 @@ func _spawn_vehicle(k: String) -> void:
 		if is_instance_valid(old) and old.driver == null:
 			old.queue_free()
 	say(tx("Vehicul adus: ", "Vehicle spawned: ") + Game.pick(v.vname))
+
+var _was_chute := false
+
+func _update_counters(delta: float) -> void:
+	var p := player
+	if p.driving and p.car != null:
+		var c: Car = p.car
+		var sp := absf(c.speed)
+		if c is Airplane or c is Heli:
+			stats["fly"] = stats.get("fly", 0.0) + delta
+		elif c is SpaceRocket:
+			if c.global_position.y > 600.0:
+				stats["space"] = stats.get("space", 0.0) + delta
+		elif c.kind in ["boat", "kayak"]:
+			stats["sail"] = stats.get("sail", 0.0) + sp * delta
+		elif c.kind in ["moto", "bike", "scooter"]:
+			stats["ride2"] = stats.get("ride2", 0.0) + sp * delta
+		elif not (c is Tank):
+			stats["drive"] = stats.get("drive", 0.0) + sp * delta
+	if _was_chute and not p.chute and p.is_on_floor() and not p.driving:
+		stat("chute")
+	_was_chute = p.chute
+
+# ---- spatiu: planeta, soare, luna, meteoriti ----
+var space_root: Node3D
+var earth_mi: MeshInstance3D
+var sun_mi: MeshInstance3D
+var moon_big: MeshInstance3D
+var meteors: Array = []
+var _met_t := 0.0
+
+func _build_space() -> void:
+	space_root = Node3D.new()
+	add_child(space_root)
+	# Pamantul: ocean + continente din zgomot
+	var n := FastNoiseLite.new()
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.frequency = 0.012
+	n.seed = 21
+	var img := Image.create(256, 128, false, Image.FORMAT_RGB8)
+	for x in 256:
+		for y in 128:
+			var v := n.get_noise_2d(x, y)
+			var lat := absf(float(y) / 128.0 - 0.5) * 2.0
+			var col: Color
+			if lat > 0.86:
+				col = Color("f4f8fb")
+			elif v > 0.08:
+				col = Color("3f8f3a") if v < 0.35 else Color("8a7d4a")
+			else:
+				col = Color("1d5fb4").lerp(Color("2a7fd6"), clampf(v + 0.5, 0.0, 1.0))
+			img.set_pixel(x, y, col)
+	var em := StandardMaterial3D.new()
+	em.albedo_texture = ImageTexture.create_from_image(img)
+	em.roughness = 0.9
+	em.disable_fog = true
+	earth_mi = MeshInstance3D.new()
+	var es := SphereMesh.new()
+	es.radius = 700.0
+	es.height = 1400.0
+	es.radial_segments = 32
+	es.rings = 16
+	earth_mi.mesh = es
+	earth_mi.material_override = em
+	earth_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	space_root.add_child(earth_mi)
+	# atmosfera
+	var at := MeshInstance3D.new()
+	var asp := SphereMesh.new()
+	asp.radius = 730.0
+	asp.height = 1460.0
+	asp.radial_segments = 32
+	asp.rings = 16
+	at.mesh = asp
+	var am := StandardMaterial3D.new()
+	am.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	am.albedo_color = Color(0.4, 0.7, 1.0, 0.18)
+	am.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	am.disable_fog = true
+	at.material_override = am
+	at.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	earth_mi.add_child(at)
+	sun_mi = MeshInstance3D.new()
+	var ss := SphereMesh.new()
+	ss.radius = 140.0
+	ss.height = 280.0
+	sun_mi.mesh = ss
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.albedo_color = Color("fff3b0")
+	sm.disable_fog = true
+	sun_mi.material_override = sm
+	sun_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	space_root.add_child(sun_mi)
+	moon_big = MeshInstance3D.new()
+	var ms := SphereMesh.new()
+	ms.radius = 160.0
+	ms.height = 320.0
+	moon_big.mesh = ms
+	var mm := StandardMaterial3D.new()
+	mm.albedo_color = Color("b8b8b4")
+	mm.roughness = 1.0
+	mm.disable_fog = true
+	moon_big.material_override = mm
+	moon_big.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	space_root.add_child(moon_big)
+	space_root.visible = false
+
+func _update_space(delta: float) -> void:
+	if space_root == null:
+		return
+	var alt := player.global_position.y
+	var sp := clampf((alt - 300.0) / 400.0, 0.0, 1.0)
+	space_root.visible = sp > 0.02
+	if space_root.visible:
+		space_root.global_position = player.global_position
+		earth_mi.position = Vector3(300.0, -1300.0 - clampf(alt - 600.0, 0.0, 1500.0) * 0.3, -500.0)
+		earth_mi.rotation.y += delta * 0.01
+		sun_mi.position = sun_light.global_basis.z * 3300.0 + Vector3(0, 1200.0, 0)
+		moon_big.position = Vector3(-1500.0, 700.0, -2200.0)
+	# meteoriti
+	meteors = meteors.filter(func(m): return is_instance_valid(m))
+	if alt > 500.0:
+		_met_t -= delta
+		if _met_t <= 0.0 and meteors.size() < 8:
+			_met_t = 1.5
+			var m := Meteor.new()
+			m.arena = self
+			add_child(m)
+			var a := randf() * TAU
+			var ref: Vector3 = player.car.global_position if player.driving and player.car != null else player.global_position
+			m.global_position = ref + Vector3(cos(a) * randf_range(60.0, 170.0), randf_range(-30.0, 60.0), sin(a) * randf_range(60.0, 170.0))
+			meteors.append(m)
+	for m in meteors:
+		if alt < 400.0 or m.global_position.distance_to(player.global_position) > 380.0:
+			m.queue_free()
 
 func _update_indoors() -> void:
 	var p := player
@@ -564,6 +767,7 @@ func _ready() -> void:
 	shop_pos = {"island": Vector3(0, 0, -14), "wild": Vector3(-24, 0, 0), "town": Vector3(12, 0, -12)}[world_id]
 	_build_env()
 	_build_sky()
+	_build_space()
 	_build_terrain()
 	_build_props_world()
 	_build_shop()
@@ -1009,7 +1213,7 @@ func spawn_pickup(kind: String, qty: int, pos: Vector3) -> void:
 	n.set_meta("kind", kind)
 	n.set_meta("qty", qty)
 	n.set_meta("ttl", 120.0)
-	var col: String = {"meat": "ef4444", "fish": "60a5fa", "shark_meat": "f43f5e"}.get(kind, "fbbf24")
+	var col: String = {"meat": "ef4444", "fish": "60a5fa", "shark_meat": "f43f5e", "space_rock": "c084fc", "brick": "b45309", "glass": "a5f3fc", "metal": "94a3b8"}.get(kind, "fbbf24")
 	CharacterBuilder.box(n, Vector3(0.45, 0.3, 0.6), Color(col), Vector3(0, 0.2, 0), Vector3.ZERO, true)
 	var lb := Label3D.new()
 	lb.text = "%s x%d" % [item_name(kind), qty]
@@ -1076,11 +1280,16 @@ func _build_ui() -> void:
 	shop_panel = PanelContainer.new()
 	shop_panel.set_anchors_preset(Control.PRESET_CENTER)
 	shop_panel.position = Vector2(-280, -240)
-	shop_panel.custom_minimum_size = Vector2(560, 0)
+	shop_panel.custom_minimum_size = Vector2(620, 0)
+	shop_panel.position = Vector2(-310, -290)
 	shop_panel.visible = false
+	var shop_sc := ScrollContainer.new()
+	shop_sc.custom_minimum_size = Vector2(600, 560)
+	shop_panel.add_child(shop_sc)
 	shop_box = VBoxContainer.new()
-	shop_box.add_theme_constant_override("separation", 8)
-	shop_panel.add_child(shop_box)
+	shop_box.add_theme_constant_override("separation", 6)
+	shop_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shop_sc.add_child(shop_box)
 	root.add_child(shop_panel)
 
 func _refresh_shop() -> void:
@@ -1089,27 +1298,46 @@ func _refresh_shop() -> void:
 	var t := _lbl(30, Color("fbbf24"))
 	t.text = "%s  —  %d %s" % [tx("Magazin", "Shop"), coins, tx("monede", "coins")]
 	shop_box.add_child(t)
-	var buy := _lbl(20)
-	buy.text = tx("Cumperi:", "Buy:")
-	shop_box.add_child(buy)
-	for k in SHOP_PRICES:
-		var b := Button.new()
-		b.text = "%s  (%d)" % [item_name(k), SHOP_PRICES[k]]
-		b.disabled = coins < SHOP_PRICES[k]
-		b.pressed.connect(func():
-			coins -= SHOP_PRICES[k]
-			if k == "medkit":
-				player.hp = player.max_hp
-			else:
-				inv[k] += 1
-			Game.play_ui("pickup")
-			_refresh_shop())
-		shop_box.add_child(b)
+	for grp in SHOP_GROUPS:
+		var gl := _lbl(20, Color("93c5fd"))
+		gl.text = tx(grp[0], grp[1])
+		shop_box.add_child(gl)
+		var gg := GridContainer.new()
+		gg.columns = 2
+		gg.add_theme_constant_override("h_separation", 6)
+		gg.add_theme_constant_override("v_separation", 6)
+		for it in grp[2]:
+			var k: String = it[0]
+			var qty: int = it[1]
+			var price: int = it[2]
+			var b := Button.new()
+			var nm := item_name(k) + (" x%d" % qty if qty > 1 else "")
+			b.text = "%s  (%d)" % [nm, price]
+			b.custom_minimum_size = Vector2(290, 0)
+			var gear: bool = k in ["armor", "boots"]
+			b.disabled = coins < price or (gear and owned.get(k, false))
+			b.pressed.connect(func():
+				coins -= price
+				if k == "medkit":
+					player.hp = player.max_hp
+				elif k == "armor":
+					owned[k] = true
+					player.max_hp = 150.0
+					player.hp = 150.0
+				elif k == "boots":
+					owned[k] = true
+					player.base_speed = 8.0
+				else:
+					inv[k] += qty
+				Game.play_ui("pickup")
+				_refresh_shop())
+			gg.add_child(b)
+		shop_box.add_child(gg)
 	var sell := _lbl(20)
 	sell.text = tx("Vinzi (tot):", "Sell (all):")
 	shop_box.add_child(sell)
 	for k in SELL_PRICES:
-		if inv.get(k, 0) > 0:
+		if inv.get(k, 0) > 0 and not (k in ["wood", "stone", "brick", "glass", "concrete", "asphalt"] and inv[k] < 5):
 			var b2 := Button.new()
 			b2.text = "%s x%d  →  +%d" % [item_name(k), inv[k], inv[k] * SELL_PRICES[k]]
 			b2.pressed.connect(func():
@@ -1161,7 +1389,7 @@ func say(s: String) -> void:
 	hud.show_center(s, 3.0)
 
 func eat() -> void:
-	for k in [["bread", 40.0], ["meat", 25.0], ["shark_meat", 35.0], ["fish", 15.0]]:
+	for k in [["pizza", 55.0], ["bread", 40.0], ["meat", 25.0], ["shark_meat", 35.0], ["fish", 15.0]]:
 		if inv[k[0]] > 0:
 			inv[k[0]] -= 1
 			hunger = minf(100.0, hunger + k[1])
@@ -1205,7 +1433,7 @@ func on_world_hit(collider: Object, shooter: Fighter, w: Dictionary) -> void:
 
 func _try_place() -> void:
 	if inv[block_type] <= 0:
-		say(tx("N-ai material. Taie copaci sau sparge pietre cu cuțitul (F).", "No material. Chop trees or break rocks with the knife (F)."))
+		say(tx("N-ai material. Taie copaci sau sparge pietre cu cuțitul (F).", "No material. Chop trees, mine rocks (F) or buy at the shop."))
 		return
 	var cam := player.cam
 	var d := -cam.global_basis.z
@@ -1228,8 +1456,20 @@ func _try_place() -> void:
 	bs.size = Vector3(2, 2, 2)
 	cs.shape = bs
 	body.add_child(cs)
-	var col := Color("a8744a") if block_type == "wood" else Color("8b95a1")
-	CharacterBuilder.box(body, Vector3(2, 2, 2), col, Vector3.ZERO)
+	var col: Color = BLOCKS[block_type]
+	var bmi := CharacterBuilder.box(body, Vector3(2, 2, 2), col, Vector3.ZERO)
+	if block_type == "glass":
+		var gm := StandardMaterial3D.new()
+		gm.albedo_color = Color(0.6, 0.85, 1.0, 0.35)
+		gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		gm.roughness = 0.1
+		bmi.material_override = gm
+	elif block_type == "metal":
+		var mm2 := StandardMaterial3D.new()
+		mm2.albedo_color = col
+		mm2.metallic = 0.8
+		mm2.roughness = 0.35
+		bmi.material_override = mm2
 	CharacterBuilder.box(body, Vector3(2.02, 0.1, 2.02), col.darkened(0.25), Vector3(0, 0.5, 0))
 	CharacterBuilder.box(body, Vector3(2.02, 0.1, 2.02), col.darkened(0.25), Vector3(0, -0.5, 0))
 	body.set_meta("block", block_type)
@@ -1258,13 +1498,14 @@ func respawn(f: Fighter) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	super._unhandled_input(e)
 	if build_mode and e is InputEventKey and e.pressed and not e.echo:
-		if e.physical_keycode == KEY_1:
-			block_type = "wood"
-		elif e.physical_keycode == KEY_2:
-			block_type = "stone"
+		var bi: int = e.physical_keycode - KEY_1
+		if bi >= 0 and bi < BLOCK_ORDER.size():
+			block_type = BLOCK_ORDER[bi]
+		if e.physical_keycode == KEY_M:
+			pass
 
 func _spawn_vehicles() -> void:
-	var list := ["car", "moto", "car", "moto", "tank", "heli", "truck", "bus", "moto", "bike", "scooter", "carriage", "moto"]
+	var list := ["car", "moto", "taxi", "moto", "tank", "heli", "truck", "bus", "race", "bike", "scooter", "carriage", "police", "tractor", "ambulance", "firetruck"]
 	var cols := ["ef4444", "3b82f6", "facc15", "22c55e", "f97316", "a855f7"]
 	var spots: Array = []
 	for row in 3:
@@ -1406,7 +1647,7 @@ func _gen_chunk(cx: int, cz: int, light := false) -> void:
 
 func _spawn_traffic() -> void:
 	var cols := ["ef4444", "3b82f6", "facc15", "22c55e", "f97316", "a855f7", "e5e7eb"]
-	var kinds := ["car", "car", "bus", "truck", "car", "moto"]
+	var kinds := ["car", "taxi", "bus", "truck", "police", "moto", "delivery", "car"]
 	for i in 8:
 		var v := Car.new()
 		v.kind = kinds[i % kinds.size()]
@@ -1629,10 +1870,13 @@ func _update_sky(delta: float) -> void:
 	top = top.lerp(Color("000008"), sp0)
 	hor = hor.lerp(Color("02030f"), sp0 * 0.9)
 	env_ref.fog_density = base_fog * (1.0 - sp0)
+	env_ref.fog_sky_affect = 1.0 - sp0
+	env_ref.fog_enabled = sp0 < 0.9
 	sky_mat.sky_top_color = top
 	sky_mat.sky_horizon_color = hor
 	sky_mat.ground_horizon_color = hor
-	sky_mat.ground_bottom_color = sky_cols.ground.lerp(Color("05070f"), 1.0 - day)
+	sky_mat.ground_bottom_color = sky_cols.ground.lerp(Color("05070f"), 1.0 - day).lerp(Color("000008"), sp0)
+	sky_mat.ground_horizon_color = sky_mat.ground_horizon_color.lerp(Color("02030f"), sp0)
 	env_ref.fog_light_color = Color("a9d4f5").lerp(Color("0d1128"), 1.0 - day).lerp(Color("ffb27a"), dusk * 0.5)
 	env_ref.ambient_light_energy = lerpf(0.2, base_amb, day)
 	env_ref.ambient_light_color = Color(0.9, 0.9, 0.92).lerp(Color(0.45, 0.5, 0.85), 1.0 - day)
@@ -1717,6 +1961,8 @@ func _process(delta: float) -> void:
 	_update_beacon()
 	_update_loc()
 	_update_indoors()
+	_update_counters(delta)
+	_update_space(delta)
 	_cars_t -= delta
 	if _cars_t <= 0.0:
 		_cars_t = 2.0
@@ -1776,6 +2022,8 @@ func _process(delta: float) -> void:
 			open_shop()
 	if Input.is_action_just_pressed("spawnmenu") and not shop_open and p.alive and not quiz_open:
 		open_spawn()
+	if Input.is_action_just_pressed("map") and not shop_open and p.alive and not quiz_open:
+		open_map()
 	if build_mode and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_just_pressed("fire"):
 		_try_place()
 	# obiecte de pe jos
@@ -1798,7 +2046,7 @@ func _process(delta: float) -> void:
 	# text
 	_update_panel()
 	_update_time_label()
-	mode_label.text = (tx("CONSTRUIEȘTI: ", "BUILDING: ") + item_name(block_type) + tx("  (1 lemn, 2 piatră, click = pune, cuțit = sparge)", "  (1 wood, 2 stone, click = place, knife = break)")) if build_mode else ""
+	mode_label.text = (tx("CONSTRUIEȘTI: ", "BUILDING: ") + item_name(block_type) + tx("  (1-7 alegi materialul, click = pune, cuțit = sparge)", "  (1-7 pick material, click = place, knife = break)") + "  [%d]" % inv[block_type]) if build_mode else ""
 	var tips: Array = []
 	if not p.driving:
 		var nb: Car = null

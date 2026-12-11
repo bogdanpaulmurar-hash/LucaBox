@@ -96,6 +96,31 @@ func _shots() -> void:
 			get_viewport().get_texture().get_image().save_png(out + "jet.png")
 			Input.action_release("jump")
 			Input.action_release("forward")
+			screen._toggle_car()
+			screen.day_t = 0.3
+			screen.player.global_position = Vector3(0, 1600, 0)
+			screen.player.pitch = -0.5
+			screen.player.yaw = 0.0
+			screen.player.velocity = Vector3.ZERO
+			await get_tree().create_timer(1.2).timeout
+			print("SKY top=", screen.sky_mat.sky_top_color, " alt=", screen.player.global_position.y, " space=", screen.space_root.visible)
+			print("FOG ", screen.env_ref.fog_density, " ", screen.env_ref.fog_enabled, " ", screen.env_ref.background_mode, " ", screen.env_ref.fog_sky_affect)
+			screen.env_ref.fog_enabled = false
+			await get_tree().create_timer(0.3).timeout
+			get_viewport().get_texture().get_image().save_png(out + "space0.png")
+			screen.env_ref.fog_enabled = true
+			get_viewport().get_texture().get_image().save_png(out + "space1.png")
+			screen.player.yaw = 2.5
+			screen.player.pitch = 0.5
+			await get_tree().create_timer(1.0).timeout
+			get_viewport().get_texture().get_image().save_png(out + "space2.png")
+			screen.open_map()
+			await get_tree().create_timer(0.5).timeout
+			get_viewport().get_texture().get_image().save_png(out + "map.png")
+			screen.close_shop()
+			screen.open_shop()
+			await get_tree().create_timer(0.5).timeout
+			get_viewport().get_texture().get_image().save_png(out + "shop.png")
 	for id in ["space", "city"]:
 		start_arena({"arena": id, "players": 8, "difficulty": "normal"})
 		await get_tree().create_timer(4.0).timeout
@@ -659,6 +684,28 @@ func _selftest() -> void:
 			print("  spawned=", w.spawned.size(), " car hp after repair=", cr.hp, " coins=", w.coins)
 			cr.take_damage(500.0, null)
 			print("  wrecked=", cr.wrecked, " driving=", w.player.driving)
+			# spatiu, meteoriti, magazin, harta, vehicule noi
+			w.player.global_position = Vector3(0, 700, 0)
+			for i in 150:
+				await get_tree().physics_frame
+			var mets := get_tree().get_nodes_in_group("creature").filter(func(c): return c is Meteor)
+			print("  meteors=", mets.size(), " planet visible=", w.space_root.visible)
+			if mets.size() > 0:
+				mets[0].take_damage(999.0, w.player)
+			w.player.global_position = Vector3(0, 1, 5)
+			for k in ["taxi", "police", "ambulance", "firetruck", "garbage", "tractor", "race", "delivery"]:
+				w._spawn_vehicle(k)
+			print("  new vehicles=", w.spawned.size())
+			w.coins = 500
+			w.open_shop()
+			w.close_shop()
+			w.open_map()
+			w.close_shop()
+			w.stat("meteor")
+			w.stat("sleep")
+			w.inv["brick"] = 10
+			w._update_panel()
+			print("  shop/map/panel ok")
 	print("SELFTEST OK")
 	get_tree().quit(0)
 

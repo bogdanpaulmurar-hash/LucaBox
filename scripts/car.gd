@@ -21,6 +21,14 @@ const KINDS := {
 	"moto": {"name": ["Motocicletă", "Motorcycle"], "max": 75.0, "turn": 2.0, "size": Vector3(0.8, 1.3, 2.2)},
 	"bike": {"name": ["Bicicletă", "Bicycle"], "max": 20.0, "turn": 2.2, "size": Vector3(0.7, 1.2, 1.9)},
 	"scooter": {"name": ["Trotinetă electrică", "E-scooter"], "max": 30.0, "turn": 2.2, "size": Vector3(0.6, 1.2, 1.4)},
+	"taxi": {"name": ["Taxi", "Taxi"], "max": 62.0, "turn": 1.7, "size": Vector3(2.0, 1.4, 4.2), "glb": "taxi", "scl": 1.5},
+	"police": {"name": ["Mașină de poliție", "Police car"], "max": 72.0, "turn": 1.8, "size": Vector3(2.0, 1.4, 4.4), "glb": "police", "scl": 1.5},
+	"ambulance": {"name": ["Ambulanță", "Ambulance"], "max": 58.0, "turn": 1.5, "size": Vector3(2.1, 2.0, 5.0), "glb": "ambulance", "scl": 1.5},
+	"firetruck": {"name": ["Mașină de pompieri", "Fire truck"], "max": 46.0, "turn": 1.2, "size": Vector3(2.2, 2.2, 5.6), "glb": "firetruck", "scl": 1.6},
+	"garbage": {"name": ["Camion de gunoi", "Garbage truck"], "max": 38.0, "turn": 1.1, "size": Vector3(2.2, 2.4, 5.4), "glb": "garbage-truck", "scl": 1.6},
+	"tractor": {"name": ["Tractor", "Tractor"], "max": 26.0, "turn": 1.4, "size": Vector3(2.0, 2.4, 3.4), "glb": "tractor", "scl": 1.6},
+	"race": {"name": ["Mașină de curse", "Race car"], "max": 95.0, "turn": 2.0, "size": Vector3(2.0, 1.2, 4.2), "glb": "race", "scl": 1.5},
+	"delivery": {"name": ["Furgonetă", "Delivery van"], "max": 50.0, "turn": 1.4, "size": Vector3(2.1, 2.3, 5.0), "glb": "delivery", "scl": 1.5},
 	"boat": {"name": ["Barcă", "Boat"], "max": 26.0, "turn": 1.3, "size": Vector3(2.2, 1.0, 5.0)},
 	"kayak": {"name": ["Caiac", "Kayak"], "max": 9.0, "turn": 1.8, "size": Vector3(0.8, 0.5, 3.2)},
 	"carriage": {"name": ["Căruță cu cai", "Horse carriage"], "max": 18.0, "turn": 1.5, "size": Vector3(2.0, 2.0, 5.5)},
@@ -108,6 +116,8 @@ func _wreck() -> void:
 			arena.force_exit_car()
 		d.take_damage(25.0, null)
 	arena._explode(global_position + Vector3(0, 1.0, 0), 5.0, 30.0, arena.player if arena.player != null else null)
+	if arena.has_method("stat"):
+		arena.stat("wreck")
 	var wm: Array = []
 	_glb_meshes(self, wm)
 	for ch in wm:
@@ -171,7 +181,9 @@ func _ready() -> void:
 	hp = max_hp
 	var B := CharacterBuilder
 	var c := body_color
-	if kind == "car":
+	if def.has("glb"):
+		_glb_done = _attach_glb("res://assets/kenney/car/%s.glb" % def.glb, def.scl, 180.0)
+	elif kind == "car":
 		var vs := ["sedan", "sedan-sports", "suv", "suv-luxury", "hatchback-sports", "taxi", "police", "van"]
 		_glb_done = _attach_glb("res://assets/kenney/car/%s.glb" % vs[randi() % vs.size()], 1.4, 180.0)
 	elif kind == "boat":
