@@ -35,6 +35,7 @@ func _ready() -> void:
 	tail_rotor.position = Vector3(0.25, 1.7, 4.1)
 	add_child(tail_rotor)
 	B.box(tail_rotor, Vector3(0.05, 1.4, 0.2), Color("1f2937"), Vector3.ZERO)
+	_add_marker(3.0)
 
 func _physics_process(delta: float) -> void:
 	var thr := 0.0

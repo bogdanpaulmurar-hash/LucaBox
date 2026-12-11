@@ -36,8 +36,9 @@ func _shots() -> void:
 		start_world({"world": wid})
 		await get_tree().create_timer(3.0).timeout
 		if wid == "island":
-			screen.player.global_position = Vector3(36, 1.0, 0)
-			screen.player.yaw = -PI / 2
+			screen.player.global_position = screen.shop_pos + Vector3(-8, 0.5, 11)
+			screen.player.yaw = PI + 0.6
+			screen.player.pitch = 0.1
 			await get_tree().create_timer(2.0).timeout
 		get_viewport().get_texture().get_image().save_png(out + "w_" + wid + ".png")
 	for id in []:
@@ -472,6 +473,8 @@ func _selftest() -> void:
 		w._try_place()
 		w.eat()
 		w.drink()
+		var kinds_seen := w.cars.map(func(c): return c.vname[1])
+		print("  vehicles=", kinds_seen)
 		w.player.global_position = w.cars[0].global_position + Vector3(2.5, 0.5, 0)
 		w._toggle_car()
 		Input.action_press("forward")
@@ -487,7 +490,7 @@ func _selftest() -> void:
 		g.global_position = w.player.global_position + Vector3(0, 2, -3)
 		for i in 150:
 			await get_tree().physics_frame
-		var hel: Car = w.cars[w.cars.size() - 1]
+		var hel: Car = w.cars.filter(func(c): return c is Heli)[0]
 		w.player.global_position = hel.global_position + Vector3(2.5, 0.5, 0)
 		w._toggle_car()
 		Input.action_press("jump")
@@ -501,7 +504,7 @@ func _selftest() -> void:
 		hel.vy = 0.0
 		await get_tree().physics_frame
 		w._toggle_car()
-		var tkk: Car = w.cars[w.cars.size() - 2]
+		var tkk: Car = w.cars.filter(func(c): return c is Tank)[0]
 		w.player.global_position = tkk.global_position + Vector3(3.5, 0.5, 0)
 		w._toggle_car()
 		Input.action_press("forward")

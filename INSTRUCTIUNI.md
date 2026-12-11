@@ -19,6 +19,7 @@
 | Esc | pauză |
 | G | aruncă o grenadă (explodează după ~2 s, reîncărcare 3 s) |
 | Y | urcă / coboară din mașină (în lumea deschisă); la volan: W/S, A/D, Spațiu frână |
+| Vehicule (lângă magazin, în lumea deschisă) | Mașină, TIR, autobuz, motocicletă, bicicletă, trotinetă electrică, căruță cu cai, tanc, elicopter. Lângă fiecare apare eticheta cu numele și [Y]. Y urci/cobori, W/S, A/D, Spațiu frână |
 | Tanc / elicopter | Y urci. Tanc: mouse țintește tunul, click trage. Elicopter: Spațiu urcă, Ctrl coboară, W/S, A/D; poți coborî doar la sol |
 | F | cuțit (taie copaci, sparge pietre, vânează) |
 | C / X | mănâncă / bea |

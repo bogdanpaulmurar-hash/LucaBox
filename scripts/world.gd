@@ -77,24 +77,7 @@ func _ready() -> void:
 	quiz_pool.shuffle()
 	orb_t = 25.0
 	_spawn_creatures()
-	var car_cols := ["ef4444", "3b82f6", "facc15"]
-	for i in (3 if world_id == "town" else 2):
-		var cr := Car.new()
-		cr.arena = self
-		cr.body_color = Color(car_cols[i % 3])
-		add_child(cr)
-		cr.global_position = shop_pos + Vector3(-9.0 + i * 5.0, 0.3, 14.0)
-		cars.append(cr)
-	var tk := Tank.new()
-	tk.arena = self
-	add_child(tk)
-	tk.global_position = shop_pos + Vector3(10.0, 0.3, 16.0)
-	cars.append(tk)
-	var hl := Heli.new()
-	hl.arena = self
-	add_child(hl)
-	hl.global_position = shop_pos + Vector3(-12.0, 0.3, 20.0)
-	cars.append(hl)
+	_spawn_vehicles()
 	var HudScript = load("res://scripts/hud.gd")
 	hud = HudScript.new()
 	hud.arena = self
@@ -529,6 +512,35 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.physical_keycode == KEY_2:
 			block_type = "stone"
 
+func _spawn_vehicles() -> void:
+	var list := ["car", "car", "tank", "heli", "truck", "bus", "moto", "bike", "scooter", "carriage"]
+	var cols := ["ef4444", "3b82f6", "facc15", "22c55e", "f97316", "a855f7"]
+	var spots: Array = []
+	for row in 3:
+		for i in 12:
+			var p := shop_pos + Vector3(-30.0 + i * 8.0, 0.3, 16.0 + row * 12.0)
+			if on_land(p, 6.0) and p.distance_to(shop_pos) > 10.0:
+				spots.append(p)
+	var n := 0
+	for k in list:
+		if n >= spots.size():
+			break
+		var v: Car
+		if k == "tank":
+			v = Tank.new()
+		elif k == "heli":
+			v = Heli.new()
+		else:
+			v = Car.new()
+			v.kind = k
+			v.body_color = Color(cols[n % cols.size()])
+		v.arena = self
+		add_child(v)
+		v.global_position = spots[n]
+		v.rotation.y = PI
+		cars.append(v)
+		n += 1
+
 func _toggle_car() -> void:
 	var p := player
 	if p.driving:
@@ -545,8 +557,11 @@ func _toggle_car() -> void:
 		p.global_position = c.global_position + c.global_basis.x * 2.6 + Vector3(0, 0.6, 0)
 	else:
 		var best: Car = null
+		var bd := 6.0
 		for c in cars:
-			if c.driver == null and c.global_position.distance_to(p.global_position) < 5.0:
+			var dd: float = c.global_position.distance_to(p.global_position)
+			if c.driver == null and dd < bd:
+				bd = dd
 				best = c
 		if best != null and p.alive:
 			p.driving = true
@@ -655,16 +670,23 @@ func _process(delta: float) -> void:
 	mode_label.text = (tx("CONSTRUIEȘTI: ", "BUILDING: ") + item_name(block_type) + tx("  (1 lemn, 2 piatră, click = pune, cuțit = sparge)", "  (1 wood, 2 stone, click = place, knife = break)")) if build_mode else ""
 	var tips: Array = []
 	if not p.driving:
+		var nb: Car = null
+		var nd := 6.0
 		for c in cars:
-			if c.global_position.distance_to(p.global_position) < 5.0:
-				tips.append(tx("Y: urcă în vehicul", "Y: get in the vehicle"))
-				break
+			var d2: float = c.global_position.distance_to(p.global_position)
+			if c.driver == null and d2 < nd:
+				nd = d2
+				nb = c
+		if nb != null:
+			tips.append(tx("Y: urcă în ", "Y: get in the ") + Game.pick(nb.vname))
+	elif p.car.kind in ["bike", "scooter", "moto"] and not (p.car is Heli or p.car is Tank):
+		tips.append(tx("%s: W/S, A/D, Spațiu frână, Y coboară", "%s: W/S, A/D, Space brake, Y exit") % Game.pick(p.car.vname))
 	elif p.car is Heli:
 		tips.append(tx("Elicopter: Spațiu urcă, Ctrl coboară, W/S, A/D, Y coboară (la sol)", "Helicopter: Space up, Ctrl down, W/S, A/D, Y exit (on ground)"))
 	elif p.car is Tank:
 		tips.append(tx("Tanc: W/S, A/D, mouse țintește, click trage, Y coboară", "Tank: W/S, A/D, mouse aims, click fires, Y exit"))
 	else:
-		tips.append(tx("Mașină: W/S accelerează, A/D virezi, Spațiu frână, Y coboară", "Car: W/S drive, A/D steer, Space brake, Y exit"))
+		tips.append(tx("Vehicul: W/S accelerează, A/D virezi, Spațiu frână, Y coboară", "Vehicle: W/S drive, A/D steer, Space brake, Y exit"))
 	if near_shop:
 		tips.append(tx("T: deschide magazinul", "T: open the shop"))
 	if hunger < 35.0:

@@ -33,6 +33,7 @@ func _ready() -> void:
 	barrel.position = Vector3(0, 0.1, -1.0)
 	turret.add_child(barrel)
 	B.cyl(barrel, 0.14, 3.0, Color("3f3f46"), Vector3(0, 0, -1.5), Vector3(PI / 2, 0, 0))
+	_add_marker(2.4)
 
 func drive_input(pl: Player, delta: float) -> void:
 	cd = maxf(0.0, cd - delta)

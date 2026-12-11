@@ -13,32 +13,130 @@ var wheels: Array = []
 var front: Array = []
 var body_color := Color("ef4444")
 
+const KINDS := {
+	"car": {"name": ["Mașină", "Car"], "max": 24.0, "turn": 1.7, "size": Vector3(2.0, 1.2, 4.2)},
+	"truck": {"name": ["TIR", "Truck"], "max": 19.0, "turn": 0.9, "size": Vector3(2.8, 3.2, 10.0)},
+	"bus": {"name": ["Autobuz", "Bus"], "max": 16.0, "turn": 1.1, "size": Vector3(2.6, 3.0, 8.5)},
+	"moto": {"name": ["Motocicletă", "Motorcycle"], "max": 30.0, "turn": 2.0, "size": Vector3(0.8, 1.3, 2.2)},
+	"bike": {"name": ["Bicicletă", "Bicycle"], "max": 11.0, "turn": 2.2, "size": Vector3(0.7, 1.2, 1.9)},
+	"scooter": {"name": ["Trotinetă electrică", "E-scooter"], "max": 14.0, "turn": 2.2, "size": Vector3(0.6, 1.2, 1.4)},
+	"carriage": {"name": ["Căruță cu cai", "Horse carriage"], "max": 10.0, "turn": 1.5, "size": Vector3(2.0, 2.0, 5.5)},
+}
+var kind := "car"
+var marker: Label3D
+var half_h := 1.5
+
+func _wheel(pos: Vector3, r: float, wd: float, col := Color("1f2937"), is_front := false) -> void:
+	var w := Node3D.new()
+	w.position = pos
+	add_child(w)
+	CharacterBuilder.cyl(w, r, wd, col, Vector3.ZERO, Vector3(0, 0, PI / 2))
+	CharacterBuilder.box(w, Vector3(wd + 0.02, r * 0.3, r * 0.3), Color("cbd5e1"), Vector3.ZERO)
+	wheels.append(w)
+	if is_front:
+		front.append(w)
+
+func _add_marker(h: float) -> void:
+	marker = Label3D.new()
+	marker.text = "%s  [Y]" % Game.pick(vname)
+	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	marker.font_size = 56
+	marker.pixel_size = 0.01
+	marker.outline_size = 14
+	marker.modulate = Color("fde047")
+	marker.position = Vector3(0, h + 0.8, 0)
+	marker.no_depth_test = true
+	marker.visible = false
+	add_child(marker)
+
+func _process(_d: float) -> void:
+	if marker == null or arena == null:
+		return
+	marker.visible = driver == null and arena.player != null and arena.player.alive and global_position.distance_to(arena.player.global_position) < 22.0
+
 func _ready() -> void:
+	var def: Dictionary = KINDS[kind]
+	vname = def.name
+	max_speed = def.max
+	turn = def.turn
 	collision_layer = Game.L_BODY
 	collision_mask = Game.L_WORLD
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
-	bs.size = Vector3(2.0, 1.2, 4.2)
+	bs.size = def.size
 	cs.shape = bs
-	cs.position.y = 0.6
+	cs.position.y = def.size.y / 2.0
 	add_child(cs)
 	var B := CharacterBuilder
-	B.box(self, Vector3(1.9, 0.7, 4.0), body_color, Vector3(0, 0.75, 0))
-	B.box(self, Vector3(1.7, 0.6, 2.0), body_color.darkened(0.15), Vector3(0, 1.4, 0.3))
-	B.box(self, Vector3(1.6, 0.45, 1.8), Color("93c5fd"), Vector3(0, 1.45, 0.3))
-	B.box(self, Vector3(0.35, 0.18, 0.05), Color("fef08a"), Vector3(0.6, 0.85, -2.02), Vector3.ZERO, true)
-	B.box(self, Vector3(0.35, 0.18, 0.05), Color("fef08a"), Vector3(-0.6, 0.85, -2.02), Vector3.ZERO, true)
-	B.box(self, Vector3(0.35, 0.18, 0.05), Color("dc2626"), Vector3(0.6, 0.85, 2.02), Vector3.ZERO, true)
-	B.box(self, Vector3(0.35, 0.18, 0.05), Color("dc2626"), Vector3(-0.6, 0.85, 2.02), Vector3.ZERO, true)
-	for x in [-1.0, 1.0]:
-		for z in [-1.3, 1.3]:
-			var w := Node3D.new()
-			w.position = Vector3(x, 0.4, z)
-			add_child(w)
-			B.cyl(w, 0.4, 0.3, Color("1f2937"), Vector3.ZERO, Vector3(0, 0, PI / 2))
-			wheels.append(w)
-			if z < 0.0:
-				front.append(w)
+	var c := body_color
+	match kind:
+		"car":
+			B.box(self, Vector3(1.9, 0.7, 4.0), c, Vector3(0, 0.75, 0))
+			B.box(self, Vector3(1.7, 0.6, 2.0), c.darkened(0.15), Vector3(0, 1.4, 0.3))
+			B.box(self, Vector3(1.6, 0.45, 1.8), Color("93c5fd"), Vector3(0, 1.45, 0.3))
+			for x in [0.6, -0.6]:
+				B.box(self, Vector3(0.35, 0.18, 0.05), Color("fef08a"), Vector3(x, 0.85, -2.02), Vector3.ZERO, true)
+				B.box(self, Vector3(0.35, 0.18, 0.05), Color("dc2626"), Vector3(x, 0.85, 2.02), Vector3.ZERO, true)
+			for x in [-1.0, 1.0]:
+				for z in [-1.3, 1.3]:
+					_wheel(Vector3(x, 0.4, z), 0.4, 0.3, Color("1f2937"), z < 0.0)
+		"truck":
+			B.box(self, Vector3(2.5, 2.2, 2.4), c, Vector3(0, 1.8, -3.6))
+			B.box(self, Vector3(2.3, 0.9, 0.1), Color("93c5fd"), Vector3(0, 2.4, -4.85))
+			B.box(self, Vector3(2.7, 2.8, 6.2), Color("e5e7eb"), Vector3(0, 2.2, 1.3))
+			B.box(self, Vector3(2.5, 0.5, 9.4), Color("27272a"), Vector3(0, 0.75, 0))
+			for z in [-3.6, 0.6, 2.2]:
+				for x in [-1.25, 1.25]:
+					_wheel(Vector3(x, 0.55, z), 0.55, 0.4, Color("111827"), z < -3.0)
+			for x in [0.9, -0.9]:
+				B.box(self, Vector3(0.4, 0.2, 0.05), Color("fef08a"), Vector3(x, 1.0, -4.82), Vector3.ZERO, true)
+		"bus":
+			B.box(self, Vector3(2.5, 2.7, 8.2), c, Vector3(0, 1.8, 0))
+			B.box(self, Vector3(2.52, 0.9, 7.6), Color("93c5fd"), Vector3(0, 2.3, 0))
+			B.box(self, Vector3(2.4, 0.9, 0.1), Color("bfdbfe"), Vector3(0, 2.3, -4.12))
+			B.box(self, Vector3(2.52, 0.12, 8.0), Color("f8fafc"), Vector3(0, 1.6, 0))
+			for x in [-1.2, 1.2]:
+				for z in [-2.6, 2.6]:
+					_wheel(Vector3(x, 0.5, z), 0.5, 0.4, Color("111827"), z < 0.0)
+		"moto":
+			B.box(self, Vector3(0.3, 0.35, 1.3), c, Vector3(0, 0.8, 0))
+			B.box(self, Vector3(0.3, 0.12, 0.6), Color("27272a"), Vector3(0, 1.05, 0.3))
+			B.box(self, Vector3(0.8, 0.07, 0.07), Color("94a3b8"), Vector3(0, 1.35, -0.7))
+			B.box(self, Vector3(0.16, 0.16, 0.05), Color("fef08a"), Vector3(0, 1.1, -0.95), Vector3.ZERO, true)
+			_wheel(Vector3(0, 0.38, -0.85), 0.38, 0.18, Color("111827"), true)
+			_wheel(Vector3(0, 0.38, 0.85), 0.38, 0.18, Color("111827"))
+		"bike":
+			B.box(self, Vector3(0.05, 0.05, 1.2), c, Vector3(0, 0.75, 0), Vector3(0.3, 0, 0))
+			B.box(self, Vector3(0.6, 0.05, 0.05), Color("94a3b8"), Vector3(0, 1.1, -0.65))
+			B.box(self, Vector3(0.14, 0.05, 0.3), Color("27272a"), Vector3(0, 1.0, 0.35))
+			_wheel(Vector3(0, 0.4, -0.75), 0.4, 0.06, Color("111827"), true)
+			_wheel(Vector3(0, 0.4, 0.75), 0.4, 0.06, Color("111827"))
+		"scooter":
+			B.box(self, Vector3(0.3, 0.08, 1.0), c, Vector3(0, 0.3, 0.1))
+			B.box(self, Vector3(0.06, 0.9, 0.06), Color("94a3b8"), Vector3(0, 0.75, -0.55))
+			B.box(self, Vector3(0.5, 0.05, 0.05), Color("27272a"), Vector3(0, 1.2, -0.55))
+			B.box(self, Vector3(0.1, 0.1, 0.05), Color("22d3ee"), Vector3(0, 1.0, -0.6), Vector3.ZERO, true)
+			_wheel(Vector3(0, 0.2, -0.55), 0.2, 0.08, Color("111827"), true)
+			_wheel(Vector3(0, 0.2, 0.6), 0.2, 0.08, Color("111827"))
+		"carriage":
+			var wood := Color("92400e")
+			B.box(self, Vector3(1.8, 0.2, 2.6), wood, Vector3(0, 0.9, 1.0))
+			B.box(self, Vector3(1.8, 1.0, 0.15), wood.darkened(0.2), Vector3(0, 1.5, 2.2))
+			B.box(self, Vector3(0.12, 1.4, 0.12), wood, Vector3(0.85, 1.6, -0.1))
+			B.box(self, Vector3(0.12, 1.4, 0.12), wood, Vector3(-0.85, 1.6, -0.1))
+			B.box(self, Vector3(2.0, 0.1, 2.6), Color("7f1d1d"), Vector3(0, 2.35, 1.0))
+			B.box(self, Vector3(0.1, 0.1, 2.2), wood, Vector3(0.3, 0.8, -2.0))
+			B.box(self, Vector3(0.1, 0.1, 2.2), wood, Vector3(-0.3, 0.8, -2.0))
+			for sx in [-1.0, 1.0]:
+				B.box(self, Vector3(0.55, 0.6, 1.4), Color("8b5a2b"), Vector3(0.45 * sx, 1.2, -2.8))
+				B.box(self, Vector3(0.25, 0.9, 0.3), Color("8b5a2b"), Vector3(0.45 * sx, 1.7, -3.6), Vector3(-0.5, 0, 0))
+				B.box(self, Vector3(0.22, 0.25, 0.4), Color("8b5a2b"), Vector3(0.45 * sx, 2.1, -3.9))
+				for z in [-2.4, -3.2]:
+					B.box(self, Vector3(0.1, 0.8, 0.1), Color("6b4423"), Vector3(0.6 * sx, 0.45, z))
+					B.box(self, Vector3(0.1, 0.8, 0.1), Color("6b4423"), Vector3(0.3 * sx, 0.45, z))
+			for x in [-1.0, 1.0]:
+				_wheel(Vector3(x, 0.6, 1.0), 0.6, 0.12, wood.darkened(0.3))
+	_add_marker(def.size.y)
 
 func _physics_process(delta: float) -> void:
 	var thr := 0.0
