@@ -103,3 +103,7 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 ## Nou în 0.16.0
 - **Ploaie**: din când în când plouă (nu plouă în clădiri și nici sus în aer).
 - Spațiul are acum mult mai multe stele în toate direcțiile.
+
+## Nou în 0.17.0
+- 5 misiuni noi cu vehicule: pilot de elicopter, pilot de vânătoare, tanchistul, serviciul orașului (taxi/poliție/ambulanță/pompieri/gunoi/dubă), pilot de curse.
+- Culori mai bogate și contrast mai bun (aspect mai realist).

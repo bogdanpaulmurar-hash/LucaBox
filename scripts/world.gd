@@ -65,6 +65,11 @@ const MISSIONS := [
 	{"id": "tornado", "name": ["Scapă de tornadă", "Escape the tornado"], "desc": ["Supraviețuiește 45 de secunde cu o tornadă pe urmele tale", "Survive 45 seconds with a tornado chasing you"], "stat": "tornado", "qty": 45, "reward": 120},
 	{"id": "jetpack", "name": ["Omul de fier", "Iron man"], "desc": ["Zboară 60 de secunde cu jetpack-ul din garaj (N)", "Fly 60 seconds with the jetpack from the garage (N)"], "stat": "jetfly", "qty": 60, "reward": 100},
 	{"id": "race", "name": ["Cursa orașului", "City race"], "desc": ["Treci prin 8 puncte de control cu orice vehicul (stâlpi verzi)", "Drive through 8 checkpoints with any vehicle (green pillars)"], "stat": "checkpoint", "qty": 8, "reward": 130},
+	{"id": "heli", "name": ["Pilot de elicopter", "Helicopter pilot"], "desc": ["Zboară 60 de secunde cu elicopterul (Y lângă el)", "Fly the helicopter for 60 seconds"], "stat": "heli_t", "qty": 60, "reward": 70},
+	{"id": "jetace", "name": ["Pilot de vânătoare", "Fighter ace"], "desc": ["Zboară 90 de secunde cu avionul de luptă", "Fly the fighter jet for 90 seconds"], "stat": "jet_t", "qty": 90, "reward": 110},
+	{"id": "tankdrive", "name": ["Tanchistul", "Tank driver"], "desc": ["Condu tancul 500 m", "Drive the tank 500 m"], "stat": "tank_m", "qty": 500, "reward": 80},
+	{"id": "service", "name": ["Serviciul orașului", "City service"], "desc": ["Condu 1000 m cu taxi, poliție, ambulanță, pompieri, gunoi sau dubă", "Drive 1000 m in a taxi, police, ambulance, fire truck, garbage or delivery van"], "stat": "service_m", "qty": 1000, "reward": 90},
+	{"id": "racecar", "name": ["Pilot de curse", "Race driver"], "desc": ["Condu 2000 m cu mașina de curse", "Drive 2000 m in the race car"], "stat": "racecar_m", "qty": 2000, "reward": 100},
 	{"id": "chute", "name": ["Parașutistul", "The skydiver"], "desc": ["Aterizează o dată cu parașuta", "Land once with a parachute"], "stat": "chute", "qty": 1, "reward": 40},
 	{"id": "wreck", "name": ["Demolatorul", "The demolisher"], "desc": ["Distruge 2 vehicule", "Destroy 2 vehicles"], "stat": "wreck", "qty": 2, "reward": 50},
 	{"id": "sleep", "name": ["Somn bun", "Good sleep"], "desc": ["Dormi o noapte într-un pat", "Sleep a night in a bed"], "stat": "sleep", "qty": 1, "reward": 15},
@@ -602,6 +607,16 @@ func _update_counters(delta: float) -> void:
 	if p.driving and p.car != null:
 		var c: Car = p.car
 		var sp := absf(c.speed)
+		if c is Heli:
+			stats["heli_t"] = stats.get("heli_t", 0.0) + delta
+		if c is Airplane and c.fighter:
+			stats["jet_t"] = stats.get("jet_t", 0.0) + delta
+		if c is Tank:
+			stats["tank_m"] = stats.get("tank_m", 0.0) + sp * delta
+		if c.kind in ["police", "ambulance", "firetruck", "taxi", "delivery", "garbage"]:
+			stats["service_m"] = stats.get("service_m", 0.0) + sp * delta
+		if c.kind in ["race"]:
+			stats["racecar_m"] = stats.get("racecar_m", 0.0) + sp * delta
 		if c is Airplane or c is Heli:
 			stats["fly"] = stats.get("fly", 0.0) + delta
 		elif c is SpaceRocket:
@@ -1990,6 +2005,10 @@ func _build_sky() -> void:
 	env_ref.fog_density *= 0.5
 	base_fog = env_ref.fog_density
 	env_ref.tonemap_exposure = 0.8
+	env_ref.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env_ref.adjustment_enabled = true
+	env_ref.adjustment_contrast = 1.1
+	env_ref.adjustment_saturation = 1.12
 	base_sun = sun_light.light_energy
 	sky_cols = {"top": Color(theme.sky_top), "hor": Color(theme.sky_hor), "ground": Color(theme.ground), "fog": Color(theme.fog)}
 	sky_root = Node3D.new()
