@@ -114,6 +114,15 @@ func _shots() -> void:
 			get_viewport().get_texture().get_image().save_png(out + "dinos.png")
 			rp.queue_free()
 			tr.queue_free()
+			screen._adopt_pet()
+			screen._adopt_pet()
+			screen.player.global_position = Vector3(5, 1, 14)
+			screen.player.yaw = PI
+			await get_tree().create_timer(2.5).timeout
+			screen.player.yaw = 0.0
+			screen.player.pitch = 0.0
+			await get_tree().create_timer(0.3).timeout
+			get_viewport().get_texture().get_image().save_png(out + "pets.png")
 			screen.player.set_jet(true)
 			screen.player.global_position = Vector3(5, 30, 20)
 			screen.player.set_view(false)
@@ -784,6 +793,9 @@ func _selftest() -> void:
 					await get_tree().physics_frame
 			print("  checkpoints=", w.stats.get("checkpoint", 0))
 			w.active_mission = ""
+			w._adopt_pet()
+			await get_tree().physics_frame
+			print("  pets=", w.pets.size())
 			var wk: Walker = get_tree().get_nodes_in_group("creature").filter(func(c): return c is Walker)[0]
 			print("  walker anim=", wk.anim != null, " cur=", wk.cur_anim)
 	print("SELFTEST OK")

@@ -7,6 +7,7 @@ const WATER_Y := -0.3
 const SHOP_GROUPS := [
 	["Mâncare și băuturi", "Food and drinks", [["bottle", 1, 5], ["bread", 1, 10], ["pizza", 1, 18], ["medkit", 1, 20]]],
 	["Materiale de construcție", "Building materials", [["wood", 10, 10], ["stone", 10, 10], ["brick", 10, 16], ["glass", 10, 20], ["metal", 10, 30], ["concrete", 10, 18], ["asphalt", 10, 14]]],
+	["Prieteni", "Pets", [["pet", 1, 80]]],
 	["Echipament", "Gear", [["armor", 1, 60], ["boots", 1, 45], ["dmg1", 1, 120], ["dmg2", 1, 300]]],
 ]
 const SELL_PRICES := {"meat": 8, "fish": 5, "shark_meat": 25, "wood": 1, "stone": 1, "brick": 1, "glass": 1, "metal": 3, "concrete": 1, "asphalt": 1, "space_rock": 20, "dino_meat": 18}
@@ -18,7 +19,7 @@ const BLOCK_ORDER := ["wood", "stone", "brick", "glass", "metal", "concrete", "a
 const ITEM_NAMES := {
 	"meat": ["Carne", "Meat"], "fish": ["Pește", "Fish"], "shark_meat": ["Carne de rechin", "Shark meat"],
 	"wood": ["Lemn", "Wood"], "stone": ["Piatră", "Stone"], "bottle": ["Sticlă cu apă", "Water bottle"],
-	"bread": ["Pâine", "Bread"], "dino_meat": ["Carne de dinozaur", "Dino meat"], "dmg1": ["Muniție întărită (+25% daune)", "Hardened ammo (+25% damage)"], "dmg2": ["Muniție de elită (+60% daune)", "Elite ammo (+60% damage)"], "medkit": ["Tratament medical", "Medical care"], "pizza": ["Pizza", "Pizza"],
+	"bread": ["Pâine", "Bread"], "dino_meat": ["Carne de dinozaur", "Dino meat"], "pet": ["Animal de companie", "Pet"], "dmg1": ["Muniție întărită (+25% daune)", "Hardened ammo (+25% damage)"], "dmg2": ["Muniție de elită (+60% daune)", "Elite ammo (+60% damage)"], "medkit": ["Tratament medical", "Medical care"], "pizza": ["Pizza", "Pizza"],
 	"brick": ["Cărămidă", "Brick"], "glass": ["Sticlă", "Glass"], "metal": ["Metal", "Metal"], "concrete": ["Beton", "Concrete"],
 	"asphalt": ["Asfalt", "Asphalt"], "space_rock": ["Rocă spațială", "Space rock"], "armor": ["Armură (+50 viață)", "Armor (+50 health)"],
 	"boots": ["Bocanci de alergat", "Running boots"],
@@ -537,6 +538,22 @@ func open_map() -> void:
 	shop_panel.visible = true
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+var pets: Array = []
+
+func _adopt_pet() -> void:
+	var kinds := ["cat", "dog", "bunny", "fox", "panda", "lion", "tiger", "pig", "penguin", "monkey"]
+	var k: String = kinds[rng.randi() % kinds.size()]
+	var pt := Pet.new()
+	pt.kind = k
+	pt.arena = self
+	add_child(pt)
+	pt.global_position = player.global_position + Vector3(2, 0, 2)
+	pets.append(pt)
+	if pets.size() > 3:
+		pets[0].queue_free()
+		pets.remove_at(0)
+	say(tx("Ai un nou prieten: ", "You got a new friend: ") + k + "!")
 
 func _spawn_vehicle(k: String) -> void:
 	var p := player
@@ -1443,6 +1460,8 @@ func _refresh_shop() -> void:
 				elif k == "boots":
 					owned[k] = true
 					player.base_speed = 8.0
+				elif k == "pet":
+					_adopt_pet()
 				elif k == "dmg1" or k == "dmg2":
 					owned[k] = true
 					player.dmg_mult = 1.6 if owned.get("dmg2", false) else 1.25

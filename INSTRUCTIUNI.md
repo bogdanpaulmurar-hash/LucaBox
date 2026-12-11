@@ -96,3 +96,6 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 - **Construcții gata făcute**: în modul B apasă **H**: bloc câte unul → CASĂ întreagă (38 blocuri, cu ușă) → DRUM (6 blocuri). Materialul îl alegi cu 1–7.
 - **Cursa orașului** (misiune): treci cu orice vehicul prin 8 stâlpi verzi.
 - **Magazin**: muniție întărită (+25% daune) și muniție de elită (+60% daune).
+
+## Nou în 0.15.0
+- **Animale de companie** (magazin, 80 monede): pisică, câine, iepure, vulpe, panda, leu, tigru, porc, pinguin sau maimuță, animate, te urmează oriunde. Poți avea până la 3.
