@@ -131,6 +131,17 @@ func show_menu() -> void:
 	update_banner = VBoxContainer.new()
 	v.add_child(update_banner)
 	_fill_update(update_banner)
+	if Game.update_info.is_empty():
+		var chk := _lbl("", 14, Color("94a3b8"))
+		var chk_btn := _btn(Game.t("check_update"), func(): pass)
+		chk_btn.pressed.connect(func():
+			chk.text = Game.t("checking")
+			Game.check_update())
+		Game.update_checked.connect(func(st: String):
+			if is_instance_valid(chk):
+				chk.text = Game.t("up_to_date") if st == "latest" else (Game.t("check_failed") if st == "fail" else ""))
+		update_banner.add_child(chk_btn)
+		update_banner.add_child(chk)
 	v.add_child(_lbl("%s %s" % [Game.t("version"), Game.version], 14, Color("94a3b8")))
 	_set_screen(c)
 
@@ -299,6 +310,10 @@ func show_customize() -> void:
 	v.add_child(_option_row(Game.t("hat"), CharacterBuilder.HATS, Game.look.hat, func(id):
 		Game.look.hat = id
 		upd.call()))
+	if Game.look.head == "human":
+		v.add_child(_option_row(Game.t("hair"), CharacterBuilder.HAIRS, Game.look.get("hair", "short"), func(id):
+			Game.look.hair = id
+			upd.call()))
 	var gl := CheckButton.new()
 	gl.text = Game.t("glasses")
 	gl.button_pressed = Game.look.glasses
@@ -306,7 +321,11 @@ func show_customize() -> void:
 		Game.look.glasses = on
 		upd.call())
 	v.add_child(gl)
-	for k in [["skin", "skin"], ["shirt", "shirt"], ["pants", "pants"], ["shoes", "shoes"], ["hat_color", "hat_color"]]:
+	for k in [["skin", "skin"], ["shirt", "shirt"], ["pants", "pants"], ["shoes", "shoes"], ["hat_color", "hat_color"], ["hair_color", "hair_color"]]:
+		if k[0] == "hair_color" and Game.look.head != "human":
+			continue
+		if not Game.look.has(k[0]):
+			Game.look[k[0]] = Color("5a3825")
 		var row := HBoxContainer.new()
 		var l := _lbl(Game.t(k[1]), 20)
 		l.custom_minimum_size = Vector2(230, 0)

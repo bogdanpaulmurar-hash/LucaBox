@@ -2,6 +2,7 @@ extends Node
 # Autoload "Game": setari, limba, personaj, sunete, verificare update.
 
 signal update_found
+signal update_checked(state: String)
 signal update_progress(msg: String)
 
 const REPO := "bogdanpaulmurar-hash/LucaBox"
@@ -236,18 +237,22 @@ func check_update() -> void:
 	req.request_completed.connect(func(result: int, code: int, _h: PackedStringArray, body: PackedByteArray):
 		req.queue_free()
 		if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+			update_checked.emit("fail")
 			return
 		var data = JSON.parse_string(body.get_string_from_utf8())
 		if not (data is Dictionary) or not data.has("tag_name"):
+			update_checked.emit("fail")
 			return
 		if not is_newer(str(data["tag_name"]), version):
+			update_checked.emit("latest")
 			return
 		var exe_url := ""
 		for a in data.get("assets", []):
 			if str(a.get("name", "")).ends_with(".exe"):
 				exe_url = str(a.get("browser_download_url", ""))
 		update_info = {"tag": str(data["tag_name"]), "page": str(data.get("html_url", "")), "exe": exe_url}
-		update_found.emit())
+		update_found.emit()
+		update_checked.emit("new"))
 	req.request("https://api.github.com/repos/%s/releases/latest" % REPO, ["User-Agent: LucaBox"])
 
 func open_download_page() -> void:

@@ -10,6 +10,11 @@ const HATS := [
 	["none", "Fără", "None"], ["cap", "Șapcă", "Cap"], ["crown", "Coroană", "Crown"], ["wizard", "Vrăjitor", "Wizard"],
 	["helmet", "Cască", "Helmet"], ["headphones", "Căști audio", "Headphones"], ["cowboy", "Cowboy", "Cowboy"], ["party", "Petrecere", "Party"],
 ]
+const HAIRS := [
+	["short", "Scurt", "Short"], ["long", "Lung", "Long"], ["spiky", "Țepos", "Spiky"], ["bald", "Chel", "Bald"], ["pony", "Coadă", "Ponytail"],
+]
+const SKINS := ["f2c6a0", "e0ac7e", "c68642", "8d5524", "ffdbb4", "a86b3c"]
+const HAIR_COLS := ["2b1b10", "5a3825", "111111", "c9a14a", "8a3b12", "d8d8d8"]
 const HEAD_COLORS := {
 	"human": "f2c6a0", "cat": "f59e0b", "dog": "c08457", "bear": "7c4a21", "rabbit": "e5e7eb",
 	"robot": "94a3b8", "dino": "22c55e", "fox": "ea580c", "panda": "f8fafc", "frog": "4ade80",
@@ -20,6 +25,7 @@ static func default_look() -> Dictionary:
 		"head": "human", "hat": "cap", "glasses": false,
 		"skin": Color("f2c6a0"), "shirt": Color("3b82f6"), "pants": Color("1f2937"),
 		"shoes": Color("ef4444"), "hat_color": Color("ef4444"),
+		"hair": "short", "hair_color": Color("5a3825"),
 	}
 
 static func random_look(rng: RandomNumberGenerator) -> Dictionary:
@@ -27,7 +33,9 @@ static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 	var pal := ["ef4444", "3b82f6", "22c55e", "a855f7", "f59e0b", "ec4899", "14b8a6", "f97316", "64748b", "eab308"]
 	return {
 		"head": h, "hat": HATS[rng.randi() % HATS.size()][0], "glasses": rng.randf() < 0.3,
-		"skin": Color(HEAD_COLORS[h]), "shirt": Color(pal[rng.randi() % pal.size()]),
+		"skin": Color(SKINS[rng.randi() % SKINS.size()]) if h == "human" else Color(HEAD_COLORS[h]),
+		"hair": HAIRS[rng.randi() % HAIRS.size()][0], "hair_color": Color(HAIR_COLS[rng.randi() % HAIR_COLS.size()]),
+		"shirt": Color(pal[rng.randi() % pal.size()]),
 		"pants": Color(pal[rng.randi() % pal.size()]).darkened(0.5),
 		"shoes": Color(pal[rng.randi() % pal.size()]), "hat_color": Color(pal[rng.randi() % pal.size()]),
 	}
@@ -72,6 +80,14 @@ static func sphere(parent: Node3D, r: float, c: Color, pos: Vector3, scl := Vect
 	mi.scale = scl
 	return mi
 
+static func capsule(parent: Node3D, r: float, h: float, c: Color, pos: Vector3, rot := Vector3.ZERO) -> MeshInstance3D:
+	var m := CapsuleMesh.new()
+	m.radius = r
+	m.height = h
+	m.radial_segments = 12
+	m.rings = 4
+	return part(parent, m, c, pos, rot)
+
 static func cone(parent: Node3D, r: float, h: float, c: Color, pos: Vector3, rot := Vector3.ZERO, seg := 12) -> MeshInstance3D:
 	var m := CylinderMesh.new()
 	m.top_radius = 0.0
@@ -92,29 +108,45 @@ static func build(look: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	var shirt: Color = look.shirt
 	var skin: Color = look.skin
+	var pants: Color = look.pants
+	var shoes: Color = look.shoes
+	var sole := Color("e5e7eb")
 	# picioare
 	for s in [-1, 1]:
 		var leg := Node3D.new()
 		leg.name = "LegL" if s < 0 else "LegR"
-		leg.position = Vector3(0.15 * s, 0.8, 0)
+		leg.position = Vector3(0.15 * s, 0.82, 0)
 		root.add_child(leg)
-		box(leg, Vector3(0.24, 0.7, 0.26), look.pants, Vector3(0, -0.35, 0))
-		box(leg, Vector3(0.26, 0.14, 0.36), look.shoes, Vector3(0, -0.75, -0.04))
-	# trunchi
-	box(root, Vector3(0.64, 0.72, 0.36), shirt, Vector3(0, 1.16, 0))
-	box(root, Vector3(0.66, 0.1, 0.38), shirt.darkened(0.25), Vector3(0, 0.84, 0))
+		capsule(leg, 0.125, 0.74, pants, Vector3(0, -0.36, 0))
+		box(leg, Vector3(0.27, 0.05, 0.27), pants.darkened(0.2), Vector3(0, -0.66, 0))
+		box(leg, Vector3(0.25, 0.14, 0.38), shoes, Vector3(0, -0.74, -0.05))
+		sphere(leg, 0.125, shoes, Vector3(0, -0.72, -0.2), Vector3(1, 0.8, 0.9))
+		box(leg, Vector3(0.27, 0.04, 0.44), sole, Vector3(0, -0.815, -0.06))
+	# sold si trunchi
+	box(root, Vector3(0.58, 0.28, 0.34), pants, Vector3(0, 0.9, 0))
+	box(root, Vector3(0.6, 0.06, 0.36), Color("1f1a17"), Vector3(0, 1.04, 0))
+	box(root, Vector3(0.1, 0.07, 0.02), Color("fbbf24"), Vector3(0, 1.04, -0.185))
+	capsule(root, 0.21, 0.62, shirt, Vector3(0, 1.25, 0), Vector3.ZERO).scale = Vector3(1.4, 1.0, 0.95)
+	box(root, Vector3(0.62, 0.1, 0.32), shirt.darkened(0.12), Vector3(0, 1.12, 0))
+	box(root, Vector3(0.14, 0.34, 0.02), shirt.lightened(0.25), Vector3(0, 1.3, -0.172))
+	# gat
+	cyl(root, 0.07, 0.14, skin.darkened(0.08), Vector3(0, 1.55, 0))
+	# guler
+	box(root, Vector3(0.26, 0.05, 0.2), shirt.lightened(0.3), Vector3(0, 1.55, 0))
 	# brate (pozitie de tragere)
 	for s in [-1, 1]:
 		var arm := Node3D.new()
 		arm.name = "ArmL" if s < 0 else "ArmR"
-		arm.position = Vector3(0.43 * s, 1.44, 0)
+		arm.position = Vector3(0.4 * s, 1.44, 0)
 		arm.rotation.x = PI / 2
 		root.add_child(arm)
-		box(arm, Vector3(0.2, 0.46, 0.2), shirt, Vector3(0, -0.23, 0))
-		box(arm, Vector3(0.18, 0.22, 0.18), skin, Vector3(0, -0.57, 0))
+		sphere(arm, 0.115, shirt, Vector3.ZERO)
+		capsule(arm, 0.095, 0.4, shirt, Vector3(0, -0.2, 0))
+		capsule(arm, 0.075, 0.36, skin, Vector3(0, -0.46, 0))
+		sphere(arm, 0.085, skin, Vector3(0, -0.66, 0))
 	var hold := Node3D.new()
 	hold.name = "Hold"
-	hold.position = Vector3(0, -0.62, 0)
+	hold.position = Vector3(0, -0.66, 0)
 	hold.rotation.x = -PI / 2
 	root.get_node("ArmR").add_child(hold)
 	# cap
@@ -209,9 +241,37 @@ static func _head(h: Node3D, look: Dictionary) -> void:
 				sphere(h, 0.03, black, Vector3(0.14 * s, 0.52, -0.21))
 			box(h, Vector3(0.3, 0.025, 0.03), dark, Vector3(0, 0.15, -0.27))
 		_:
-			box(h, Vector3(0.44, 0.44, 0.44), c, Vector3(0, 0.27, 0))
-			_eyes(h, 0.31, -0.23, 0.1, 0.045)
-			box(h, Vector3(0.14, 0.03, 0.02), dark, Vector3(0, 0.15, -0.225))
+			var hc: Color = look.get("hair_color", Color("5a3825"))
+			sphere(h, 0.235, c, Vector3(0, 0.29, 0), Vector3(0.95, 1.1, 1.0))
+			sphere(h, 0.17, c, Vector3(0, 0.17, -0.07), Vector3(1.0, 0.85, 0.9))
+			for s in [-1, 1]:
+				sphere(h, 0.05, c, Vector3(0.23 * s, 0.28, 0), Vector3(0.5, 1, 0.8))
+				# ochi: alb + iris + pupila
+				sphere(h, 0.045, Color.WHITE, Vector3(0.095 * s, 0.31, -0.205), Vector3(1.1, 0.8, 0.5))
+				sphere(h, 0.026, Color("3b2a1a"), Vector3(0.095 * s, 0.31, -0.225), Vector3(1, 1, 0.5))
+				sphere(h, 0.012, black, Vector3(0.095 * s, 0.31, -0.232))
+				box(h, Vector3(0.1, 0.022, 0.03), hc.darkened(0.1), Vector3(0.095 * s, 0.375, -0.21), Vector3(0, 0, -0.12 * s))
+			sphere(h, 0.04, c.darkened(0.06), Vector3(0, 0.24, -0.245), Vector3(0.8, 1, 1))
+			box(h, Vector3(0.12, 0.022, 0.02), Color("a8453d").lerp(c, 0.3), Vector3(0, 0.145, -0.215))
+			match look.get("hair", "short"):
+				"short":
+					sphere(h, 0.25, hc, Vector3(0, 0.34, 0.03), Vector3(0.98, 0.95, 1.0))
+					box(h, Vector3(0.38, 0.06, 0.05), hc, Vector3(0, 0.44, -0.19))
+				"long":
+					sphere(h, 0.25, hc, Vector3(0, 0.34, 0.03), Vector3(0.98, 0.95, 1.0))
+					box(h, Vector3(0.5, 0.5, 0.1), hc, Vector3(0, 0.1, 0.19))
+					for s in [-1, 1]:
+						box(h, Vector3(0.06, 0.42, 0.2), hc, Vector3(0.24 * s, 0.12, 0.04))
+				"spiky":
+					sphere(h, 0.24, hc, Vector3(0, 0.34, 0.03), Vector3(0.98, 0.8, 1.0))
+					for i in 7:
+						var a := TAU * i / 7.0
+						cone(h, 0.06, 0.18, hc, Vector3(cos(a) * 0.14, 0.52, sin(a) * 0.14), Vector3(sin(a) * 0.4, 0, -cos(a) * 0.4), 4)
+				"pony":
+					sphere(h, 0.25, hc, Vector3(0, 0.34, 0.03), Vector3(0.98, 0.95, 1.0))
+					capsule(h, 0.06, 0.36, hc, Vector3(0, 0.2, 0.28), Vector3(0.3, 0, 0))
+				_:
+					pass
 
 static func _hat(h: Node3D, look: Dictionary) -> void:
 	var c: Color = look.hat_color
