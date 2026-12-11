@@ -38,11 +38,16 @@ const MISSIONS := [
 	{"id": "swim", "name": ["Înotătorul", "The swimmer"], "desc": ["Înoată 150 m", "Swim 150 m"], "stat": "swim", "qty": 150, "reward": 20},
 	{"id": "quiz", "name": ["Elevul isteț", "The smart student"], "desc": ["Răspunde corect la 3 întrebări-bonus", "Answer 3 bonus questions correctly"], "stat": "quiz", "qty": 3, "reward": 25},
 	{"id": "sell", "name": ["Negustorul", "The trader"], "desc": ["Vinde mărfuri de 40 de monede", "Sell goods worth 40 coins"], "stat": "sold", "qty": 40, "reward": 20},
+	{"id": "steal", "name": ["Hoțul de mașini", "Car thief"], "desc": ["Fură o mașină din trafic", "Steal a car from traffic"], "stat": "steal", "qty": 1, "reward": 30, "world": "town"},
+	{"id": "roof", "name": ["Privește orașul", "City view"], "desc": ["Urcă pe acoperișul unui bloc", "Climb to a rooftop"], "stat": "roof", "qty": 1, "reward": 35, "world": "town"},
+	{"id": "deliver", "name": ["Curierul", "The courier"], "desc": ["Ajunge la 3 baloane de livrare (cu orice vehicul)", "Reach 3 delivery beacons (any vehicle)"], "stat": "deliver", "qty": 3, "reward": 40},
 	{"id": "shark", "name": ["Curajosul", "The brave"], "desc": ["Învinge un rechin", "Defeat a shark"], "stat": "kill_shark", "qty": 1, "reward": 60, "world": "island"},
 	{"id": "deer", "name": ["Vânătorul de căprioare", "Deer hunter"], "desc": ["Vânează 2 căprioare", "Hunt 2 deer"], "stat": "kill_deer", "qty": 2, "reward": 30, "world": "wild"},
 ]
 var stats := {}
 var cars: Array = []
+var win_mat: StandardMaterial3D
+var traffic: Array = []
 var seabed: StaticBody3D
 var water_mi: MeshInstance3D
 var chunks := {}
@@ -70,6 +75,7 @@ func _ready() -> void:
 	kill_limit = 99999
 	shop_pos = {"island": Vector3(0, 0, -14), "wild": Vector3(-24, 0, 0), "town": Vector3(12, 0, -12)}[world_id]
 	_build_env()
+	_build_sky()
 	_build_terrain()
 	_build_props_world()
 	_build_shop()
@@ -231,7 +237,7 @@ func _build_props_world() -> void:
 			if okc and rng.randf() < 0.8:
 				var kind: String = kinds[rng.randi() % kinds.size()]
 				if (world_id == "town" and kind == "building") or (world_id != "town" and kind == "tree" and rng.randf() < 0.04):
-					var fl := 1 + rng.randi() % 3 if world_id == "town" else 1
+					var fl := (1 + rng.randi() % 3 if rng.randf() < 0.6 else 3 + rng.randi() % 4) if world_id == "town" else 1
 					var yaw := 0.0
 					if world_id == "town":
 						if absf(c.y) >= absf(c.x):
@@ -262,6 +268,21 @@ func _wbox(body: StaticBody3D, size: Vector3, pos: Vector3, color: Color, solid 
 		body.add_child(cs)
 	CharacterBuilder.box(body, size, color, pos, Vector3.ZERO, emissive)
 
+func _win(body: Node3D, size: Vector3, pos: Vector3) -> void:
+	if win_mat == null:
+		win_mat = StandardMaterial3D.new()
+		win_mat.albedo_color = Color("79b8e6")
+		win_mat.roughness = 0.15
+		win_mat.metallic = 0.4
+		win_mat.emission_enabled = true
+		win_mat.emission = Color("ffe9a8")
+		win_mat.emission_energy_multiplier = 0.1
+	var fr := CharacterBuilder.box(body, size + Vector3(0.16, 0.16, 0.0), Color("f1f5f9"), pos + Vector3(0, 0, sign(pos.z) * -0.03))
+	fr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var g := CharacterBuilder.box(body, size, Color.WHITE, pos)
+	g.material_override = win_mat
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 func _build_enterable(center: Vector2, floors: int, yaw: float) -> void:
 	var W := 12.0
 	var D := 10.0
@@ -272,14 +293,15 @@ func _build_enterable(center: Vector2, floors: int, yaw: float) -> void:
 	body.position = Vector3(center.x, 0, center.y)
 	body.rotation.y = yaw
 	(prop_parent if prop_parent != null else self).add_child(body)
-	var wall_cols := ["d6c7a1", "c9a8a0", "a8b8c9", "b9c9a8", "d9b38c"]
+	var wall_cols := ["d6c7a1", "c9a8a0", "a8b8c9", "b9c9a8", "d9b38c", "e7e1d6", "b4745a"]
 	var wc := Color(wall_cols[rng.randi() % wall_cols.size()])
 	var floor_c := Color("8b6f47")
 	var total := H * floors
-	# pereti spate si laterali (inalti cat cladirea)
-	_wbox(body, Vector3(W, total, T), Vector3(0, total / 2, -D / 2), wc)
-	_wbox(body, Vector3(T, total, D), Vector3(-W / 2, total / 2, 0), wc.darkened(0.05))
-	_wbox(body, Vector3(T, total, D), Vector3(W / 2, total / 2, 0), wc.darkened(0.05))
+	var wh := total + (1.2 if floors > 1 else 0.0)
+	# pereti spate si laterali (inalti cat cladirea + parapet)
+	_wbox(body, Vector3(W, wh, T), Vector3(0, wh / 2, -D / 2), wc)
+	_wbox(body, Vector3(T, wh, D), Vector3(-W / 2, wh / 2, 0), wc.darkened(0.05))
+	_wbox(body, Vector3(T, wh, D), Vector3(W / 2, wh / 2, 0), wc.darkened(0.05))
 	# perete fata cu usa (parter)
 	var door_w := 2.4
 	var side := (W - door_w) / 2.0
@@ -288,13 +310,20 @@ func _build_enterable(center: Vector2, floors: int, yaw: float) -> void:
 	_wbox(body, Vector3(door_w, H - 2.6, T), Vector3(0, 2.6 + (H - 2.6) / 2, D / 2), wc)
 	# fata etaje
 	if floors > 1:
-		_wbox(body, Vector3(W, total - H, T), Vector3(0, H + (total - H) / 2, D / 2), wc)
-	# acoperis
-	_wbox(body, Vector3(W + 0.6, 0.4, D + 0.6), Vector3(0, total + 0.2, 0), Color("7f1d1d") if floors == 1 else Color("52525b"))
+		_wbox(body, Vector3(W, wh - H, T), Vector3(0, H + (wh - H) / 2, D / 2), wc)
+	# acoperis (casa: placa plina; bloc: acoperisul e ultima placa cu scara)
+	if floors == 1:
+		_wbox(body, Vector3(W + 0.6, 0.4, D + 0.6), Vector3(0, total + 0.2, 0), Color("7f1d1d"))
+		_wbox(body, Vector3(W + 0.2, 0.5, D + 0.2), Vector3(0, total + 0.65, 0), Color("991b1b"), false)
+	else:
+		# cornisa
+		_wbox(body, Vector3(W + 0.5, 0.25, D + 0.5), Vector3(0, wh + 0.12, 0), wc.lightened(0.25), false)
+	# soclu
+	_wbox(body, Vector3(W + 0.2, 0.5, D + 0.2), Vector3(0, 0.25, 0), wc.darkened(0.35), false)
 	# podea interioara
 	_wbox(body, Vector3(W - 0.8, 0.1, D - 0.8), Vector3(0, 0.05, 0), floor_c, false)
-	# etaje si rampe
-	for k in range(1, floors):
+	# etaje si rampe (la blocuri si pana pe acoperis)
+	for k in range(1, floors + (1 if floors > 1 else 0)):
 		var left := k % 2 == 1
 		var L := 6.0
 		var ox := -W / 2 + 0.4 + 1.6 if left else W / 2 - 0.4 - 1.6
@@ -303,21 +332,19 @@ func _build_enterable(center: Vector2, floors: int, yaw: float) -> void:
 		var lvl := H * k
 		var zmin := minf(z0, z1)
 		var zmax := maxf(z0, z1)
-		# placa cu gaura pentru scara (latime 3.2 pe x)
 		var sx0 := ox - 1.6
 		var sx1 := ox + 1.6
 		var in0 := -W / 2 + 0.4
 		var in1 := W / 2 - 0.4
 		var zb0 := -D / 2 + 0.4
 		var zb1 := D / 2 - 0.4
-		# parti: stanga/dreapta de gaura (pe tot D) + fasia fara gaura in zona scarii
-		_wbox(body, Vector3(sx0 - in0, 0.3, zb1 - zb0), Vector3((in0 + sx0) / 2, lvl, (zb0 + zb1) / 2), floor_c)
-		_wbox(body, Vector3(in1 - sx1, 0.3, zb1 - zb0), Vector3((sx1 + in1) / 2, lvl, (zb0 + zb1) / 2), floor_c)
+		var slab_c := floor_c if k < floors else Color("6b7280")
+		_wbox(body, Vector3(sx0 - in0, 0.3, zb1 - zb0), Vector3((in0 + sx0) / 2, lvl, (zb0 + zb1) / 2), slab_c)
+		_wbox(body, Vector3(in1 - sx1, 0.3, zb1 - zb0), Vector3((sx1 + in1) / 2, lvl, (zb0 + zb1) / 2), slab_c)
 		if zmin > zb0 + 0.01:
-			_wbox(body, Vector3(sx1 - sx0, 0.3, zmin - zb0), Vector3(ox, lvl, (zb0 + zmin) / 2), floor_c)
+			_wbox(body, Vector3(sx1 - sx0, 0.3, zmin - zb0), Vector3(ox, lvl, (zb0 + zmin) / 2), slab_c)
 		if zmax < zb1 - 0.01:
-			_wbox(body, Vector3(sx1 - sx0, 0.3, zb1 - zmax), Vector3(ox, lvl, (zmax + zb1) / 2), floor_c)
-		# rampa
+			_wbox(body, Vector3(sx1 - sx0, 0.3, zb1 - zmax), Vector3(ox, lvl, (zmax + zb1) / 2), slab_c)
 		var ang := atan2(H, L)
 		var rlen := sqrt(L * L + H * H)
 		var rb := StaticBody3D.new()
@@ -331,23 +358,37 @@ func _build_enterable(center: Vector2, floors: int, yaw: float) -> void:
 		CharacterBuilder.box(rb, rbs.size, Color("a16207"), Vector3.ZERO)
 		rb.position = Vector3(ox, lvl - H / 2 - 0.15, (z0 + z1) / 2)
 		rb.rotation.x = -ang if left else ang
-	# usa si geamuri decor
+	# usa, copertina, trepte
 	CharacterBuilder.box(body, Vector3(door_w + 0.4, 0.15, 0.5), Color("3f2a1d"), Vector3(0, 2.65, D / 2 + 0.05))
+	CharacterBuilder.box(body, Vector3(door_w + 1.2, 0.12, 1.4), Color("b91c1c") if floors == 1 else Color("1e3a8a"), Vector3(0, 2.8, D / 2 + 0.7))
+	CharacterBuilder.box(body, Vector3(door_w + 0.8, 0.18, 0.9), Color("9ca3af"), Vector3(0, 0.09, D / 2 + 0.45))
+	# geamuri pe toate peretii + balcoane
 	for f in floors:
+		var wy: float = f * H + 1.7
 		for x in [-4.0, 4.0]:
-			CharacterBuilder.box(body, Vector3(1.6, 1.3, 0.1), Color("7dd3fc"), Vector3(x, f * H + 1.7, D / 2 + 0.22), Vector3.ZERO, true)
-		CharacterBuilder.box(body, Vector3(1.6, 1.3, 0.1), Color("7dd3fc"), Vector3(0, f * H + 1.7, -D / 2 - 0.22), Vector3.ZERO, true) if false else null
-		# mobila decor + lumina
-		var lt := OmniLight3D.new()
-		lt.position = Vector3(0, f * H + 2.6, 0)
-		lt.omni_range = 9.0
-		lt.light_energy = 1.1
-		lt.shadow_enabled = false
-		body.add_child(lt)
+			_win(body, Vector3(1.6, 1.3, 0.1), Vector3(x, wy, D / 2 + 0.2))
+		for x in [-3.5, 0.0, 3.5]:
+			_win(body, Vector3(1.6, 1.3, 0.1), Vector3(x, wy, -D / 2 - 0.2))
+		for z in [-2.5, 2.5]:
+			_win(body, Vector3(0.1, 1.3, 1.6), Vector3(W / 2 + 0.2, wy, z))
+			_win(body, Vector3(0.1, 1.3, 1.6), Vector3(-W / 2 - 0.2, wy, z))
+		if f > 0:
+			CharacterBuilder.box(body, Vector3(2.4, 0.15, 1.1), Color("94a3b8"), Vector3(4.0, f * H + 0.9, D / 2 + 0.55))
+			CharacterBuilder.box(body, Vector3(2.4, 0.7, 0.05), Color("475569"), Vector3(4.0, f * H + 1.3, D / 2 + 1.05))
+		if f < 2:
+			var lt := OmniLight3D.new()
+			lt.position = Vector3(0, f * H + 2.6, 0)
+			lt.omni_range = 9.0
+			lt.light_energy = 1.1
+			lt.shadow_enabled = false
+			body.add_child(lt)
 		var fz := 3.0 if f % 2 == 0 else -3.0
 		CharacterBuilder.box(body, Vector3(1.6, 0.8, 0.9), Color("92400e"), Vector3(3.0, f * H + 0.5, fz))
 		CharacterBuilder.box(body, Vector3(1.0, 0.4, 2.0), Color("e11d48"), Vector3(-3.0 if floors == 1 else 3.0, f * H + 0.3, -fz * 0.4))
 	if floors > 1:
+		# detalii pe acoperis: aer conditionat, rezervor
+		CharacterBuilder.box(body, Vector3(1.4, 0.9, 1.2), Color("cbd5e1"), Vector3(-2.0, total + 0.6, -3.0))
+		CharacterBuilder.cyl(body, 0.9, 1.6, Color("78716c"), Vector3(3.0, total + 1.0, -3.0))
 		var sign := Label3D.new()
 		sign.text = tx("BLOC", "APARTMENTS")
 		sign.font_size = 90
@@ -732,7 +773,7 @@ func _gen_chunk(cx: int, cz: int) -> void:
 						yaw = PI if lc.y > 0 else 0.0
 					else:
 						yaw = -PI / 2 if lc.x > 0 else PI / 2
-					_build_enterable(c, 1 + crng.randi() % 3, yaw)
+					_build_enterable(c, (1 + crng.randi() % 3) if crng.randf() < 0.6 else (3 + crng.randi() % 4), yaw)
 				else:
 					if kind == "building":
 						kind = "crate"
@@ -768,6 +809,7 @@ func _spawn_traffic() -> void:
 		v.ai = true
 		v.ai_speed = rng.randf_range(8.0, 14.0)
 		add_child(v)
+		traffic.append(v)
 		# doua benzi: pe axa x (z=-1.8 / +1.8) si pe axa z (x=±1.8)
 		var along_x := i % 2 == 0
 		var lane := 1.8 if (i / 2) % 2 == 0 else -1.8
@@ -808,12 +850,17 @@ func _toggle_car() -> void:
 	else:
 		var best: Car = null
 		var bd := 6.0
-		for c in cars:
+		for c in cars + traffic:
 			var dd: float = c.global_position.distance_to(p.global_position)
 			if c.driver == null and dd < bd:
 				bd = dd
 				best = c
 		if best != null and p.alive:
+			if best.ai:
+				best.ai = false
+				best.speed = 0.0
+				stat("steal")
+				say(tx("Ai furat o mașină!", "You stole a car!"))
 			p.driving = true
 			p.car = best
 			best.driver = p
@@ -847,11 +894,206 @@ func _check_mission() -> void:
 		Game.play_ui("good")
 		active_mission = ""
 
+# ---------- ciclu zi / noapte ----------
+const DAY_LEN := 360.0
+var day_t := 0.12
+var sky_root: Node3D
+var star_root: Node3D
+var moon_mi: MeshInstance3D
+var cloud_root: Node3D
+var moon_light: DirectionalLight3D
+var base_amb := 0.5
+var base_sun := 1.0
+var sky_cols := {}
+
+func _build_sky() -> void:
+	base_amb = env_ref.ambient_light_energy
+	base_sun = sun_light.light_energy
+	sky_cols = {"top": Color(theme.sky_top), "hor": Color(theme.sky_hor), "ground": Color(theme.ground), "fog": Color(theme.fog)}
+	sky_root = Node3D.new()
+	add_child(sky_root)
+	# stele
+	star_root = Node3D.new()
+	sky_root.add_child(star_root)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var qm := SphereMesh.new()
+	qm.radius = 1.0
+	qm.height = 2.0
+	qm.radial_segments = 4
+	qm.rings = 2
+	mm.mesh = qm
+	mm.instance_count = 220
+	var rr := RandomNumberGenerator.new()
+	rr.seed = 7
+	for i in 220:
+		var d := Vector3(rr.randf_range(-1, 1), rr.randf_range(0.05, 1), rr.randf_range(-1, 1)).normalized() * 420.0
+		var sc := rr.randf_range(0.8, 2.0)
+		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * sc), d))
+	var smi := MultiMeshInstance3D.new()
+	smi.multimesh = mm
+	var um := StandardMaterial3D.new()
+	um.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	um.albedo_color = Color("fff7d6")
+	um.disable_fog = true
+	smi.material_override = um
+	smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	star_root.add_child(smi)
+	# luna
+	moon_mi = MeshInstance3D.new()
+	var ms := SphereMesh.new()
+	ms.radius = 16.0
+	ms.height = 32.0
+	ms.radial_segments = 20
+	ms.rings = 10
+	moon_mi.mesh = ms
+	var mmat := StandardMaterial3D.new()
+	mmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mmat.albedo_color = Color("f1f5f9")
+	mmat.disable_fog = true
+	moon_mi.material_override = mmat
+	moon_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sky_root.add_child(moon_mi)
+	moon_light = DirectionalLight3D.new()
+	moon_light.light_color = Color("8fa8ff")
+	moon_light.light_energy = 0.0
+	moon_light.shadow_enabled = false
+	add_child(moon_light)
+	# nori
+	cloud_root = Node3D.new()
+	sky_root.add_child(cloud_root)
+	var cm := StandardMaterial3D.new()
+	cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cm.albedo_color = Color(1, 1, 1, 0.92)
+	cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cm.disable_fog = true
+	cloud_mat = cm
+	for i in 16:
+		var c := Node3D.new()
+		var cx := rr.randf_range(-320, 320)
+		var cz := rr.randf_range(-320, 320)
+		c.position = Vector3(cx, rr.randf_range(95, 130), cz)
+		for j in 5:
+			var mi := MeshInstance3D.new()
+			var sm2 := SphereMesh.new()
+			var r2 := rr.randf_range(14, 26)
+			sm2.radius = r2
+			sm2.height = r2 * 1.1
+			sm2.radial_segments = 10
+			sm2.rings = 5
+			mi.mesh = sm2
+			mi.material_override = cm
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.position = Vector3(rr.randf_range(-30, 30), rr.randf_range(-2, 4), rr.randf_range(-14, 14))
+			mi.scale = Vector3(1.6, 0.6, 1.1)
+			c.add_child(mi)
+		cloud_root.add_child(c)
+
+var cloud_mat: StandardMaterial3D
+
+func _update_sky(delta: float) -> void:
+	if sky_root == null:
+		return
+	day_t = fposmod(day_t + delta / DAY_LEN, 1.0)
+	var elev := sin(day_t * TAU)
+	var day := clampf(elev * 2.2 + 0.35, 0.0, 1.0)
+	var night := clampf(-elev * 2.5 - 0.1, 0.0, 1.0)
+	var dusk := clampf(1.0 - absf(elev) * 3.5, 0.0, 1.0)
+	var top: Color = sky_cols.top.lerp(Color("0a1030"), 1.0 - day)
+	var hor: Color = sky_cols.hor.lerp(Color("141a3c"), 1.0 - day)
+	hor = hor.lerp(Color("ff9a5c"), dusk * 0.7)
+	top = top.lerp(Color("5a4a8a"), dusk * 0.3)
+	sky_mat.sky_top_color = top
+	sky_mat.sky_horizon_color = hor
+	sky_mat.ground_horizon_color = hor
+	sky_mat.ground_bottom_color = sky_cols.ground.lerp(Color("05070f"), 1.0 - day)
+	env_ref.fog_light_color = sky_cols.fog.lerp(Color("0d1128"), 1.0 - day).lerp(Color("ffb27a"), dusk * 0.5)
+	env_ref.ambient_light_energy = lerpf(0.2, base_amb, day)
+	env_ref.ambient_light_color = Color(0.9, 0.9, 0.92).lerp(Color(0.45, 0.5, 0.85), 1.0 - day)
+	# soarele (apare in cer prin lumina directionala)
+	sun_light.rotation_degrees = Vector3(-elev * 78.0, 60.0 * cos(day_t * TAU) + 35.0, 0)
+	sun_light.light_energy = base_sun * day
+	sun_light.light_color = Color(1, 0.95, 0.85).lerp(Color(1, 0.6, 0.35), dusk)
+	sun_light.visible = day > 0.01
+	moon_light.rotation_degrees = Vector3(elev * 60.0 - 20.0, 200.0, 0)
+	moon_light.light_energy = 0.3 * night
+	moon_light.visible = night > 0.01
+	# stele + luna + nori urmaresc jucatorul
+	sky_root.global_position = player.global_position
+	star_root.visible = night > 0.05
+	star_root.rotation.y = day_t * TAU * 0.5
+	moon_mi.visible = night > 0.05
+	var mdir := Vector3(-0.4, clampf(-elev, 0.0, 1.0) + 0.05, 0.9).normalized()
+	moon_mi.position = mdir * 380.0
+	cloud_mat.albedo_color = Color(1, 1, 1, 0.92).lerp(Color(0.25, 0.28, 0.4, 0.8), 1.0 - day).lerp(Color(1, 0.7, 0.5, 0.9), dusk * 0.6)
+	cloud_root.position.x = fposmod(cloud_root.position.x + delta * 2.0 + 330.0, 660.0) - 330.0 - sky_root.global_position.x * 0.0
+	# ferestrele se aprind noaptea
+	if win_mat != null:
+		win_mat.emission_energy_multiplier = lerpf(1.6, 0.1, day)
+
+var beacon: Node3D
+var beacon_done := 0
+
+func _update_beacon() -> void:
+	if active_mission != "deliver":
+		if beacon != null:
+			beacon.queue_free()
+			beacon = null
+		return
+	var p := player
+	if beacon == null:
+		var pos := Vector3.ZERO
+		for i in 30:
+			var ang := rng.randf() * TAU
+			var dist := rng.randf_range(60.0, 110.0)
+			var cand := p.global_position + Vector3(cos(ang), 0, sin(ang)) * dist
+			if is_land_pos(cand):
+				pos = cand
+				break
+		if pos == Vector3.ZERO:
+			return
+		beacon = Node3D.new()
+		var col := CharacterBuilder.cyl(beacon, 1.6, 60.0, Color(1, 0.85, 0.2, 0.35), Vector3(0, 30, 0))
+		var bm := StandardMaterial3D.new()
+		bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		bm.albedo_color = Color(1, 0.85, 0.2, 0.35)
+		bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		bm.disable_fog = true
+		col.material_override = bm
+		col.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var lb := Label3D.new()
+		lb.text = tx("LIVRARE", "DELIVERY")
+		lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lb.no_depth_test = true
+		lb.pixel_size = 0.02
+		lb.font_size = 60
+		lb.outline_size = 14
+		lb.position.y = 6.0
+		beacon.add_child(lb)
+		add_child(beacon)
+		beacon.global_position = Vector3(pos.x, 0, pos.z)
+	if Vector2(p.global_position.x - beacon.global_position.x, p.global_position.z - beacon.global_position.z).length() < 4.5 and p.global_position.y < 6.0:
+		stat("deliver")
+		Game.play_ui("good")
+		say(tx("Livrat! ", "Delivered! ") + str(int(mission_progress())) + "/3")
+		beacon.queue_free()
+		beacon = null
+
 func _process(delta: float) -> void:
 	super._process(delta)
 	if ended or get_tree().paused:
 		return
 	_update_chunks(delta)
+	_update_sky(delta)
+	_update_beacon()
+	if world_id == "town" and not player.driving and player.global_position.y > 8.0 and not stats.has("roof"):
+		var near_bld := false
+		for r in rects:
+			if r.has_point(Vector2(player.global_position.x, player.global_position.z)):
+				near_bld = true
+		if near_bld:
+			stat("roof")
+			say(tx("Ce panoramă! Ești pe un acoperiș.", "What a view! You are on a rooftop."))
 	var p := player
 	# nevoi
 	if p.alive:
@@ -923,13 +1165,13 @@ func _process(delta: float) -> void:
 	if not p.driving:
 		var nb: Car = null
 		var nd := 6.0
-		for c in cars:
+		for c in cars + traffic:
 			var d2: float = c.global_position.distance_to(p.global_position)
 			if c.driver == null and d2 < nd:
 				nd = d2
 				nb = c
 		if nb != null:
-			tips.append(tx("Y: urcă în ", "Y: get in the ") + Game.pick(nb.vname))
+			tips.append((tx("Y: fură ", "Y: steal the ") if nb.ai else tx("Y: urcă în ", "Y: get in the ")) + Game.pick(nb.vname))
 	elif p.car.kind in ["bike", "scooter", "moto"] and not (p.car is Heli or p.car is Tank):
 		tips.append(tx("%s: W/S, A/D, Spațiu frână, Y coboară", "%s: W/S, A/D, Space brake, Y exit") % Game.pick(p.car.vname))
 	elif p.car is Heli:

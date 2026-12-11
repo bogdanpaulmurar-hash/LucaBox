@@ -129,6 +129,10 @@ func _exit_tree() -> void:
 	get_tree().paused = false
 
 # ---------- mediu ----------
+var env_ref: Environment
+var sky_mat: ProceduralSkyMaterial
+var sun_light: DirectionalLight3D
+
 func _build_env() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
@@ -139,6 +143,7 @@ func _build_env() -> void:
 	sm.ground_bottom_color = Color(theme.ground)
 	sm.ground_horizon_color = Color(theme.sky_hor)
 	sky.sky_material = sm
+	sky_mat = sm
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = theme.amb * 0.5
@@ -169,6 +174,7 @@ func _build_env() -> void:
 		env.glow_enabled = true
 		env.glow_intensity = 0.6
 		env.glow_bloom = 0.1
+	env_ref = env
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -181,6 +187,7 @@ func _build_env() -> void:
 		sun.shadow_blur = 1.5
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_max_distance = 70.0
+	sun_light = sun
 	add_child(sun)
 	Game.apply_quality(get_viewport())
 

@@ -41,6 +41,13 @@ func _shots() -> void:
 			screen.player.pitch = 0.1
 			await get_tree().create_timer(2.0).timeout
 		get_viewport().get_texture().get_image().save_png(out + "w_" + wid + ".png")
+		if wid == "town":
+			screen.player.pitch = 0.5
+			await get_tree().create_timer(1.0).timeout
+			get_viewport().get_texture().get_image().save_png(out + "t_sky.png")
+			screen.day_t = 0.76
+			await get_tree().create_timer(1.0).timeout
+			get_viewport().get_texture().get_image().save_png(out + "t_night.png")
 	for id in ["space", "city"]:
 		start_arena({"arena": id, "players": 8, "difficulty": "normal"})
 		await get_tree().create_timer(4.0).timeout
