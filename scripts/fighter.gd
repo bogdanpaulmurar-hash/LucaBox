@@ -187,6 +187,8 @@ func set_chute(on: bool) -> void:
 func try_fire(origin: Vector3, dir: Vector3) -> bool:
 	if not alive or cooldown > 0.0 or reload_left > 0.0:
 		return false
+	if arena.has_method("weapons_blocked") and arena.weapons_blocked(self):
+		return false
 	if ammo <= 0:
 		start_reload()
 		return false

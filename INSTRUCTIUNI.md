@@ -132,3 +132,7 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 
 ## Nou în 0.23.0
 - **Paintball** (arenă nouă în „Arene"): fără răni. Loviturile lasă pete de vopsea colorate; după 3 pete ești „marcat" și apari din nou după câteva secunde. Baricade și cutii peste tot.
+
+## Nou în 0.24.0
+- **Școala** în oraș (în stânga față de start, clădire cu inscripția ȘCOALA): înăuntru armele și loviturile nu merg. La tablă apeși **T** și răspunzi la întrebări de cultură generală (monede), misiune „Elevul la școală".
+- **Parc Lego**: în modul construcție (B) apasă **L**: blocuri Lego nelimitate în 7 culori (tastele 1–7), fără să ai nevoie de materiale. Se salvează. L din nou revine la materiale.

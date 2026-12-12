@@ -836,6 +836,17 @@ func _selftest() -> void:
 			w._try_place()
 			print("  house blocks=", w.blocks.size() - nb0)
 			w.build_prefab = 0
+			w.creative = true
+			w.block_type = "lego_red"
+			w.inv["wood"] = 0
+			var nbl: int = w.blocks.size()
+			w.player.global_position = Vector3(25, 1, 5)
+			w.player.pitch = -0.6
+			for i in 4:
+				await get_tree().physics_frame
+			w._try_place()
+			print("  lego blocks=", w.blocks.size() - nbl, " direct=", w._put_block(Vector3i(12, 1, 6), "lego_red", false, true), " prefab=", w.build_prefab, " pitch=", w.player.pitch)
+			w.creative = false
 			w.active_mission = "race"
 			for i in 5:
 				await get_tree().physics_frame
@@ -867,6 +878,12 @@ func _selftest() -> void:
 					await get_tree().physics_frame
 				fin = b.to_local(w.player.global_position)
 				print("  door test local=", fin, " (inside if z<5)")
+			w.force_exit_car()
+			w.player.global_position = Vector3(-27, 1, 27)
+			for i in 3:
+				await get_tree().physics_frame
+			await get_tree().physics_frame
+			print("  school pos=", w.player.global_position, " c=", w.school_c, " in=", w.in_school(w.player.global_position), " blocked=", w.weapons_blocked(w.player), " fire=", w.player.try_fire(w.player.global_position, Vector3(0, 0, -1)))
 			w._save_game()
 			var sv := FileAccess.open("user://world_town.json", FileAccess.READ)
 			print("  save file size=", sv.get_length() if sv != null else -1, " blocks=", w.blocks.size())

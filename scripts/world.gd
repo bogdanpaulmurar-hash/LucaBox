@@ -15,8 +15,12 @@ const BLOCKS := {
 	"wood": Color("a8744a"), "stone": Color("8b95a1"), "brick": Color("b4543a"), "glass": Color("9bd5f0"),
 	"metal": Color("a7b0ba"), "concrete": Color("c4c4c0"), "asphalt": Color("3f3f46"),
 }
+const LEGO_ORDER := ["lego_red", "lego_blue", "lego_yellow", "lego_green", "lego_white", "lego_black", "lego_orange"]
+const LEGO_COLORS := {"lego_red": Color("e11d2a"), "lego_blue": Color("1d4ed8"), "lego_yellow": Color("facc15"), "lego_green": Color("16a34a"), "lego_white": Color("f5f5f4"), "lego_black": Color("27272a"), "lego_orange": Color("f97316")}
 const BLOCK_ORDER := ["wood", "stone", "brick", "glass", "metal", "concrete", "asphalt"]
 const ITEM_NAMES := {
+	"lego_red": ["Lego roșu", "Red Lego"], "lego_blue": ["Lego albastru", "Blue Lego"], "lego_yellow": ["Lego galben", "Yellow Lego"], "lego_green": ["Lego verde", "Green Lego"],
+	"lego_white": ["Lego alb", "White Lego"], "lego_black": ["Lego negru", "Black Lego"], "lego_orange": ["Lego portocaliu", "Orange Lego"],
 	"meat": ["Carne", "Meat"], "fish": ["Pește", "Fish"], "shark_meat": ["Carne de rechin", "Shark meat"],
 	"wood": ["Lemn", "Wood"], "stone": ["Piatră", "Stone"], "bottle": ["Sticlă cu apă", "Water bottle"],
 	"bread": ["Pâine", "Bread"], "dino_meat": ["Carne de dinozaur", "Dino meat"], "pet": ["Animal de companie", "Pet"], "dmg1": ["Muniție întărită (+25% daune)", "Hardened ammo (+25% damage)"], "dmg2": ["Muniție de elită (+60% daune)", "Elite ammo (+60% damage)"], "medkit": ["Tratament medical", "Medical care"], "pizza": ["Pizza", "Pizza"],
@@ -32,7 +36,8 @@ var hunger := 100.0
 var thirst := 100.0
 var oxygen := 25.0
 var coins := 20
-var inv := {"meat": 0, "fish": 0, "shark_meat": 0, "wood": 0, "stone": 0, "bottle": 1, "bread": 0, "pizza": 0, "brick": 0, "glass": 0, "metal": 0, "concrete": 0, "asphalt": 0, "space_rock": 0, "dino_meat": 0}
+var creative := false
+var inv := {"lego_red": 999999, "lego_blue": 999999, "lego_yellow": 999999, "lego_green": 999999, "lego_white": 999999, "lego_black": 999999, "lego_orange": 999999, "meat": 0, "fish": 0, "shark_meat": 0, "wood": 0, "stone": 0, "bottle": 1, "bread": 0, "pizza": 0, "brick": 0, "glass": 0, "metal": 0, "concrete": 0, "asphalt": 0, "space_rock": 0, "dino_meat": 0}
 var owned := {}
 var pickups: Array = []
 var blocks := {}
@@ -70,6 +75,7 @@ const MISSIONS := [
 	{"id": "tankdrive", "name": ["Tanchistul", "Tank driver"], "desc": ["Condu tancul 500 m", "Drive the tank 500 m"], "stat": "tank_m", "qty": 500, "reward": 80},
 	{"id": "service", "name": ["Serviciul orașului", "City service"], "desc": ["Condu 1000 m cu taxi, poliție, ambulanță, pompieri, gunoi sau dubă", "Drive 1000 m in a taxi, police, ambulance, fire truck, garbage or delivery van"], "stat": "service_m", "qty": 1000, "reward": 90},
 	{"id": "racecar", "name": ["Pilot de curse", "Race driver"], "desc": ["Condu 2000 m cu mașina de curse", "Drive 2000 m in the race car"], "stat": "racecar_m", "qty": 2000, "reward": 100},
+	{"id": "school", "name": ["Elevul la școală", "Student at school"], "desc": ["În școală (în oraș, în stânga) apasă T la tablă și răspunde corect la 8 întrebări", "In the school (in town, to the left) press T at the board and answer 8 questions correctly"], "stat": "lesson", "qty": 8, "reward": 80, "world": "town"},
 	{"id": "chute", "name": ["Parașutistul", "The skydiver"], "desc": ["Aterizează o dată cu parașuta", "Land once with a parachute"], "stat": "chute", "qty": 1, "reward": 40},
 	{"id": "wreck", "name": ["Demolatorul", "The demolisher"], "desc": ["Distruge 2 vehicule", "Destroy 2 vehicles"], "stat": "wreck", "qty": 2, "reward": 50},
 	{"id": "sleep", "name": ["Somn bun", "Good sleep"], "desc": ["Dormi o noapte într-un pat", "Sleep a night in a bed"], "stat": "sleep", "qty": 1, "reward": 15},
@@ -1322,6 +1328,42 @@ func _win(body: Node3D, size: Vector3, pos: Vector3) -> void:
 	g.material_override = win_mat
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+var school_c := Vector2(-27.0, 27.0)
+
+func in_school(p: Vector3) -> bool:
+	return world_id == "town" and absf(p.x - school_c.x) < 6.6 and absf(p.z - school_c.y) < 5.6 and p.y < 8.0
+
+var _school_msg_t := 0.0
+
+func weapons_blocked(f) -> bool:
+	if f != player or not in_school(f.global_position):
+		return false
+	if Time.get_ticks_msec() / 1000.0 - _school_msg_t > 3.0:
+		_school_msg_t = Time.get_ticks_msec() / 1000.0
+		say(tx("În școală nu se folosesc armele și nu ne batem!", "No weapons or fighting in school!"))
+	return true
+
+func _build_school(c: Vector2) -> void:
+	_build_enterable(c, 2, PI)
+	var sign_l := Label3D.new()
+	sign_l.text = tx("ȘCOALA", "SCHOOL")
+	sign_l.font_size = 140
+	sign_l.pixel_size = 0.012
+	sign_l.outline_size = 20
+	sign_l.modulate = Color("fde047")
+	sign_l.rotation.y = PI
+	sign_l.position = Vector3(c.x, 7.4, c.y - 5.3)
+	(prop_parent if prop_parent != null else self).add_child(sign_l)
+	var bd := CharacterBuilder.box(prop_parent if prop_parent != null else self, Vector3(5.0, 1.6, 0.06), Color("14532d"), Vector3(c.x, 1.9, c.y + 4.6))
+	var lb := Label3D.new()
+	lb.text = tx("T: lecție (întrebare)", "T: lesson (question)")
+	lb.font_size = 56
+	lb.pixel_size = 0.01
+	lb.outline_size = 8
+	lb.rotation.y = PI
+	lb.position = Vector3(c.x, 1.9, c.y + 4.55)
+	(prop_parent if prop_parent != null else self).add_child(lb)
+
 var glow_mat: StandardMaterial3D
 
 func _street_lamps(node: Node3D, org: Vector2) -> void:
@@ -1792,7 +1834,7 @@ func _try_place() -> void:
 	var p: Vector3 = r.position + r.normal * 1.0
 	var cell := Vector3i((p / 2.0).floor())
 	if build_prefab == 0:
-		_put_block(cell, block_type, true)
+		_put_block(cell, block_type, true, creative)
 		return
 	var fx := Vector3i(1, 0, 0)
 	var fz := Vector3i(0, 0, 1)
@@ -1805,7 +1847,7 @@ func _try_place() -> void:
 	var n := 0
 	if build_prefab == 2:
 		for i in 6:
-			if _put_block(cell + fx * i, block_type, false):
+			if _put_block(cell + fx * i, block_type, false, creative):
 				n += 1
 	else:
 		for i in 4:
@@ -1815,11 +1857,11 @@ func _try_place() -> void:
 				for h in 3:
 					var c2 := cell + fx * i + fz * j + Vector3i(0, h, 0)
 					if h < 2 and edge and not (door):
-						var t := "glass" if (h == 1 and (j == 1 or j == 2) and i == 3 and inv["glass"] > 0) else block_type
-						if _put_block(c2, t, false):
+						var t := "glass" if (h == 1 and (j == 1 or j == 2) and i == 3 and inv["glass"] > 0 and not creative) else block_type
+						if _put_block(c2, t, false, creative):
 							n += 1
 					elif h == 2:
-						if _put_block(c2, block_type, false):
+						if _put_block(c2, block_type, false, creative):
 							n += 1
 	if n > 0:
 		Game.play_ui("pickup")
@@ -1838,7 +1880,7 @@ func _put_block(cell: Vector3i, btype: String, check_player: bool, free := false
 	bs.size = Vector3(2, 2, 2)
 	cs.shape = bs
 	body.add_child(cs)
-	var col: Color = BLOCKS[btype]
+	var col: Color = LEGO_COLORS[btype] if LEGO_COLORS.has(btype) else BLOCKS[btype]
 	var bmi := CharacterBuilder.box(body, Vector3(2, 2, 2), col, Vector3.ZERO)
 	if btype == "glass":
 		var gm := StandardMaterial3D.new()
@@ -1870,6 +1912,8 @@ func answer_quiz(i: int) -> void:
 	if was and i == quiz_correct:
 		coins += 10
 		stat("quiz")
+		if in_school(player.global_position):
+			stat("lesson")
 
 func respawn(f: Fighter) -> void:
 	if f == player:
@@ -1883,8 +1927,13 @@ func _unhandled_input(e: InputEvent) -> void:
 	super._unhandled_input(e)
 	if build_mode and e is InputEventKey and e.pressed and not e.echo:
 		var bi: int = e.physical_keycode - KEY_1
-		if bi >= 0 and bi < BLOCK_ORDER.size():
-			block_type = BLOCK_ORDER[bi]
+		if e.physical_keycode == KEY_L:
+			creative = not creative
+			block_type = LEGO_ORDER[0] if creative else "wood"
+			say(tx("PARC LEGO: blocuri nelimitate, colorate (1-7 culoarea). L = înapoi la materiale", "LEGO PARK: unlimited colored blocks (1-7 color). L = back to materials") if creative else tx("Înapoi la materiale", "Back to materials"))
+		var ord: Array = LEGO_ORDER if creative else BLOCK_ORDER
+		if bi >= 0 and bi < ord.size():
+			block_type = ord[bi]
 		if e.physical_keycode == KEY_H:
 			build_prefab = (build_prefab + 1) % 3
 			say([tx("Mod: bloc câte unul", "Mode: single block"), tx("Mod: CASĂ întreagă (38 blocuri)", "Mode: whole HOUSE (38 blocks)"), tx("Mod: DRUM (6 blocuri)", "Mode: ROAD (6 blocks)")][build_prefab])
@@ -1995,6 +2044,9 @@ func _gen_chunk(cx: int, cz: int, light := false) -> void:
 		while z < 70.0 - 5.0:
 			var lc := Vector2(x + crng.randf_range(-3, 3), z + crng.randf_range(-3, 3))
 			var skip := world_id == "town" and (absf(lc.x) < 9.0 or absf(lc.y) < 9.0)
+			if world_id == "town" and cx == 0 and cz == 0 and absf(x + 27.0) < 1.0 and absf(z - 27.0) < 1.0:
+				_build_school(Vector2(-27.0, 27.0))
+				skip = true
 			if not skip and crng.randf() < 0.55:
 				var c := org + lc
 				var kind: String = kinds[crng.randi() % kinds.size()]
@@ -2430,6 +2482,8 @@ func _process(delta: float) -> void:
 			sleep_now()
 		elif near_shop and not p.driving:
 			open_shop()
+		elif in_school(p.global_position) and not p.driving and not quiz_open:
+			open_quiz()
 	if Input.is_action_just_pressed("spawnmenu") and not shop_open and p.alive and not quiz_open:
 		open_spawn()
 	if Input.is_action_just_pressed("map") and not shop_open and p.alive and not quiz_open:
@@ -2456,7 +2510,7 @@ func _process(delta: float) -> void:
 	# text
 	_update_panel()
 	_update_time_label()
-	mode_label.text = (tx("CONSTRUIEȘTI: ", "BUILDING: ") + item_name(block_type) + tx("  (1-7 material, H = bloc/casă/drum, click = pune, cuțit = sparge)", "  (1-7 material, H = block/house/road, click = place, knife = break)") + "  [%d]" % inv[block_type]) if build_mode else ""
+	mode_label.text = (tx("CONSTRUIEȘTI: ", "BUILDING: ") + item_name(block_type) + tx("  (1-7 material, H = bloc/casă/drum, L = parc Lego, click = pune, cuțit = sparge)", "  (1-7 material, H = block/house/road, L = Lego park, click = place, knife = break)") + ("  [∞]" if creative else "  [%d]" % inv[block_type])) if build_mode else ""
 	var tips: Array = []
 	if not p.driving:
 		var nb: Car = null
