@@ -10,7 +10,12 @@ const SHOP_GROUPS := [
 	["Prieteni", "Pets", [["pet", 1, 80]]],
 	["Echipament", "Gear", [["armor", 1, 60], ["boots", 1, 45], ["dmg1", 1, 120], ["dmg2", 1, 300]]],
 ]
-const SELL_PRICES := {"meat": 8, "fish": 5, "shark_meat": 25, "wood": 1, "stone": 1, "brick": 1, "glass": 1, "metal": 3, "concrete": 1, "asphalt": 1, "space_rock": 20, "dino_meat": 18}
+const PET_GROUPS := [
+	["Animale de casă", "House pets", [["pet_dog", 1, 70], ["pet_cat", 1, 60], ["pet_bunny", 1, 40], ["pet_pig", 1, 50], ["pet_fox", 1, 120], ["pet_panda", 1, 200], ["pet_monkey", 1, 150], ["pet_penguin", 1, 150]]],
+	["Animale sălbatice (vin într-o cușcă)", "Wild animals (come in a cage)", [["pet_lion", 1, 400], ["pet_tiger", 1, 400], ["pet_elephant", 1, 500], ["pet_giraffe", 1, 450]]],
+	["Accesorii", "Accessories", [["cage", 1, 40], ["net", 1, 30]]],
+]
+const SELL_PRICES := {"meat": 8, "fish": 5, "shark_meat": 25, "wood": 1, "stone": 1, "brick": 1, "glass": 1, "metal": 3, "concrete": 1, "asphalt": 1, "space_rock": 20, "dino_meat": 18, "dragon_meat": 60}
 const BLOCKS := {
 	"wood": Color("a8744a"), "stone": Color("8b95a1"), "brick": Color("b4543a"), "glass": Color("9bd5f0"),
 	"metal": Color("a7b0ba"), "concrete": Color("c4c4c0"), "asphalt": Color("3f3f46"),
@@ -27,17 +32,24 @@ const ITEM_NAMES := {
 	"brick": ["Cărămidă", "Brick"], "glass": ["Sticlă", "Glass"], "metal": ["Metal", "Metal"], "concrete": ["Beton", "Concrete"],
 	"asphalt": ["Asfalt", "Asphalt"], "space_rock": ["Rocă spațială", "Space rock"], "armor": ["Armură (+50 viață)", "Armor (+50 health)"],
 	"boots": ["Bocanci de alergat", "Running boots"],
+	"dragon_meat": ["Carne de dragon", "Dragon meat"], "cage": ["Cușcă pentru animale", "Animal cage"], "net": ["Plasă de capturat animale", "Capture net"],
+	"pet_dog": ["Câine", "Dog"], "pet_cat": ["Pisică", "Cat"], "pet_bunny": ["Iepuraș", "Bunny"], "pet_pig": ["Purcel", "Piglet"], "pet_fox": ["Vulpe", "Fox"], "pet_panda": ["Panda", "Panda"], "pet_monkey": ["Maimuță", "Monkey"], "pet_penguin": ["Pinguin", "Penguin"],
+	"pet_lion": ["Leu (sălbatic, în cușcă)", "Lion (wild, caged)"], "pet_tiger": ["Tigru (sălbatic, în cușcă)", "Tiger (wild, caged)"], "pet_elephant": ["Elefant (în cușcă)", "Elephant (caged)"], "pet_giraffe": ["Girafă (în cușcă)", "Giraffe (caged)"],
 }
 
 var world_id := "island"
 var land_rects: Array = []
 var shop_pos := Vector3.ZERO
+var stores: Array = []
+var shop_mode := ""
+var gym_reps := 0
+var _gym_t := 0.0
 var hunger := 100.0
 var thirst := 100.0
 var oxygen := 25.0
 var coins := 20
 var creative := false
-var inv := {"lego_red": 999999, "lego_blue": 999999, "lego_yellow": 999999, "lego_green": 999999, "lego_white": 999999, "lego_black": 999999, "lego_orange": 999999, "meat": 0, "fish": 0, "shark_meat": 0, "wood": 0, "stone": 0, "bottle": 1, "bread": 0, "pizza": 0, "brick": 0, "glass": 0, "metal": 0, "concrete": 0, "asphalt": 0, "space_rock": 0, "dino_meat": 0}
+var inv := {"lego_red": 999999, "lego_blue": 999999, "lego_yellow": 999999, "lego_green": 999999, "lego_white": 999999, "lego_black": 999999, "lego_orange": 999999, "meat": 0, "fish": 0, "shark_meat": 0, "wood": 0, "stone": 0, "bottle": 1, "bread": 0, "pizza": 0, "brick": 0, "glass": 0, "metal": 0, "concrete": 0, "asphalt": 0, "space_rock": 0, "dino_meat": 0, "dragon_meat": 0, "cage": 0, "net": 0}
 var owned := {}
 var pickups: Array = []
 var blocks := {}
@@ -50,6 +62,8 @@ var water_overlay: ColorRect
 var shop_panel: PanelContainer
 var shop_box: VBoxContainer
 const MISSIONS := [
+	{"id": "dragon", "name": ["Vânătorul de dragoni", "Dragon hunter"], "desc": ["Învinge 3 dragoni din Pădurea Dragonilor (oraș/sălbăticie, la nord de start; au poartă magică)", "Defeat 3 dragons in the Dragon Forest (north of the start, magic gate)"], "stat": "kill_dragon", "qty": 3, "reward": 300, "world": "town"},
+	{"id": "gym", "name": ["Sportivul", "The athlete"], "desc": ["Fă 20 de repetări la sala de sport (T înăuntru)", "Do 20 gym reps (T inside)"], "stat": "gym", "qty": 20, "reward": 60, "world": "town"},
 	{"id": "boar", "name": ["Prima vânătoare", "First hunt"], "desc": ["Vânează 1 mistreț", "Hunt 1 boar"], "stat": "kill_boar", "qty": 1, "reward": 15},
 	{"id": "fish", "name": ["Pescarul", "The fisher"], "desc": ["Prinde 3 pești", "Catch 3 fish"], "stat": "kill_fish", "qty": 3, "reward": 15},
 	{"id": "wood", "name": ["Tăietorul", "The woodcutter"], "desc": ["Adună 10 lemne", "Collect 10 wood"], "stat": "wood", "qty": 10, "reward": 12},
@@ -553,16 +567,16 @@ func open_map() -> void:
 
 var pets: Array = []
 
-func _adopt_pet() -> void:
+func _adopt_pet(want := "") -> void:
 	var kinds := ["cat", "dog", "bunny", "fox", "panda", "lion", "tiger", "pig", "penguin", "monkey"]
-	var k: String = kinds[rng.randi() % kinds.size()]
+	var k: String = want if want != "" else kinds[rng.randi() % kinds.size()]
 	var pt := Pet.new()
 	pt.kind = k
 	pt.arena = self
 	add_child(pt)
 	pt.global_position = player.global_position + Vector3(2, 0, 2)
 	pets.append(pt)
-	if pets.size() > 3:
+	if pets.size() > 6:
 		pets[0].queue_free()
 		pets.remove_at(0)
 	say(tx("Ai un nou prieten: ", "You got a new friend: ") + k + "!")
@@ -1227,6 +1241,13 @@ func random_spawn() -> Vector3:
 # ---------- recuzite ----------
 func _build_props_world() -> void:
 	var kinds: Array = theme.props
+	var fixed: Array = []
+	if world_id == "town":
+		_build_school(school_c)
+		fixed = [[Vector2(27, -27), 0.0, "lidl"], [Vector2(-27, -27), 0.0, "kaufland"], [Vector2(27, 27), PI, "dedeman"], [Vector2(-45, 27), PI, "gym"], [Vector2(45, 27), PI, "petshop"], [school_c, 0.0, ""]]
+		for fs in fixed:
+			if fs[2] != "":
+				Places.build_store(self, fs[0], fs[1], fs[2])
 	var step := 9.0 if world_id != "town" else 16.0
 	var x := -W_HALF + 6.0
 	while x < W_HALF - 4.0:
@@ -1236,6 +1257,9 @@ func _build_props_world() -> void:
 			var okc := on_land(Vector3(c.x, 0, c.y), 4.0) and Vector2(c.x - shop_pos.x, c.y - shop_pos.z).length() > 14.0 and (world_id != "wild" or Vector2(c.x - mt_pos.x, c.y - mt_pos.z).length() > 40.0)
 			if world_id == "town" and (absf(c.x) < 8.0 or absf(c.y) < 8.0):
 				okc = false
+			for fs in fixed:
+				if c.distance_to(fs[0]) < 15.0:
+					okc = false
 			if okc and rng.randf() < 0.8:
 				var kind: String = kinds[rng.randi() % kinds.size()]
 				if (world_id == "town" and kind == "building") or (world_id != "town" and kind == "tree" and rng.randf() < 0.04):
@@ -1426,7 +1450,7 @@ func _street_lamps(node: Node3D, org: Vector2) -> void:
 		t += 22.0
 		i += 1
 
-func _build_enterable(center: Vector2, floors: int, yaw: float) -> void:
+func _build_enterable(center: Vector2, floors: int, yaw: float, store_kind := "") -> void:
 	var W := 12.0
 	var D := 10.0
 	var H := 3.2
@@ -1436,6 +1460,8 @@ func _build_enterable(center: Vector2, floors: int, yaw: float) -> void:
 	body.position = Vector3(center.x, 0, center.y)
 	body.rotation.y = yaw
 	body.set_meta("building", true)
+	if store_kind != "":
+		stores.append({"node": body, "c": center, "yaw": yaw, "kind": store_kind})
 	(prop_parent if prop_parent != null else self).add_child(body)
 	var wall_cols := ["d6c7a1", "c9a8a0", "a8b8c9", "b9c9a8", "d9b38c", "e7e1d6", "b4745a"]
 	var wc := Color(wall_cols[rng.randi() % wall_cols.size()])
@@ -1526,7 +1552,10 @@ func _build_enterable(center: Vector2, floors: int, yaw: float) -> void:
 			lt.light_energy = 1.1
 			lt.shadow_enabled = false
 			body.add_child(lt)
-		_furnish(body, f, H)
+		if store_kind != "" and f == 0:
+			Places.furnish_store(self, body, store_kind)
+		elif store_kind == "":
+			_furnish(body, f, H)
 	if floors > 1:
 		# detalii pe acoperis: aer conditionat, rezervor
 		CharacterBuilder.box(body, Vector3(1.4, 0.9, 1.2), Color("cbd5e1"), Vector3(-2.0, total + 0.6, -3.0))
@@ -1583,7 +1612,7 @@ func spawn_pickup(kind: String, qty: int, pos: Vector3) -> void:
 	n.set_meta("kind", kind)
 	n.set_meta("qty", qty)
 	n.set_meta("ttl", 120.0)
-	var col: String = {"meat": "ef4444", "fish": "60a5fa", "shark_meat": "f43f5e", "space_rock": "c084fc", "dino_meat": "84cc16", "brick": "b45309", "glass": "a5f3fc", "metal": "94a3b8"}.get(kind, "fbbf24")
+	var col: String = {"meat": "ef4444", "fish": "60a5fa", "shark_meat": "f43f5e", "space_rock": "c084fc", "dino_meat": "84cc16", "dragon_meat": "ea580c", "brick": "b45309", "glass": "a5f3fc", "metal": "94a3b8"}.get(kind, "fbbf24")
 	CharacterBuilder.box(n, Vector3(0.45, 0.3, 0.6), Color(col), Vector3(0, 0.2, 0), Vector3.ZERO, true)
 	var lb := Label3D.new()
 	lb.text = "%s x%d" % [item_name(kind), qty]
@@ -1678,9 +1707,22 @@ func _refresh_shop() -> void:
 	for ch in shop_box.get_children():
 		ch.queue_free()
 	var t := _lbl(30, Color("fbbf24"))
-	t.text = "%s  —  %d %s" % [tx("Magazin", "Shop"), coins, tx("monede", "coins")]
+	var title := tx("Magazin", "Shop")
+	if shop_mode != "":
+		title = String(Places.KINDS[shop_mode].name).capitalize()
+	t.text = "%s  —  %d %s" % [title, coins, tx("monede", "coins")]
 	shop_box.add_child(t)
-	for grp in SHOP_GROUPS:
+	var groups: Array = SHOP_GROUPS
+	match shop_mode:
+		"lidl":
+			groups = [SHOP_GROUPS[0]]
+		"kaufland":
+			groups = [SHOP_GROUPS[0], SHOP_GROUPS[3]]
+		"dedeman":
+			groups = [SHOP_GROUPS[1]]
+		"petshop":
+			groups = PET_GROUPS
+	for grp in groups:
 		var gl := _lbl(20, Color("93c5fd"))
 		gl.text = tx(grp[0], grp[1])
 		shop_box.add_child(gl)
@@ -1711,6 +1753,17 @@ func _refresh_shop() -> void:
 					player.base_speed = 8.0
 				elif k == "pet":
 					_adopt_pet()
+				elif k.begins_with("pet_"):
+					var pk := k.substr(4)
+					if pk in ["lion", "tiger", "elephant", "giraffe"]:
+						if inv["cage"] > 0:
+							inv["cage"] -= 1
+							place_cage(pk)
+						else:
+							coins += price
+							say(tx("Ai nevoie de o cușcă (o cumperi de aici, la Accesorii) pentru animalele sălbatice!", "You need a cage (buy one under Accessories) for wild animals!"))
+					else:
+						_adopt_pet(pk)
 				elif k == "dmg1" or k == "dmg2":
 					owned[k] = true
 					player.dmg_mult = 1.6 if owned.get("dmg2", false) else 1.25
@@ -1758,7 +1811,101 @@ func _refresh_shop() -> void:
 	cl.pressed.connect(close_shop)
 	shop_box.add_child(cl)
 
-func open_shop() -> void:
+func _store_interact(st: Dictionary) -> void:
+	if st.kind == "gym":
+		if Time.get_ticks_msec() / 1000.0 - _gym_t < 0.9:
+			return
+		if thirst < 12.0 or hunger < 12.0:
+			say(tx("Ești prea obosit și flămând pentru sport. Mănâncă și bea!", "Too tired and hungry to work out. Eat and drink!"))
+			return
+		_gym_t = Time.get_ticks_msec() / 1000.0
+		gym_reps += 1
+		thirst = maxf(0.0, thirst - 2.5)
+		hunger = maxf(0.0, hunger - 1.5)
+		stat("gym")
+		Game.play_ui("pickup")
+		if gym_reps % 10 == 0:
+			player.max_hp = minf(player.max_hp + 10.0, 250.0)
+			player.hp = player.max_hp
+			say(tx("Ai devenit mai puternic! Viață maximă: %d" % int(player.max_hp), "You got stronger! Max health: %d" % int(player.max_hp)))
+		else:
+			say(tx("Repetarea %d. Continuă!" % gym_reps, "Rep %d. Keep going!" % gym_reps))
+		return
+	open_shop(st.kind)
+
+func place_cage(pet_kind := "") -> void:
+	var fwd := -player.global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var pos := player.global_position + fwd * 4.5
+	var q := PhysicsRayQueryParameters3D.create(pos + Vector3(0, 6, 0), pos + Vector3(0, -12, 0), Game.L_WORLD)
+	var r := get_world_3d().direct_space_state.intersect_ray(q)
+	if not r.is_empty():
+		pos = r.position
+	var cage := Places.make_cage(self, pos, atan2(-fwd.x, -fwd.z), pet_kind)
+	if pet_kind == "":
+		# animalul tau din apropiere intra in cusca
+		var best: Pet = null
+		var bd := 9.0
+		for pt in pets:
+			if is_instance_valid(pt) and not pt.stay and pt.global_position.distance_to(pos) < bd:
+				bd = pt.global_position.distance_to(pos)
+				best = pt
+		if best != null:
+			pets.erase(best)
+			best.stay = true
+			best.roam = 0.9
+			best.global_position = pos + Vector3(0, 0.1, 0)
+			best.home = best.global_position
+			cage.set_meta("pet", best)
+			say(tx("Animalul tău e în cușcă. Ia-l înapoi cu J lângă cușcă.", "Your pet is in the cage."))
+		else:
+			say(tx("Cușca e pusă. Ai o plasă? Prinde animale sălbatice cu K.", "Cage placed."))
+	Game.play_ui("pickup")
+
+func _capture_or_cage() -> void:
+	if inv.get("cage", 0) <= 0:
+		return
+	if inv.get("net", 0) > 0:
+		var best: Creature = null
+		var bd := 9.0
+		for c in get_tree().get_nodes_in_group("creature"):
+			if c is Creature and c.alive and c.kind in ["deer", "boar", "rabbit"]:
+				var d: float = c.global_position.distance_to(player.global_position)
+				if d < bd:
+					bd = d
+					best = c
+		if best != null:
+			var map := {"deer": "deer", "boar": "hog", "rabbit": "bunny"}
+			var pk: String = map[best.kind]
+			best.queue_free()
+			inv["net"] -= 1
+			inv["cage"] -= 1
+			place_cage(pk)
+			stat("capture")
+			say(tx("Ai prins animalul! E în cușcă.", "You caught the animal! It is in the cage."))
+			return
+	inv["cage"] -= 1
+	place_cage("")
+
+func _toggle_pets_stay() -> void:
+	var any_follow := false
+	for pt in pets:
+		if is_instance_valid(pt) and not pt.stay:
+			any_follow = true
+	for pt in pets:
+		if not is_instance_valid(pt):
+			continue
+		if any_follow:
+			pt.stay = true
+			pt.roam = 4.0
+			pt.home = pt.global_position
+		else:
+			pt.stay = false
+	say(tx("Animalele rămân aici (în curtea ta)", "Pets stay here") if any_follow else tx("Animalele vin după tine", "Pets follow you"))
+
+func open_shop(mode := "") -> void:
+	shop_mode = mode
 	shop_open = true
 	_refresh_shop()
 	shop_panel.visible = true
@@ -1821,7 +1968,7 @@ func on_world_hit(collider: Object, shooter: Fighter, w: Dictionary) -> void:
 var build_prefab := 0  # 0 bloc, 1 casa, 2 drum
 
 func _try_place() -> void:
-	var need := 1 if build_prefab == 0 else (38 if build_prefab == 1 else 6)
+	var need := 1 if build_prefab == 0 else (38 if build_prefab == 1 else (6 if build_prefab == 2 else 5))
 	if inv[block_type] < need:
 		say(tx("N-ai destule materiale (trebuie %d). Taie copaci, sparge pietre (F) sau cumpără de la magazin." % need, "Not enough material (need %d). Chop trees, mine rocks (F) or buy at the shop." % need))
 		return
@@ -1845,8 +1992,10 @@ func _try_place() -> void:
 		fx = Vector3i(0, 0, int(signf(d.z)))
 		fz = Vector3i(1, 0, 0)
 	var n := 0
-	if build_prefab == 2:
+	if build_prefab == 2 or build_prefab == 3:
 		for i in 6:
+			if build_prefab == 3 and i == 2:
+				continue
 			if _put_block(cell + fx * i, block_type, false, creative):
 				n += 1
 	else:
@@ -1925,6 +2074,11 @@ func respawn(f: Fighter) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	super._unhandled_input(e)
+	if e is InputEventKey and e.pressed and not e.echo and not shop_open and player != null and player.alive and not player.driving:
+		if e.physical_keycode == KEY_K:
+			_capture_or_cage()
+		elif e.physical_keycode == KEY_J:
+			_toggle_pets_stay()
 	if build_mode and e is InputEventKey and e.pressed and not e.echo:
 		var bi: int = e.physical_keycode - KEY_1
 		if e.physical_keycode == KEY_L:
@@ -1935,8 +2089,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		if bi >= 0 and bi < ord.size():
 			block_type = ord[bi]
 		if e.physical_keycode == KEY_H:
-			build_prefab = (build_prefab + 1) % 3
-			say([tx("Mod: bloc câte unul", "Mode: single block"), tx("Mod: CASĂ întreagă (38 blocuri)", "Mode: whole HOUSE (38 blocks)"), tx("Mod: DRUM (6 blocuri)", "Mode: ROAD (6 blocks)")][build_prefab])
+			build_prefab = (build_prefab + 1) % 4
+			say([tx("Mod: bloc câte unul", "Mode: single block"), tx("Mod: CASĂ întreagă (38 blocuri)", "Mode: whole HOUSE (38 blocks)"), tx("Mod: DRUM (6 blocuri)", "Mode: ROAD (6 blocks)"), tx("Mod: GARD cu poartă (5 blocuri)", "Mode: FENCE with gate (5 blocks)")][build_prefab])
 
 func _spawn_vehicles() -> void:
 	var list := ["car", "moto", "taxi", "moto", "tank", "heli", "truck", "bus", "race", "bike", "scooter", "carriage", "police", "tractor", "ambulance", "firetruck"]
@@ -2020,6 +2174,9 @@ func _gen_chunk(cx: int, cz: int, light := false) -> void:
 		return
 	if world_id == "island":
 		return
+	if Vector2i(cx, cz) == Places.DRAGON:
+		Places.gen_dragon_forest(self, node)
+		return
 	var crng := RandomNumberGenerator.new()
 	crng.seed = hash(Vector3i(cx, cz, world_id.hash()))
 	var org := Vector2(cx * 140.0, cz * 140.0)
@@ -2036,6 +2193,16 @@ func _gen_chunk(cx: int, cz: int, light := false) -> void:
 		CharacterBuilder.box(node, Vector3(140.0, 0.045, 0.3), Color("fde047"), Vector3(org.x, 0.05, org.y))
 	if world_id == "town":
 		_street_lamps(node, org)
+	var resi := false
+	var fixed_stores: Array = []
+	if world_id == "town":
+		resi = (Vector2i(cx, cz) in [Vector2i(-1, 0), Vector2i(1, -1), Vector2i(-1, 1)]) or (not (cx == 0 and cz == 0) and crng.randf() < 0.3)
+		if cx == 0 and cz == 0:
+			fixed_stores = [[Vector2(27, -27), 0.0, "lidl"], [Vector2(-27, -27), 0.0, "kaufland"], [Vector2(27, 27), PI, "dedeman"], [Vector2(-45, 27), PI, "gym"], [Vector2(45, 27), PI, "petshop"]]
+			for fs in fixed_stores:
+				Places.build_store(self, org + fs[0], fs[1], fs[2])
+		if resi:
+			Places.gen_houses(self, node, org, crng)
 	var kinds: Array = theme.props
 	var step := 13.0 if world_id == "wild" else 18.0
 	var x := -70.0 + 7.0
@@ -2044,19 +2211,28 @@ func _gen_chunk(cx: int, cz: int, light := false) -> void:
 		while z < 70.0 - 5.0:
 			var lc := Vector2(x + crng.randf_range(-3, 3), z + crng.randf_range(-3, 3))
 			var skip := world_id == "town" and (absf(lc.x) < 9.0 or absf(lc.y) < 9.0)
+			if resi:
+				skip = true
+			for fs in fixed_stores:
+				if lc.distance_to(fs[0]) < 14.0:
+					skip = true
 			if world_id == "town" and cx == 0 and cz == 0 and absf(x + 27.0) < 1.0 and absf(z - 27.0) < 1.0:
 				_build_school(Vector2(-27.0, 27.0))
 				skip = true
 			if not skip and crng.randf() < 0.55:
 				var c := org + lc
 				var kind: String = kinds[crng.randi() % kinds.size()]
-				if world_id == "town" and kind == "building" and crng.randf() < 0.45:
+				if world_id == "town" and kind == "building":
 					var yaw := 0.0
 					if absf(lc.y) >= absf(lc.x):
 						yaw = PI if lc.y > 0 else 0.0
 					else:
 						yaw = -PI / 2 if lc.x > 0 else PI / 2
-					_build_enterable(c, (1 + crng.randi() % 3) if crng.randf() < 0.6 else (3 + crng.randi() % 4), yaw)
+					if crng.randf() < 0.14:
+						var sk: Array = Places.KINDS.keys()
+						Places.build_store(self, c, yaw, sk[crng.randi() % sk.size()])
+					else:
+						_build_enterable(c, (1 + crng.randi() % 3) if crng.randf() < 0.6 else (3 + crng.randi() % 4), yaw)
 				else:
 					if kind == "building" and world_id == "town":
 						_kenney_building(node, Vector3(c.x, 0, c.y), crng)
@@ -2480,6 +2656,8 @@ func _process(delta: float) -> void:
 			repair_car()
 		elif not p.driving and _nearest_bed() != null:
 			sleep_now()
+		elif not p.driving and not Places.store_at(self, p.global_position).is_empty():
+			_store_interact(Places.store_at(self, p.global_position))
 		elif near_shop and not p.driving:
 			open_shop()
 		elif in_school(p.global_position) and not p.driving and not quiz_open:
@@ -2551,6 +2729,17 @@ func _process(delta: float) -> void:
 		tips.append(tx("Ești pe munte! P: parapantă", "You are on the mountain! P: paraglider"))
 	if near_shop and not p.driving:
 		tips.append(tx("T: deschide magazinul", "T: open the shop"))
+	if not p.driving:
+		var stt := Places.store_at(self, p.global_position)
+		if not stt.is_empty():
+			if stt.kind == "gym":
+				tips.append(tx("T: fă sport (repetări: %d)", "T: work out (reps: %d)") % gym_reps)
+			else:
+				tips.append(tx("T: cumpără (", "T: shop (") + Places.KINDS[stt.kind].name + ")")
+	if inv.get("cage", 0) > 0 and not p.driving:
+		tips.append(tx("K: pune cușca (animalul tău din apropiere intră în ea; cu plasă prinzi animale sălbatice)", "K: place cage (a pet nearby goes in; with a net you catch wild animals)"))
+	if not pets.is_empty():
+		tips.append(tx("J: animalele rămân aici / vin după tine", "J: pets stay here / follow you"))
 	if not p.driving and _nearest_bed() != null:
 		if sin(day_t * TAU) < 0.0:
 			tips.append(tx("T: dormi până dimineața (", "T: sleep until morning (") + _fmt_time((1.0 - day_t) * DAY_LEN) + tx(" rămase)", " left)"))

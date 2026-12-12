@@ -9,6 +9,7 @@ const DEFS := {
 	"boar": {"hp": 80.0, "speed": 5.0, "drop": "meat", "qty": 3, "size": Vector3(0.8, 1.0, 1.3)},
 	"raptor": {"hp": 110.0, "speed": 8.5, "drop": "dino_meat", "qty": 4, "dino": true, "bite": 12.0, "size": Vector3(0.9, 1.5, 2.2)},
 	"trex": {"hp": 450.0, "speed": 6.5, "drop": "dino_meat", "qty": 12, "dino": true, "bite": 32.0, "size": Vector3(1.6, 3.4, 4.2)},
+	"dragon": {"hp": 320.0, "speed": 5.5, "drop": "dragon_meat", "qty": 10, "dragon": true, "bite": 30.0, "size": Vector3(2.2, 2.6, 4.2)},
 	"rabbit": {"hp": 20.0, "speed": 7.0, "drop": "meat", "qty": 1, "size": Vector3(0.4, 0.5, 0.6)},
 }
 
@@ -24,6 +25,8 @@ var angry_t := 0.0
 var aquatic := false
 var tail: Node3D
 var _t := 0.0
+var home := Vector3.ZERO
+var fire_t := 2.0
 
 func _ready() -> void:
 	def = DEFS[kind]
@@ -31,7 +34,7 @@ func _ready() -> void:
 	aquatic = def.get("aquatic", false)
 	add_to_group("creature")
 	collision_layer = Game.L_BODY
-	collision_mask = 0 if aquatic else Game.L_WORLD
+	collision_mask = 0 if aquatic else (Game.L_WORLD | 4 if def.get("dragon", false) else Game.L_WORLD)
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
 	bs.size = def.size
@@ -80,6 +83,26 @@ func _build() -> void:
 	var m := Node3D.new()
 	add_child(m)
 	match kind:
+		"dragon":
+			var dc: Color = [Color("15803d"), Color("b91c1c"), Color("6d28d9"), Color("0e7490")][randi() % 4]
+			B.sphere(m, 0.9, dc, Vector3(0, 1.6, 0.2), Vector3(1.0, 0.95, 2.1))
+			B.sphere(m, 0.8, dc.lightened(0.35), Vector3(0, 1.35, 0.1), Vector3(0.9, 0.6, 1.8))
+			B.sphere(m, 0.42, dc, Vector3(0, 2.3, -1.6), Vector3(1, 1.3, 1.0))
+			B.box(m, Vector3(0.75, 0.6, 1.1), dc, Vector3(0, 2.75, -2.2))
+			B.box(m, Vector3(0.6, 0.12, 0.8), Color("ef4444"), Vector3(0, 2.5, -2.3), Vector3.ZERO, true)
+			B.sphere(m, 0.09, Color("fde047"), Vector3(0.3, 2.95, -2.0))
+			B.sphere(m, 0.09, Color("fde047"), Vector3(-0.3, 2.95, -2.0))
+			B.cone(m, 0.12, 0.6, Color("fef3c7"), Vector3(0.28, 3.25, -1.8), Vector3(-0.4, 0, 0), 6)
+			B.cone(m, 0.12, 0.6, Color("fef3c7"), Vector3(-0.28, 3.25, -1.8), Vector3(-0.4, 0, 0), 6)
+			B.box(m, Vector3(3.0, 0.08, 1.8), dc.darkened(0.25), Vector3(1.9, 2.4, 0.2), Vector3(0, 0, 0.45))
+			B.box(m, Vector3(3.0, 0.08, 1.8), dc.darkened(0.25), Vector3(-1.9, 2.4, 0.2), Vector3(0, 0, -0.45))
+			for lx in [-0.7, 0.7]:
+				for lz in [-0.9, 1.1]:
+					B.box(m, Vector3(0.45, 1.1, 0.5), dc.darkened(0.15), Vector3(lx, 0.55, lz))
+			tail = Node3D.new()
+			tail.position = Vector3(0, 1.5, 1.9)
+			m.add_child(tail)
+			B.cone(tail, 0.5, 3.0, dc, Vector3(0, 0, 1.4), Vector3(PI / 2, 0, 0), 8)
 		"fish":
 			var cols := ["f97316", "3b82f6", "facc15", "ef4444", "22c55e"]
 			var c := Color(cols[randi() % cols.size()])
@@ -164,6 +187,9 @@ func _build() -> void:
 			B.sphere(m, 0.06, Color.WHITE, Vector3(0, 0.3, 0.3))
 
 func _new_target() -> void:
+	if def.get("dragon", false):
+		target = home + Vector3(randf_range(-38, 38), 0, randf_range(-38, 30))
+		return
 	if aquatic:
 		target = arena.random_water_point()
 	else:
@@ -183,6 +209,22 @@ func _physics_process(delta: float) -> void:
 	if def.get("hostile", false) and pl.alive and pl.in_water and pd < 28.0:
 		target = pl.global_position + Vector3(0, 0.6, 0)
 		chase = true
+	elif def.get("dragon", false) and pl.alive and pd < 50.0 and absf(pl.global_position.x - home.x) < 49.0 and absf(pl.global_position.z - home.z) < 49.0:
+		target = pl.global_position
+		chase = true
+		fire_t -= delta
+		if fire_t <= 0.0 and pd > 6.0 and pd < 42.0:
+			fire_t = randf_range(1.6, 3.0)
+			var fb := Fireball.new()
+			fb.arena = arena
+			var fwd := -global_basis.z
+			arena.add_child(fb)
+			fb.global_position = global_position + Vector3(0, 2.6, 0) + fwd * 2.4
+			var aim: Vector3 = pl.global_position + Vector3(0, 1.0, 0) - fb.global_position
+			fb.vel = aim.normalized() * 17.0
+			Game.play_sfx("hit", arena, global_position)
+		if pd < 6.0:
+			spd *= 0.3
 	elif def.get("dino", false) and pl.alive and pd < 70.0:
 		target = pl.global_position
 		chase = true
@@ -241,7 +283,7 @@ func _physics_process(delta: float) -> void:
 		if dir != Vector3.ZERO:
 			rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, delta * 8.0))
 		move_and_slide()
-		if def.get("dino", false) and bite_t <= 0.0 and pl.alive and pd < 2.6 + def.size.z * 0.3:
+		if (def.get("dino", false) or def.get("dragon", false)) and bite_t <= 0.0 and pl.alive and pd < 2.6 + def.size.z * 0.3:
 			bite_t = 1.2
 			pl.take_damage(def.bite, null)
 			Game.play_sfx("hit", arena, global_position)

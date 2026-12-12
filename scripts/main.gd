@@ -151,6 +151,12 @@ func _shots() -> void:
 			await get_tree().create_timer(0.6).timeout
 			get_viewport().get_texture().get_image().save_png(out + "tornado.png")
 			screen.active_mission = ""
+			for pl in [["store1", Vector3(27, 1, -8), 0.0], ["store2", Vector3(45, 1, 8), PI], ["dragon_gate", Vector3(0, 1, -72), 0.0], ["houses", Vector3(-140, 1, 4), 0.0]]:
+				screen.player.global_position = pl[1]
+				screen.player.yaw = pl[2]
+				screen.player.pitch = 0.05
+				await get_tree().create_timer(2.5).timeout
+				get_viewport().get_texture().get_image().save_png(out + pl[0] + ".png")
 			await get_tree().create_timer(0.3).timeout
 			screen.day_t = 0.76
 			screen.player.global_position = Vector3(10, 1, 40)
@@ -951,6 +957,40 @@ func _selftest() -> void:
 			print("  pets=", w.pets.size())
 			var wk: Walker = get_tree().get_nodes_in_group("creature").filter(func(c): return c is Walker)[0]
 			print("  walker anim=", wk.anim != null, " cur=", wk.cur_anim)
+			w.force_exit_car()
+			w.player.global_position = Vector3(27, 1.0, -27)
+			for i in 6:
+				await get_tree().physics_frame
+			var stt := Places.store_at(w, w.player.global_position)
+			print("  store=", stt.get("kind", "none"), " stores=", w.stores.size(), " beds=", w.beds.size(), " pos=", w.player.global_position)
+			for sd in w.stores:
+				print("   store ", sd.kind, " ", sd.c, " valid=", is_instance_valid(sd.node))
+			w.shop_mode = "lidl"
+			w._refresh_shop()
+			print("  lidl shop items=", w.shop_box.get_child_count())
+			w.shop_mode = "petshop"
+			w._refresh_shop()
+			w.shop_mode = ""
+			w.thirst = 80.0
+			w.hunger = 80.0
+			w._store_interact({"kind": "gym"})
+			print("  gym reps=", w.gym_reps)
+			w.inv["cage"] = 2
+			w._adopt_pet("dog")
+			await get_tree().physics_frame
+			w._capture_or_cage()
+			w.place_cage("lion")
+			await get_tree().physics_frame
+			print("  cages=", get_tree().get_nodes_in_group("cage").size(), " cage left=", w.inv["cage"])
+			w._toggle_pets_stay()
+			var drs := get_tree().get_nodes_in_group("creature").filter(func(c): return c is Creature and c.kind == "dragon")
+			print("  dragons=", drs.size())
+			if drs.size() > 0:
+				w.player.global_position = Vector3(0, 1.0, -140 + 44) + Vector3(0, 0, 0)
+				drs[0].global_position = Vector3(0, 0.3, -140 + 15)
+				for i in 200:
+					await get_tree().physics_frame
+				print("  fireballs hit? hp=", w.player.hp, " dragon z=", drs[0].global_position.z)
 	# fotbal
 	start_football({"a": 0, "b": 2})
 	await get_tree().process_frame

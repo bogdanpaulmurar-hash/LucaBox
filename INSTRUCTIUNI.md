@@ -141,3 +141,13 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 - **Fotbal ⚽** (meniu principal): alegi echipa ta și adversarul (România, Brazilia, Argentina, Germania, Franța, Spania, Italia, Anglia), 5 contra 5, 2 reprize de 2 minute, portari, goluri cu plasă.
 - Taste (afișate și în joc, pe marginea stângă): WASD mișcare, Shift sprint, F sau click = șut (ține apăsat = mai tare), E pasă, Q alunecare, V fentă, R roulette, C lob, Spațiu sare, **în aer + F lângă minge = foarfecă**, Tab schimbă jucătorul, Esc pauză.
 - Vocile oamenilor din oraș vorbesc doar în română (dacă Windows nu are voce de română, rămân tăcuți; se instalează din Setări Windows > Limbă > Română > Vorbire).
+
+## Nou în 0.26.0 (lumea Oraș)
+- **Magazine în care intri** (în centrul orașului, lângă start, plus în alte cartiere): Lidl (mâncare), Kaufland (mâncare + echipament), Dedeman (materiale de construcție), Magazin de animale. Intri pe ușă și apeși **T** înăuntru ca să cumperi.
+- **Sala de sport** (stânga-jos de start, vizavi de școală): înăuntru apeși **T** pentru o repetare. La fiecare 10 repetări ai viață maximă +10. Misiune: „Sportivul”.
+- **Toate clădirile au ușa deschisă** acum, se poate intra în toate; unele sunt magazine.
+- **Cartiere de case** (de ex. la vest de start): fiecare casă are curte cu gard și poartă, canapea, pat (dormi cu T noaptea), bucătărie. Poți construi gard cu B apoi H (mod „GARD cu poartă”).
+- **Pădurea dragonilor** (la nord de start, cam 90 m, poartă magică mov): doar tu intri, dragonii nu pot ieși. Scuipă foc, îi poți vâna (carne de dragon se vinde 60). Misiune: „Vânătorul de dragoni”.
+- **Magazinul de animale**: animale de casă (câine, pisică, iepuraș, purcel, vulpe, panda, maimuță, pinguin) și sălbatice (leu, tigru, elefant, girafă) care vin într-o cușcă. Accesorii: **cușcă** și **plasă**.
+- **K**: pui o cușcă în fața ta (animalul tău din apropiere intră în ea); cu plasă + cușcă prinzi căprioare, mistreți, iepuri sălbatici și îi pui în cușcă. **J**: animalele tale rămân în curte / vin după tine.
+- Notă: cuștile și animalele din ele nu se salvează încă între sesiuni.
