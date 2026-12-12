@@ -54,16 +54,37 @@ static func tint(n: Node, cols: Dictionary) -> void:
 				d.albedo_color = cols[m.resource_name]
 				mi.set_surface_override_material(i, d)
 
+const ANIMALS := {"Deer": 1.7, "Husky": 0.75, "ShibaInu": 0.6, "Fox": 0.55, "Wolf": 0.85, "Horse": 1.9, "Cow": 1.4, "Bull": 1.45, "Alpaca": 1.6, "Donkey": 1.3}
+
+static func load_animal(name: String, height := -1.0) -> Node3D:
+	var ps = load("res://assets/animals/%s.gltf" % name)
+	if ps == null:
+		return null
+	var n: Node3D = ps.instantiate()
+	var h: float = height if height > 0.0 else ANIMALS.get(name, 1.0)
+	n.scale = Vector3.ONE * (h / model_height(n))
+	n.rotation.y = PI
+	var ap := n.find_child("AnimationPlayer", true, false)
+	if ap is AnimationPlayer:
+		var lib := (ap as AnimationPlayer).get_animation_library("")
+		for an in ["Walk", "Gallop", "Idle"]:
+			if lib.has_animation(an):
+				lib.get_animation(an).loop_mode = Animation.LOOP_LINEAR
+		for pair in [["Walk", "walk"], ["Gallop", "run"], ["Idle", "idle"], ["Death", "die"]]:
+			if lib.has_animation(pair[0]) and not lib.has_animation(pair[1]):
+				lib.add_animation(pair[1], lib.get_animation(pair[0]).duplicate())
+	return n
+
 static func alias_anims(ap: AnimationPlayer) -> void:
 	var lib := ap.get_animation_library("")
 	if lib == null:
 		return
-	for pair in [["Walk", "walk"], ["Run", "sprint"], ["Idle", "idle"], ["Death", "die"], ["Idle", "holding-both"]]:
-		if lib.has_animation(pair[0]) and not lib.has_animation(pair[1]):
-			lib.add_animation(pair[1], lib.get_animation(pair[0]))
 	for an in ["Walk", "Run", "Idle"]:
 		if lib.has_animation(an):
 			lib.get_animation(an).loop_mode = Animation.LOOP_LINEAR
+	for pair in [["Walk", "walk"], ["Run", "sprint"], ["Idle", "idle"], ["Death", "die"], ["Idle", "holding-both"]]:
+		if lib.has_animation(pair[0]) and not lib.has_animation(pair[1]):
+			lib.add_animation(pair[1], lib.get_animation(pair[0]).duplicate())
 const SKINS := ["f2c6a0", "e0ac7e", "c68642", "8d5524", "ffdbb4", "a86b3c"]
 const HAIR_COLS := ["2b1b10", "5a3825", "111111", "c9a14a", "8a3b12", "d8d8d8"]
 const HEAD_COLORS := {

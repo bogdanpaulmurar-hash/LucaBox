@@ -11,8 +11,8 @@ const SHOP_GROUPS := [
 	["Echipament", "Gear", [["armor", 1, 60], ["boots", 1, 45], ["dmg1", 1, 120], ["dmg2", 1, 300]]],
 ]
 const PET_GROUPS := [
-	["Animale de casă", "House pets", [["pet_dog", 1, 70], ["pet_cat", 1, 60], ["pet_bunny", 1, 40], ["pet_pig", 1, 50], ["pet_fox", 1, 120], ["pet_panda", 1, 200], ["pet_monkey", 1, 150], ["pet_penguin", 1, 150]]],
-	["Animale sălbatice (vin într-o cușcă)", "Wild animals (come in a cage)", [["pet_lion", 1, 400], ["pet_tiger", 1, 400], ["pet_elephant", 1, 500], ["pet_giraffe", 1, 450]]],
+	["Animale de casă", "House pets", [["pet_husky", 1, 80], ["pet_shiba", 1, 70], ["pet_horse", 1, 250], ["pet_cow", 1, 120], ["pet_alpaca", 1, 140], ["pet_donkey", 1, 110], ["pet_cat", 1, 60], ["pet_bunny", 1, 40], ["pet_pig", 1, 50], ["pet_fox", 1, 120], ["pet_panda", 1, 200], ["pet_monkey", 1, 150], ["pet_penguin", 1, 150]]],
+	["Animale sălbatice (vin într-o cușcă)", "Wild animals (come in a cage)", [["pet_wolf", 1, 300], ["pet_lion", 1, 400], ["pet_tiger", 1, 400], ["pet_elephant", 1, 500], ["pet_giraffe", 1, 450]]],
 	["Accesorii", "Accessories", [["cage", 1, 40], ["net", 1, 30]]],
 ]
 const SELL_PRICES := {"meat": 8, "fish": 5, "shark_meat": 25, "wood": 1, "stone": 1, "brick": 1, "glass": 1, "metal": 3, "concrete": 1, "asphalt": 1, "space_rock": 20, "dino_meat": 18, "dragon_meat": 60}
@@ -33,7 +33,7 @@ const ITEM_NAMES := {
 	"asphalt": ["Asfalt", "Asphalt"], "space_rock": ["Rocă spațială", "Space rock"], "armor": ["Armură (+50 viață)", "Armor (+50 health)"],
 	"boots": ["Bocanci de alergat", "Running boots"],
 	"dragon_meat": ["Carne de dragon", "Dragon meat"], "cage": ["Cușcă pentru animale", "Animal cage"], "net": ["Plasă de capturat animale", "Capture net"],
-	"pet_dog": ["Câine", "Dog"], "pet_cat": ["Pisică", "Cat"], "pet_bunny": ["Iepuraș", "Bunny"], "pet_pig": ["Purcel", "Piglet"], "pet_fox": ["Vulpe", "Fox"], "pet_panda": ["Panda", "Panda"], "pet_monkey": ["Maimuță", "Monkey"], "pet_penguin": ["Pinguin", "Penguin"],
+	"pet_dog": ["Câine", "Dog"], "pet_husky": ["Husky", "Husky"], "pet_shiba": ["Shiba Inu", "Shiba Inu"], "pet_horse": ["Cal", "Horse"], "pet_cow": ["Vacă", "Cow"], "pet_alpaca": ["Alpaca", "Alpaca"], "pet_donkey": ["Măgar", "Donkey"], "pet_wolf": ["Lup (sălbatic, în cușcă)", "Wolf (wild, caged)"], "pet_cat": ["Pisică", "Cat"], "pet_bunny": ["Iepuraș", "Bunny"], "pet_pig": ["Purcel", "Piglet"], "pet_fox": ["Vulpe", "Fox"], "pet_panda": ["Panda", "Panda"], "pet_monkey": ["Maimuță", "Monkey"], "pet_penguin": ["Pinguin", "Penguin"],
 	"pet_lion": ["Leu (sălbatic, în cușcă)", "Lion (wild, caged)"], "pet_tiger": ["Tigru (sălbatic, în cușcă)", "Tiger (wild, caged)"], "pet_elephant": ["Elefant (în cușcă)", "Elephant (caged)"], "pet_giraffe": ["Girafă (în cușcă)", "Giraffe (caged)"],
 }
 
@@ -568,7 +568,7 @@ func open_map() -> void:
 var pets: Array = []
 
 func _adopt_pet(want := "") -> void:
-	var kinds := ["cat", "dog", "bunny", "fox", "panda", "lion", "tiger", "pig", "penguin", "monkey"]
+	var kinds := ["cat", "husky", "bunny", "fox", "panda", "lion", "tiger", "pig", "penguin", "monkey", "shiba", "horse"]
 	var k: String = want if want != "" else kinds[rng.randi() % kinds.size()]
 	var pt := Pet.new()
 	pt.kind = k
@@ -1759,7 +1759,7 @@ func _refresh_shop() -> void:
 					_adopt_pet()
 				elif k.begins_with("pet_"):
 					var pk := k.substr(4)
-					if pk in ["lion", "tiger", "elephant", "giraffe"]:
+					if pk in ["lion", "tiger", "elephant", "giraffe", "wolf"]:
 						if inv["cage"] > 0:
 							inv["cage"] -= 1
 							place_cage(pk)
@@ -1880,7 +1880,7 @@ func _capture_or_cage() -> void:
 					bd = d
 					best = c
 		if best != null:
-			var map := {"deer": "deer", "boar": "hog", "rabbit": "bunny"}
+			var map := {"deer": "deer", "boar": "hog", "rabbit": "fox"}
 			var pk: String = map[best.kind]
 			best.queue_free()
 			inv["net"] -= 1

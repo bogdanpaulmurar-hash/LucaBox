@@ -45,10 +45,19 @@ func _ready() -> void:
 	_t = randf() * 6.0
 
 const KGLB := {"deer": ["deer", 1.7], "boar": ["hog", 1.3], "rabbit": ["bunny", 0.6], "fish": ["fish", 0.9]}
+const NEWSKIN := {"deer": ["Deer", 1.7], "boar": ["Bull", 1.4], "rabbit": ["Fox", 0.55]}
 var kanim: AnimationPlayer
 var kcur := ""
 
 func _build_kenney() -> bool:
+	if NEWSKIN.has(kind):
+		var an: Node3D = CharacterBuilder.load_animal(NEWSKIN[kind][0], NEWSKIN[kind][1])
+		if an != null:
+			add_child(an)
+			var ap0 := an.find_child("AnimationPlayer", true, false)
+			if ap0 is AnimationPlayer:
+				kanim = ap0
+			return true
 	if not KGLB.has(kind):
 		return false
 	var ps = load("res://assets/kenney/pets/animal-%s.glb" % KGLB[kind][0])
@@ -70,6 +79,8 @@ func _kplay() -> void:
 	if kanim == null:
 		return
 	var want := "walk" if velocity.length() > 0.6 else "idle"
+	if velocity.length() > 4.5 and kanim.has_animation("run"):
+		want = "run"
 	if kind == "fish":
 		want = "walk" if kanim.has_animation("walk") else "idle"
 	if want != kcur and kanim.has_animation(want):

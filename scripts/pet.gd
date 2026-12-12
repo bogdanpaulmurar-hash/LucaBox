@@ -14,12 +14,17 @@ var _wt := 0.0
 var _wtarget := Vector3.ZERO
 
 func _ready() -> void:
-	var ps = load("res://assets/kenney/pets/animal-%s.glb" % kind)
-	if ps == null:
-		return
-	var n: Node3D = ps.instantiate()
-	n.scale = Vector3.ONE * 0.9
-	n.rotation.y = PI
+	var newmap := {"dog": "Husky", "husky": "Husky", "shiba": "ShibaInu", "fox": "Fox", "wolf": "Wolf", "horse": "Horse", "cow": "Cow", "alpaca": "Alpaca", "donkey": "Donkey", "deer": "Deer", "hog": "Bull"}
+	var n: Node3D = null
+	if newmap.has(kind):
+		n = CharacterBuilder.load_animal(newmap[kind])
+	if n == null:
+		var ps = load("res://assets/kenney/pets/animal-%s.glb" % kind)
+		if ps == null:
+			return
+		n = ps.instantiate()
+		n.scale = Vector3.ONE * 0.9
+		n.rotation.y = PI
 	add_child(n)
 	var ap := n.find_child("AnimationPlayer", true, false)
 	if ap is AnimationPlayer:

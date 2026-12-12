@@ -154,3 +154,10 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 
 ## Nou în 0.26.1
 - Sugestiile de taste (ce poți face acum) apar într-un panou mic în colțul din dreapta-sus, nu mai stau jos. Apar când ești lângă o ușă deschisă, lângă pat, magazin, sală, mașină, în modul de construcție etc.
+
+## Nou în 0.27.0 (grafică nouă din pachetele tale)
+- **Personaje noi** (pachetul Quaternius): jucătorul, boții, trecătorii și fotbaliștii folosesc acum modele mai realiste, animate (mers, alergat, moarte). Poți alege aspectul la „Personajul meu” > „Aspect” (casual, costum, muncitor, soldat, doctor, bucătar, cowboy, ninja, pirat, viking, cavaler). Culorile pielii, tricoului, pantalonilor și părului se aplică pe modelul nou.
+- Fotbaliștii au tricourile în culorile echipei.
+- **Animale noi**: căprioară, taur (în loc de mistreț), vulpe; la magazinul de animale: husky, shiba, cal, vacă, alpaca, măgar, lup (sălbatic, în cușcă).
+- Modelele vechi de oameni (Kenney) au fost șterse din joc. Capul de animal rămâne pe corpul „Clasic” (cuburi), pentru că animalele noi nu au capete separate.
+- Folderul `assets/incoming` conține pachetele neintegrate încă (oraș, arme, mașini); e ignorat de Godot și nu intră în joc.
