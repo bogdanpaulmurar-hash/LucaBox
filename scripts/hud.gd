@@ -116,12 +116,12 @@ func _ready() -> void:
 	# jos stanga
 	var bl := VBoxContainer.new()
 	bl.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	bl.position = Vector2(24, -190)
+	bl.position = Vector2(16, -80)
 	root.add_child(bl)
-	hp_label = _lbl("100", 38, Color("86efac"))
+	hp_label = _lbl("100", 22, Color("86efac"))
 	bl.add_child(hp_label)
 	hp_bar = ProgressBar.new()
-	hp_bar.custom_minimum_size = Vector2(380, 30)
+	hp_bar.custom_minimum_size = Vector2(230, 14)
 	hp_bar.show_percentage = false
 	var fg := StyleBoxFlat.new()
 	fg.bg_color = Color("22c55e")
@@ -133,9 +133,9 @@ func _ready() -> void:
 	hp_bar.add_theme_stylebox_override("background", bg)
 	bl.add_child(hp_bar)
 	# jos dreapta
-	ammo_label = _lbl("", 30)
+	ammo_label = _lbl("", 22)
 	ammo_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	ammo_label.position = Vector2(-330, -60)
+	ammo_label.position = Vector2(-330, -44)
 	ammo_label.custom_minimum_size = Vector2(310, 0)
 	ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	root.add_child(ammo_label)
@@ -145,12 +145,12 @@ func _ready() -> void:
 	weapons_label.scroll_active = false
 	weapons_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	weapons_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	weapons_label.position = Vector2(-250, -330)
-	weapons_label.custom_minimum_size = Vector2(230, 0)
-	weapons_label.add_theme_font_size_override("normal_font_size", 16)
+	weapons_label.position = Vector2(-150, -470)
+	weapons_label.custom_minimum_size = Vector2(140, 0)
+	weapons_label.add_theme_font_size_override("normal_font_size", 13)
 	weapons_label.add_theme_constant_override("outline_size", 6)
 	weapons_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	weapons_label.add_theme_font_size_override("bold_font_size", 18)
+	weapons_label.add_theme_font_size_override("bold_font_size", 15)
 	root.add_child(weapons_label)
 	center_label = _lbl("", 26, Color("fde68a"))
 	center_label.set_anchors_preset(Control.PRESET_CENTER_TOP)

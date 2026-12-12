@@ -301,7 +301,12 @@ func _boat_physics(delta: float) -> void:
 	else:
 		velocity.y -= 24.0 * delta
 	move_and_slide()
-	if get_slide_collision_count() > 0 and absf(speed) > 6.0:
+	var b_hit := false
+	for bi in get_slide_collision_count():
+		var bn := get_slide_collision(bi).get_normal()
+		if absf(bn.y) < 0.5:
+			b_hit = true
+	if b_hit and absf(speed) > 6.0:
 		take_damage(absf(speed) * 0.5)
 		speed *= 0.4
 	rotation.z = lerpf(rotation.z, -st * 0.15 * clampf(speed / max_speed, 0.0, 1.0), minf(1.0, delta * 3.0))
@@ -365,7 +370,12 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y -= 24.0 * delta
 	move_and_slide()
-	if get_slide_collision_count() > 0 and absf(speed) > 4.0:
+	var wall_hit := false
+	for ci in get_slide_collision_count():
+		var cn := get_slide_collision(ci).get_normal()
+		if absf(cn.y) < 0.5 and cn.dot(-global_basis.z) < -0.35:
+			wall_hit = true
+	if wall_hit and absf(speed) > 4.0:
 		if absf(speed) > 10.0:
 			take_damage((absf(speed) - 10.0) * 1.3)
 		speed *= 0.4

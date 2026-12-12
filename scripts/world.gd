@@ -164,11 +164,11 @@ func _bar_row(parent: Control, key: String, col: Color) -> void:
 
 func _build_panel(root: Control) -> void:
 	var pan := PanelContainer.new()
-	pan.position = Vector2(16, 96)
+	pan.position = Vector2(12, 56)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.06, 0.12, 0.62)
+	sb.bg_color = Color(0.03, 0.06, 0.12, 0.45)
 	sb.set_corner_radius_all(10)
-	sb.set_content_margin_all(10)
+	sb.set_content_margin_all(7)
 	pan.add_theme_stylebox_override("panel", sb)
 	pan.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var vb := VBoxContainer.new()
@@ -198,8 +198,8 @@ func _build_panel(root: Control) -> void:
 		var cell := HBoxContainer.new()
 		cell.add_theme_constant_override("separation", 6)
 		cell.add_child(_icon(it[1]))
-		var l := _lbl(16, Color("e2e8f0"))
-		l.custom_minimum_size = Vector2(95, 0)
+		var l := _lbl(14, Color("e2e8f0"))
+		l.custom_minimum_size = Vector2(80, 0)
 		cell.add_child(l)
 		grid.add_child(cell)
 		hud_w["inv_" + it[0]] = l
@@ -249,6 +249,7 @@ func _update_panel() -> void:
 	h.coins.text = "%d %s" % [coins, tx("monede", "coins")]
 	for k in ["meat", "fish", "shark_meat", "bread", "wood", "stone", "bottle", "pizza", "brick", "glass", "metal", "concrete", "asphalt", "space_rock", "dino_meat"]:
 		h["inv_" + k].text = "%s %d" % [item_name(k), inv[k]]
+		h["inv_" + k].get_parent().visible = inv[k] > 0 or k == "bottle"
 	var mm := get_mission(active_mission)
 	h.mission_box.visible = not mm.is_empty()
 	if not mm.is_empty():
@@ -985,7 +986,7 @@ func _ready() -> void:
 	_build_ui()
 	_build_airport_sign()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	hud.show_center(tx("T la magazin (acolo primești misiuni), F cuțit, C mănâncă, X bea, B construiește", "T shop (get missions there), F knife, C eat, X drink, B build"), 8.0)
+	hud.show_center(tx("T la magazin (acolo primești misiuni), F cuțit, 0 pumni, M harta, C mănâncă, X bea, B construiește", "T shop (get missions there), F knife, 0 fists, M map, C eat, X drink, B build"), 8.0)
 
 # ---------- teren ----------
 func _mat(c: Color) -> StandardMaterial3D:
@@ -1198,14 +1199,14 @@ func _furnish(body: StaticBody3D, f: int, H: float) -> void:
 	var c: Color = pal[(f + rng.randi()) % pal.size()]
 	var wood := Color("8b5a2b")
 	# covor
-	B.box(body, Vector3(3.4, 0.03, 2.6), c.lightened(0.35), Vector3(0, y0 + 0.02, 1.2))
+	B.box(body, Vector3(3.4, 0.03, 2.6), c.lightened(0.35), Vector3(0, y0 + 0.02, -0.6))
 	# canapea
-	_wbox(body, Vector3(2.4, 0.5, 0.9), Vector3(0, y0 + 0.25, 3.4), c)
-	_wbox(body, Vector3(2.4, 0.55, 0.2), Vector3(0, y0 + 0.55, 3.9), c.darkened(0.2))
+	_wbox(body, Vector3(2.4, 0.5, 0.9), Vector3(0, y0 + 0.25, 0.2), c)
+	_wbox(body, Vector3(2.4, 0.55, 0.2), Vector3(0, y0 + 0.55, 0.7), c.darkened(0.2))
 	for sx in [-1.2, 1.2]:
-		_wbox(body, Vector3(0.2, 0.35, 0.9), Vector3(sx, y0 + 0.5, 3.4), c.darkened(0.2))
+		_wbox(body, Vector3(0.2, 0.35, 0.9), Vector3(sx, y0 + 0.5, 0.2), c.darkened(0.2))
 	# masa
-	_wbox(body, Vector3(1.2, 0.4, 0.7), Vector3(0, y0 + 0.2, 1.8), wood)
+	_wbox(body, Vector3(1.2, 0.4, 0.7), Vector3(0, y0 + 0.2, -1.5), wood)
 	# TV
 	_wbox(body, Vector3(2.0, 0.5, 0.5), Vector3(0, y0 + 0.25, -4.5), wood.darkened(0.3))
 	B.box(body, Vector3(1.4, 0.8, 0.07), Color("0f172a"), Vector3(0, y0 + 0.95, -4.55))
@@ -1246,6 +1247,68 @@ func _win(body: Node3D, size: Vector3, pos: Vector3) -> void:
 	var g := CharacterBuilder.box(body, size, Color.WHITE, pos)
 	g.material_override = win_mat
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+var glow_mat: StandardMaterial3D
+
+func _street_lamps(node: Node3D, org: Vector2) -> void:
+	if glow_mat == null:
+		glow_mat = StandardMaterial3D.new()
+		glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow_mat.albedo_color = Color(1.0, 0.9, 0.55, 0.0)
+		glow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glow_mat.disable_fog = true
+	var B := CharacterBuilder
+	var pole := Color("3f3f46")
+	var i := 0
+	var t := -60.0
+	while t <= 60.0:
+		if absf(t) > 8.0:
+			var side := 4.6 if i % 2 == 0 else -4.6
+			for axis in 2:
+				var pos := Vector3(org.x + side, 0, org.y + t) if axis == 0 else Vector3(org.x + t, 0, org.y + side)
+				var sb := StaticBody3D.new()
+				sb.collision_layer = Game.L_WORLD
+				var cs := CollisionShape3D.new()
+				var bs := CylinderShape3D.new()
+				bs.radius = 0.15
+				bs.height = 5.0
+				cs.shape = bs
+				cs.position.y = 2.5
+				sb.add_child(cs)
+				B.cyl(sb, 0.08, 5.0, pole, Vector3(0, 2.5, 0))
+				var arm := 0.9 if side < 0.0 else -0.9
+				if axis == 0:
+					B.box(sb, Vector3(0.9, 0.08, 0.08), pole, Vector3(arm * 0.5, 5.0, 0))
+					var head := B.sphere(sb, 0.28, Color.WHITE, Vector3(arm, 4.9, 0), Vector3(1, 0.6, 1))
+					head.material_override = win_mat if win_mat != null else B.mat(Color("fde68a"), true)
+					var g := MeshInstance3D.new()
+					var gm := CylinderMesh.new()
+					gm.top_radius = 5.0
+					gm.bottom_radius = 5.0
+					gm.height = 0.02
+					g.mesh = gm
+					g.material_override = glow_mat
+					g.position = Vector3(arm * 1.0, -pos.y + 0.07, 0)
+					g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					sb.add_child(g)
+				else:
+					B.box(sb, Vector3(0.08, 0.08, 0.9), pole, Vector3(0, 5.0, arm * 0.5))
+					var head2 := B.sphere(sb, 0.28, Color.WHITE, Vector3(0, 4.9, arm), Vector3(1, 0.6, 1))
+					head2.material_override = win_mat if win_mat != null else B.mat(Color("fde68a"), true)
+					var g2 := MeshInstance3D.new()
+					var gm2 := CylinderMesh.new()
+					gm2.top_radius = 5.0
+					gm2.bottom_radius = 5.0
+					gm2.height = 0.02
+					g2.mesh = gm2
+					g2.material_override = glow_mat
+					g2.position = Vector3(0, 0.07, arm * 1.0)
+					g2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					sb.add_child(g2)
+				node.add_child(sb)
+				sb.global_position = pos
+		t += 22.0
+		i += 1
 
 func _build_enterable(center: Vector2, floors: int, yaw: float) -> void:
 	var W := 12.0
@@ -1465,8 +1528,9 @@ func _build_ui() -> void:
 	mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(mode_label)
 	tip_label = _lbl(16, Color("86efac"))
-	tip_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	tip_label.position = Vector2(24, 438)
+	tip_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	tip_label.position = Vector2(12, -130)
+	tip_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	tip_label.custom_minimum_size = Vector2(430, 0)
 	tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1846,6 +1910,8 @@ func _gen_chunk(cx: int, cz: int, light := false) -> void:
 		CharacterBuilder.box(node, Vector3(140.0, 0.04, 7.0), Color("52525b"), Vector3(org.x, 0.03, org.y)).material_override = _wall_mat(Color("52525b"))
 		CharacterBuilder.box(node, Vector3(0.3, 0.045, 140.0), Color("fde047"), Vector3(org.x, 0.05, org.y))
 		CharacterBuilder.box(node, Vector3(140.0, 0.045, 0.3), Color("fde047"), Vector3(org.x, 0.05, org.y))
+	if world_id == "town":
+		_street_lamps(node, org)
 	var kinds: Array = theme.props
 	var step := 13.0 if world_id == "wild" else 18.0
 	var x := -70.0 + 7.0
@@ -2154,6 +2220,8 @@ func _update_sky(delta: float) -> void:
 	# ferestrele se aprind noaptea
 	if win_mat != null:
 		win_mat.emission_energy_multiplier = lerpf(1.6, 0.1, day)
+	if glow_mat != null:
+		glow_mat.albedo_color.a = (1.0 - day) * 0.3
 
 var beacon: Node3D
 var beacon_done := 0

@@ -144,6 +144,12 @@ func _shots() -> void:
 			get_viewport().get_texture().get_image().save_png(out + "tornado.png")
 			screen.active_mission = ""
 			await get_tree().create_timer(0.3).timeout
+			screen.day_t = 0.76
+			screen.player.global_position = Vector3(10, 1, 40)
+			screen.player.yaw = 0.0
+			screen.player.pitch = 0.1
+			await get_tree().create_timer(2.0).timeout
+			get_viewport().get_texture().get_image().save_png(out + "lamps.png")
 			screen.day_t = 0.3
 			screen.player.global_position = Vector3(0, 1600, 0)
 			screen.player.pitch = -0.5
@@ -835,6 +841,27 @@ func _selftest() -> void:
 					await get_tree().physics_frame
 			print("  checkpoints=", w.stats.get("checkpoint", 0))
 			w.active_mission = ""
+			var bld: Array = []
+			for b in w.get_tree().get_nodes_in_group("none"):
+				pass
+			var stack: Array = [w]
+			while stack.size() > 0 and bld.size() < 6:
+				var nd: Node = stack.pop_back()
+				if nd is StaticBody3D and nd.has_meta("building"):
+					bld.append(nd)
+				for ch in nd.get_children():
+					stack.append(ch)
+			for b in bld:
+				var start: Vector3 = b.global_transform * Vector3(0, 0.1, 8.0)
+				w.player.global_position = start
+				await get_tree().physics_frame
+				var dirw: Vector3 = -b.global_basis.z
+				var fin := Vector3.ZERO
+				for i in 40:
+					var col = w.player.move_and_collide(dirw * 0.3)
+					await get_tree().physics_frame
+				fin = b.to_local(w.player.global_position)
+				print("  door test local=", fin, " (inside if z<5)")
 			w._adopt_pet()
 			await get_tree().physics_frame
 			print("  pets=", w.pets.size())

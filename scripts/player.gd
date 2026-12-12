@@ -52,6 +52,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			if not chute:
 				glide = arena.has_method("on_mountain") and arena.on_mountain(global_position)
 			set_chute(not chute)
+		if e.physical_keycode == KEY_0 or e.physical_keycode == KEY_KP_0:
+			equip(Weapons.LIST.size() - 2)
 		var n: int = e.physical_keycode - KEY_1
 		if n >= 0 and n < 9 and n < Weapons.LIST.size():
 			equip(n)

@@ -114,3 +114,11 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 
 ## Nou în 0.19.0
 - Căprioarele, mistreții, iepurii și peștii sunt acum modele animate (merg, stau, înoată).
+
+## Nou în 0.20.0
+- **Mașinile erau încetinite** de o greșeală (se frânau la fiecare contact cu solul). Acum merg la viteza reală (mașina 216 km/h, cursă 342 km/h).
+- **Blocurile**: canapeaua nu mai blochează ușa.
+- **Stâlpi de iluminat** pe drumurile orașului (luminează noaptea).
+- **Pumni**: tasta **0**. Arme noi: Kalașnikov, Pușcă de Elită, Plasmă, Railgun, Lansator Dublu, RPG Rapid, Bazooka Uriașă, Pușcă Automată (roata mouse-ului sau Q/E).
+- **Harta lumii**: tasta **M**.
+- Ecran: viața mai mică, panou compact (arată doar ce ai), lista de arme în dreapta.
