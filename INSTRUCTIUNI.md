@@ -151,3 +151,6 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 - **Magazinul de animale**: animale de casă (câine, pisică, iepuraș, purcel, vulpe, panda, maimuță, pinguin) și sălbatice (leu, tigru, elefant, girafă) care vin într-o cușcă. Accesorii: **cușcă** și **plasă**.
 - **K**: pui o cușcă în fața ta (animalul tău din apropiere intră în ea); cu plasă + cușcă prinzi căprioare, mistreți, iepuri sălbatici și îi pui în cușcă. **J**: animalele tale rămân în curte / vin după tine.
 - Notă: cuștile și animalele din ele nu se salvează încă între sesiuni.
+
+## Nou în 0.26.1
+- Sugestiile de taste (ce poți face acum) apar într-un panou mic în colțul din dreapta-sus, nu mai stau jos. Apar când ești lângă o ușă deschisă, lângă pat, magazin, sală, mașină, în modul de construcție etc.

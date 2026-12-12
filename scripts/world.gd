@@ -1460,6 +1460,7 @@ func _build_enterable(center: Vector2, floors: int, yaw: float, store_kind := ""
 	body.position = Vector3(center.x, 0, center.y)
 	body.rotation.y = yaw
 	body.set_meta("building", true)
+	body.add_to_group("building")
 	if store_kind != "":
 		stores.append({"node": body, "c": center, "yaw": yaw, "kind": store_kind})
 	(prop_parent if prop_parent != null else self).add_child(body)
@@ -1673,12 +1674,13 @@ func _build_ui() -> void:
 	mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(mode_label)
 	tip_label = _lbl(16, Color("86efac"))
-	tip_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	tip_label.position = Vector2(12, -130)
-	tip_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	tip_label.custom_minimum_size = Vector2(430, 0)
+	tip_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	tip_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	tip_label.position = Vector2(-380, 78)
+	tip_label.custom_minimum_size = Vector2(360, 0)
+	tip_label.size = Vector2(360, 10)
 	tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var tsb := StyleBoxFlat.new()
 	tsb.bg_color = Color(0.04, 0.08, 0.12, 0.55)
 	tsb.set_corner_radius_all(8)
@@ -2690,6 +2692,19 @@ func _process(delta: float) -> void:
 	_update_time_label()
 	mode_label.text = (tx("CONSTRUIEȘTI: ", "BUILDING: ") + item_name(block_type) + tx("  (1-7 material, H = bloc/casă/drum, L = parc Lego, click = pune, cuțit = sparge)", "  (1-7 material, H = block/house/road, L = Lego park, click = place, knife = break)") + ("  [∞]" if creative else "  [%d]" % inv[block_type])) if build_mode else ""
 	var tips: Array = []
+	if not p.driving and Places.store_at(self, p.global_position).is_empty() and _nearest_bed() == null:
+		var nbld = null
+		var nbd := 6.0
+		for bn in get_tree().get_nodes_in_group("building"):
+			var dd: float = bn.to_global(Vector3(0, 0, 6.0)).distance_to(p.global_position)
+			if dd < nbd and p.global_position.y < 3.0:
+				nbd = dd
+				nbld = bn
+		if nbld != null and (nbld as Node3D).to_local(p.global_position).z > 5.0:
+			tips.append(tx("Ușa e deschisă: mergi înainte ca să intri", "The door is open: walk forward to enter"))
+	if build_mode:
+		tips.append(tx("Construiești: click = pune bloc, 1-7 material, H = casă/drum/gard", "Building: click = place block, 1-7 material, H = house/road/fence"))
+		tips.append(tx("B: ieși din modul construcție", "B: leave build mode"))
 	if not p.driving:
 		var nb: Car = null
 		var nd := 6.0
