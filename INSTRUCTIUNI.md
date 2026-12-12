@@ -161,3 +161,8 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 - **Animale noi**: căprioară, taur (în loc de mistreț), vulpe; la magazinul de animale: husky, shiba, cal, vacă, alpaca, măgar, lup (sălbatic, în cușcă).
 - Modelele vechi de oameni (Kenney) au fost șterse din joc. Capul de animal rămâne pe corpul „Clasic” (cuburi), pentru că animalele noi nu au capete separate.
 - Folderul `assets/incoming` conține pachetele neintegrate încă (oraș, arme, mașini); e ignorat de Godot și nu intră în joc.
+
+## Nou în 0.28.0
+- **Fotbal reparat**: terenul e acum pe orizontală și camera e laterală, ca la televizor. Echipa ta atacă spre **dreapta**: W = sus pe ecran, S = jos, D = spre poarta adversă, A = spre poarta ta.
+- **Arme noi** (modele Toon Shooter): pistol, mitralieră mică, pușcă de asalt și Kalașnikov, pușcă cu alice, lunetist și pușcă de elită, revolver, lansatoare de rachete.
+- Meteoriții din spațiu folosesc acum un model de asteroid real.

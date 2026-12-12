@@ -219,10 +219,10 @@ func _build_world() -> void:
 	ball.continuous_cd = true
 	add_child(ball)
 	cam = Camera3D.new()
-	cam.fov = 55
+	cam.fov = 60
 	cam.current = true
 	add_child(cam)
-	cam.position = Vector3(0, 16, 24)
+	cam.position = Vector3(14, 11, 0)
 	cam.look_at(Vector3.ZERO)
 
 func _build_players() -> void:
@@ -354,7 +354,7 @@ func _build_hud() -> void:
 	lbl_info.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
 	lbl_info.add_theme_color_override("font_outline_color", Color.BLACK)
 	lbl_info.add_theme_constant_override("outline_size", 5)
-	lbl_info.text = "TASTE\nWASD  mișcare\nShift  sprint\nF / click  șut\n   (ține = mai tare)\nE  pasă\nQ  alunecare\nV  fentă\nR  roulette\nC  lob\nSpațiu  sare\nÎn aer + F\n  = FOARFECĂ!\nTab  schimbă jucător\nEsc  pauză"
+	lbl_info.text = "TASTE\nWASD  mișcare (D = spre poarta adversă →)\nShift  sprint\nF / click  șut\n   (ține = mai tare)\nE  pasă\nQ  alunecare\nV  fentă\nR  roulette\nC  lob\nSpațiu  sare\nÎn aer + F\n  = FOARFECĂ!\nTab  schimbă jucător\nEsc  pauză"
 	root.add_child(lbl_info)
 	lbl_charge = ProgressBar.new()
 	lbl_charge.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -690,18 +690,19 @@ func _switch_to_best(force: bool) -> void:
 func _camera(delta: float) -> void:
 	var f := ctrl.global_position.lerp(_bpos(), 0.45)
 	f.y = 0
-	f.x = clampf(f.x, -10, 10)
-	f.z = clampf(f.z, -L + 6, L - 6)
-	var tp := f + Vector3(0, 12, 12)
+	f.x = clampf(f.x, -6, 6)
+	f.z = clampf(f.z, -L + 12, L - 12)
+	var tp := f + Vector3(14, 11, 0)
 	cam.global_position = cam.global_position.lerp(tp, clampf(delta * 3.0, 0, 1))
-	cam.look_at(f + Vector3(0, 0, -2))
+	cam.look_at(f + Vector3(-1, 0, 0), Vector3.UP)
 
 func _input_dir() -> Vector3:
 	var d := Vector3.ZERO
-	if Input.is_key_pressed(KEY_W): d.z -= 1
-	if Input.is_key_pressed(KEY_S): d.z += 1
-	if Input.is_key_pressed(KEY_A): d.x -= 1
-	if Input.is_key_pressed(KEY_D): d.x += 1
+	# camera laterala: ecranul dreapta = -z (spre poarta adversa)
+	if Input.is_key_pressed(KEY_W): d.x -= 1
+	if Input.is_key_pressed(KEY_S): d.x += 1
+	if Input.is_key_pressed(KEY_A): d.z += 1
+	if Input.is_key_pressed(KEY_D): d.z -= 1
 	return d.normalized()
 
 func _update_player(p: FP, delta: float, live: bool) -> void:

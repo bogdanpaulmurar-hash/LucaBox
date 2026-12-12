@@ -21,6 +21,12 @@ func _ready() -> void:
 	ss.radius = radius
 	cs.shape = ss
 	add_child(cs)
+	var ast = load("res://assets/space/asteroid.glb")
+	if ast != null:
+		var an: Node3D = ast.instantiate()
+		an.scale = Vector3.ONE * (radius * 2.0 / CharacterBuilder.model_height(an))
+		add_child(an)
+		return
 	var B := CharacterBuilder
 	var rock := Color(0.42, 0.4, 0.38).lerp(Color("78716c"), randf())
 	B.sphere(self, radius, rock, Vector3.ZERO, Vector3(1.0, 0.85, 0.95))

@@ -37,9 +37,23 @@ static func tracer_color(w: Dictionary) -> Color:
 		"frost": return Color("bae6fd")
 		_: return Color("fde68a")
 
+const GUN_FILES := {"pistol": ["Pistol", 0.79], "smg": ["SMG", 1.14], "rifle": ["AK", 1.42], "ak": ["AK", 1.42], "shotgun": ["Shotgun", 1.55], "sg2": ["Shotgun", 1.55], "sniper": ["Sniper", 2.05], "dmr": ["Sniper", 2.05], "revolver": ["Revolver", 0.99], "rocket": ["RocketLauncher", 1.3], "rpg": ["RocketLauncher", 1.3]}
+
 static func build_model(w: Dictionary) -> Node3D:
 	# Teava pe -Z. Origine = mana.
 	var root := Node3D.new()
+	if GUN_FILES.has(w.id):
+		var gf = load("res://assets/guns/%s.gltf" % GUN_FILES[w.id][0])
+		if gf != null:
+			var g: Node3D = gf.instantiate()
+			g.rotation.y = -PI / 2
+			g.scale = Vector3.ONE * (float(w.len) * 1.2 / GUN_FILES[w.id][1])
+			root.add_child(g)
+			var mk := Marker3D.new()
+			mk.name = "Muzzle"
+			mk.position = Vector3(0, 0.04, -float(w.len) * 1.05)
+			root.add_child(mk)
+			return root
 	var col: Color = w.color
 	var len: float = w.len
 	var mat := StandardMaterial3D.new()
