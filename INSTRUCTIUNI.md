@@ -136,3 +136,8 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 ## Nou în 0.24.0
 - **Școala** în oraș (în stânga față de start, clădire cu inscripția ȘCOALA): înăuntru armele și loviturile nu merg. La tablă apeși **T** și răspunzi la întrebări de cultură generală (monede), misiune „Elevul la școală".
 - **Parc Lego**: în modul construcție (B) apasă **L**: blocuri Lego nelimitate în 7 culori (tastele 1–7), fără să ai nevoie de materiale. Se salvează. L din nou revine la materiale.
+
+## Nou în 0.25.0
+- **Fotbal ⚽** (meniu principal): alegi echipa ta și adversarul (România, Brazilia, Argentina, Germania, Franța, Spania, Italia, Anglia), 5 contra 5, 2 reprize de 2 minute, portari, goluri cu plasă.
+- Taste (afișate și în joc, pe marginea stângă): WASD mișcare, Shift sprint, F sau click = șut (ține apăsat = mai tare), E pasă, Q alunecare, V fentă, R roulette, C lob, Spațiu sare, **în aer + F lângă minge = foarfecă**, Tab schimbă jucătorul, Esc pauză.
+- Vocile oamenilor din oraș vorbesc doar în română (dacă Windows nu are voce de română, rămân tăcuți; se instalează din Setări Windows > Limbă > Română > Vorbire).

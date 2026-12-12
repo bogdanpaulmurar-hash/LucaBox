@@ -29,39 +29,15 @@ const RO := [
 	"Ce zi frumoasă pentru o plimbare cu familia.",
 ]
 
-const EN := [
-	"Good day! What lovely weather we are having today.",
-	"Did you know the Earth goes around the Sun once a year?",
-	"I am going to the market to buy apples and fresh bread.",
-	"The Moon is the closest object to the Earth in space.",
-	"Did you learn something new today? I read about dinosaurs.",
-	"Water freezes at zero degrees and boils at one hundred degrees.",
-	"I love riding my bike in the park every weekend.",
-	"A year has three hundred and sixty five days.",
-	"Tomorrow we have a math test, I need to practice my times tables.",
-	"Be careful when crossing the street, always look both ways.",
-	"Bees make honey and help flowers to grow.",
-	"Look at the sky! Is that a spaceship, or just a plane?",
-	"True friends always tell the truth and help each other.",
-	"The biggest ocean on Earth is called the Pacific.",
-	"The heart pumps blood through the whole body, day and night.",
-	"Let us play football this afternoon, if you finish your homework!",
-	"Books are like friends that teach you new things.",
-	"There are eight planets in our solar system.",
-	"I am hungry, I am going to eat a slice of pizza.",
-	"Rain helps the trees grow, but do not forget your umbrella!",
-	"What a beautiful day for a walk with the family.",
-]
-
 static var _voices := {}
 static var _t := 4.0
 static var enabled := true
 
 static func lines() -> Array:
-	return RO if Game.lang == "ro" else EN
+	return RO
 
 static func voice_for(female: bool, seed_v: int) -> String:
-	var lang := "ro" if Game.lang == "ro" else "en"
+	var lang := "ro"
 	if not _voices.has(lang):
 		_voices[lang] = DisplayServer.tts_get_voices_for_language(lang)
 	var vs: Array = _voices[lang]
@@ -88,17 +64,8 @@ static func tick(delta: float, arena) -> void:
 				best = c
 	if best == null:
 		return
-	var lang := "ro" if Game.lang == "ro" else "en"
 	var voice := voice_for(best.female, best.get_instance_id())
 	if voice == "":
-		if lang == "ro":
-			# fara voce romaneasca: folosim engleza (replici in engleza)
-			var ev: Array = DisplayServer.tts_get_voices_for_language("en")
-			if ev.is_empty():
-				return
-			voice = ev[best.get_instance_id() % ev.size()]
-			var ln: Array = EN
-			DisplayServer.tts_speak(ln[randi() % ln.size()], voice, int(clampf(100.0 - bd * 8.0, 25.0, 100.0)), 1.15 if best.female else 0.9, 1.0)
-		return
+		return  # fara voce romaneasca instalata: ramane liniste
 	var l := lines()
 	DisplayServer.tts_speak(l[randi() % l.size()], voice, int(clampf(100.0 - bd * 8.0, 25.0, 100.0)), 1.15 if best.female else 0.9, 1.0)

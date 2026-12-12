@@ -32,6 +32,14 @@ func _shots() -> void:
 	show_arena_select()
 	await get_tree().create_timer(0.5).timeout
 	get_viewport().get_texture().get_image().save_png(out + "select.png")
+	show_football_select()
+	await get_tree().create_timer(0.5).timeout
+	get_viewport().get_texture().get_image().save_png(out + "fb_select.png")
+	start_football({"a": 0, "b": 1})
+	await get_tree().create_timer(5.0).timeout
+	get_viewport().get_texture().get_image().save_png(out + "fb1.png")
+	await get_tree().create_timer(6.0).timeout
+	get_viewport().get_texture().get_image().save_png(out + "fb2.png")
 	for wid in ["island", "wild", "town"]:
 		start_world({"world": wid})
 		await get_tree().create_timer(3.0).timeout
@@ -254,6 +262,7 @@ func show_menu() -> void:
 	v.add_child(sp)
 	v.add_child(_btn(Game.t("play"), show_arena_select))
 	v.add_child(_btn(Game.t("openworld"), show_world_select))
+	v.add_child(_btn("Fotbal ⚽", show_football_select))
 	v.add_child(_btn(Game.t("customize"), show_customize))
 	v.add_child(_btn(Game.t("settings"), show_settings))
 	if OS.get_name() != "Web":
@@ -615,6 +624,56 @@ func _slider_row(label: String, mn: float, mx: float, val: float, cb: Callable) 
 	return r
 
 # ---------- meci ----------
+var fb_a := 0
+var fb_b := 1
+
+func show_football_select() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var c := _root_control()
+	var v := _left_column(c, 700)
+	v.add_child(_lbl("Fotbal ⚽  5 contra 5", 44, Color("fbbf24")))
+	var la := _lbl("", 24, Color.WHITE)
+	var lb := _lbl("", 24, Color("fca5a5"))
+	var upd := func():
+		la.text = "Echipa ta: " + Football.TEAMS[fb_a]["n"]
+		lb.text = "Adversar: " + Football.TEAMS[fb_b]["n"]
+	upd.call()
+	v.add_child(la)
+	var ga := HFlowContainer.new()
+	v.add_child(ga)
+	for i in Football.TEAMS.size():
+		var b := _btn(Football.TEAMS[i]["n"], func():
+			fb_a = i
+			if fb_b == fb_a:
+				fb_b = (fb_a + 1) % Football.TEAMS.size()
+			upd.call())
+		b.modulate = Football.TEAMS[i]["c"].lerp(Color.WHITE, 0.35)
+		ga.add_child(b)
+	v.add_child(lb)
+	var gb := HFlowContainer.new()
+	v.add_child(gb)
+	for i in Football.TEAMS.size():
+		var b := _btn(Football.TEAMS[i]["n"], func():
+			fb_b = i
+			if fb_b == fb_a:
+				fb_a = (fb_b + 1) % Football.TEAMS.size()
+			upd.call())
+		b.modulate = Football.TEAMS[i]["c"].lerp(Color.WHITE, 0.35)
+		gb.add_child(b)
+	v.add_child(_lbl("2 reprize de 2 minute. WASD mișcare, F/click șut, Spațiu + F în aer = foarfecă. Toate tastele sunt afișate în stânga ecranului în joc.", 16, Color("cbd5e1")))
+	var bs := _btn("Joacă!", func(): start_football({"a": fb_a, "b": fb_b}))
+	bs.add_theme_font_size_override("font_size", 28)
+	v.add_child(bs)
+	v.add_child(_btn(Game.t("back"), show_menu))
+	_set_screen(c)
+
+func start_football(cfg: Dictionary) -> void:
+	var f := Football.new()
+	f.cfg = cfg
+	f.request_menu.connect(show_menu)
+	f.request_restart.connect(func(): start_football(cfg))
+	_set_screen(f)
+
 func start_arena(cfg: Dictionary) -> void:
 	last_cfg = cfg
 	var a := Arena.new()
@@ -892,6 +951,30 @@ func _selftest() -> void:
 			print("  pets=", w.pets.size())
 			var wk: Walker = get_tree().get_nodes_in_group("creature").filter(func(c): return c is Walker)[0]
 			print("  walker anim=", wk.anim != null, " cur=", wk.cur_anim)
+	# fotbal
+	start_football({"a": 0, "b": 2})
+	await get_tree().process_frame
+	var fb: Football = screen
+	fb.ai_off = true
+	for i in 200:
+		await get_tree().physics_frame
+	var p0: Football.FP = fb.players[3]
+	fb.ball.global_position = Vector3(0, 0.3, -20)
+	fb.ball.linear_velocity = Vector3.ZERO
+	p0.global_position = Vector3(0, 0, -19)
+	fb.players[5].home = Vector3(15, 0, -27.5)
+	fb.players[5].global_position = Vector3(15, 0, -27.5)
+	fb._shoot(p0, 25.0, 1.0)
+	for i in 150:
+		await get_tree().physics_frame
+	print("  football state=", fb.state, " score=", fb.score, " ballz=", fb.ball.global_position.z)
+	if fb.score[0] < 1:
+		errors += 1
+		print("  FOOTBALL no goal")
+	fb.ai_off = false
+	for i in 400:
+		await get_tree().physics_frame
+	print("  football ai ball=", fb.ball.global_position, " t=", fb.t_left)
 	print("SELFTEST OK")
 	get_tree().quit(0)
 
