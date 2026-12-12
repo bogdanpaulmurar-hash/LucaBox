@@ -44,9 +44,13 @@ func _ready() -> void:
 
 var anim: AnimationPlayer
 var cur_anim := ""
+var female := false
+var talker := false
+var face_to := Vector3.ZERO
 
 func _load_person(r: RandomNumberGenerator) -> Node3D:
 	var sex := "female" if r.randf() < 0.5 else "male"
+	female = sex == "female"
 	var path := "res://assets/kenney/people/character-%s-%s.glb" % [sex, "abcdef"[r.randi() % 6]]
 	var ps = load(path)
 	if ps == null:
@@ -119,6 +123,12 @@ func _process(delta: float) -> void:
 			visible = false
 		if dead_t > 25.0:
 			_respawn()
+		return
+	if talker and scared <= 0.0:
+		scared = maxf(0.0, scared)
+		_play("idle")
+		var tf: Vector3 = face_to - global_position
+		rotation.y = lerp_angle(rotation.y, atan2(-tf.x, -tf.z), minf(1.0, delta * 4.0))
 		return
 	scared = maxf(0.0, scared - delta)
 	speed = base_speed * (3.2 if scared > 0.0 else 1.0)

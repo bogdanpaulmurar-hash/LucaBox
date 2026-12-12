@@ -578,6 +578,11 @@ func show_settings() -> void:
 	v.add_child(_slider_row(Game.t("volume"), 0.0, 1.0, Game.volume, func(x):
 		Game.volume = x
 		Game.save()))
+	var vc := CheckButton.new()
+	vc.text = ("Voci: oamenii vorbesc când te apropii de un grup" if Game.lang == "ro" else "Voices: people talk when you walk up to a group")
+	vc.button_pressed = Chatter.enabled
+	vc.toggled.connect(func(on): Chatter.enabled = on)
+	v.add_child(vc)
 	var fs := CheckButton.new()
 	fs.text = Game.t("fullscreen")
 	fs.button_pressed = Game.fullscreen

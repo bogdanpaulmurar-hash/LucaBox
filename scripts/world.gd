@@ -636,6 +636,7 @@ func _update_counters(delta: float) -> void:
 		stats["jetfly"] = stats.get("jetfly", 0.0) + delta
 	_update_events(delta)
 	_update_rain(delta)
+	Chatter.tick(delta, self)
 
 # ---- ploaie ----
 var rain_node: CPUParticles3D
@@ -1981,6 +1982,7 @@ func _spawn_traffic() -> void:
 		if v.marker:
 			v.marker.queue_free()
 			v.marker = null
+	_spawn_circles()
 	for i in 14:
 		var wk := Walker.new()
 		wk.arena = self
@@ -1991,6 +1993,21 @@ func _spawn_traffic() -> void:
 		wk.dir = Vector3(1, 0, 0) if on_x else Vector3(0, 0, 1)
 		if rng.randf() < 0.5:
 			wk.dir = -wk.dir
+
+func _spawn_circles() -> void:
+	for ci in 6:
+		var cx := rng.randf_range(-55.0, 55.0)
+		var cz := 8.0 if ci % 2 == 0 else -8.0
+		var ctr := Vector3(cx, 0.1, cz)
+		var n := 3 + rng.randi() % 2
+		for k in n:
+			var a := TAU * k / n
+			var wk := Walker.new()
+			wk.arena = self
+			wk.talker = true
+			wk.face_to = ctr
+			add_child(wk)
+			wk.global_position = ctr + Vector3(cos(a), 0, sin(a)) * 1.3
 
 func force_exit_car() -> void:
 	var p := player
