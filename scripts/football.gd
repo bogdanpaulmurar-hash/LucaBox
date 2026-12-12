@@ -270,27 +270,27 @@ func _dress(p: FP, rng: RandomNumberGenerator) -> void:
 	var root := Node3D.new()
 	p.add_child(root)
 	p.model = root
-	var sex := "female" if rng.randf() < 0.3 else "male"
-	var path := "res://assets/kenney/people/character-%s-%s.glb" % [sex, "abcdef"[rng.randi() % 6]]
+	var pick: String = CharacterBuilder.CIVILIANS[rng.randi() % 6]
+	var jersey := true
+	var path := "res://assets/characters/%s.gltf" % pick
 	var ps = load(path)
 	if ps != null:
 		var n: Node3D = ps.instantiate()
-		var box := AABB()
-		var first := true
-		for m in n.find_children("*", "MeshInstance3D", true, false):
-			var a: AABB = m.global_transform * m.get_aabb()
-			box = a if first else box.merge(a)
-			first = false
-		n.scale = Vector3.ONE * (1.75 / maxf(box.size.y, 0.01))
+		n.scale = Vector3.ONE * (1.75 / CharacterBuilder.model_height(n))
+		CharacterBuilder.tint(n, {"Shirt": col, "Pants": scol, "Skin": Color(CharacterBuilder.SKINS[rng.randi() % CharacterBuilder.SKINS.size()]), "Hair": Color(CharacterBuilder.HAIR_COLS[rng.randi() % CharacterBuilder.HAIR_COLS.size()])})
+		jersey = false
 		n.rotation.y = PI
 		root.add_child(n)
 		var ap := n.find_child("AnimationPlayer", true, false)
 		if ap is AnimationPlayer:
 			p.anim = ap
-			for an in ["walk", "sprint", "idle"]:
-				if p.anim.has_animation(an):
-					p.anim.get_animation(an).loop_mode = Animation.LOOP_LINEAR
-	# tricou + pantaloni (cutii colorate peste model)
+			CharacterBuilder.alias_anims(p.anim)
+	# tricou + pantaloni (cutii colorate peste model, doar daca nu s-a incarcat modelul)
+	if jersey:
+		_jersey_boxes(root, col, scol)
+	_mark_arrow(p, root)
+
+func _jersey_boxes(root: Node3D, col: Color, scol: Color) -> void:
 	var shirt := MeshInstance3D.new()
 	var sbm := BoxMesh.new()
 	sbm.size = Vector3(0.9, 0.6, 0.62)
@@ -305,7 +305,8 @@ func _dress(p: FP, rng: RandomNumberGenerator) -> void:
 	shorts.material_override = _mat(scol)
 	shorts.position = Vector3(0, 0.88, 0)
 	root.add_child(shorts)
-	# numar pe tricou pentru jucatorul principal: sageata deasupra capului
+
+func _mark_arrow(p: FP, root: Node3D) -> void:
 	var mk := Label3D.new()
 	mk.text = "▼"
 	mk.font_size = 80

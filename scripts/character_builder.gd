@@ -13,12 +13,57 @@ const HATS := [
 const HAIRS := [
 	["short", "Scurt", "Short"], ["long", "Lung", "Long"], ["spiky", "Țepos", "Spiky"], ["bald", "Chel", "Bald"], ["pony", "Coadă", "Ponytail"],
 ]
+const CIVILIANS := ["Casual_Male", "Casual2_Male", "Casual3_Male", "Suit_Male", "Worker_Male", "Soldier_Male", "Casual_Female", "Casual2_Female", "Casual3_Female", "Suit_Female", "Worker_Female", "Soldier_Female"]
 const BODIES := [
-	["m0", "Animat 1", "Animated 1"], ["m1", "Animat 2", "Animated 2"], ["m2", "Animat 3", "Animated 3"], ["m3", "Animat 4", "Animated 4"],
-	["m4", "Animat 5", "Animated 5"], ["m5", "Animat 6", "Animated 6"], ["f0", "Animat 7", "Animated 7"], ["f1", "Animat 8", "Animated 8"],
-	["f2", "Animat 9", "Animated 9"], ["f3", "Animat 10", "Animated 10"], ["f4", "Animat 11", "Animated 11"], ["f5", "Animat 12", "Animated 12"],
-	["classic", "Clasic (cuburi)", "Classic (blocks)"],
+	["Casual_Male", "Băiat casual 1", "Casual boy 1"], ["Casual2_Male", "Băiat casual 2", "Casual boy 2"], ["Casual3_Male", "Băiat casual 3", "Casual boy 3"],
+	["Suit_Male", "Domn în costum", "Man in suit"], ["Worker_Male", "Muncitor", "Worker"], ["Soldier_Male", "Soldat", "Soldier"],
+	["Casual_Female", "Fată casual 1", "Casual girl 1"], ["Casual2_Female", "Fată casual 2", "Casual girl 2"], ["Casual3_Female", "Fată casual 3", "Casual girl 3"],
+	["Suit_Female", "Doamnă în costum", "Woman in suit"], ["Worker_Female", "Muncitoare", "Worker (f)"], ["Soldier_Female", "Soldat (f)", "Soldier (f)"],
+	["Doctor_Male_Young", "Doctor", "Doctor"], ["Doctor_Female_Young", "Doctoriță", "Doctor (f)"], ["Chef_Male", "Bucătar", "Chef"],
+	["Cowboy_Male", "Cowboy", "Cowboy"], ["Ninja_Male", "Ninja", "Ninja"], ["Pirate_Male", "Pirat", "Pirate"],
+	["Viking_Male", "Viking", "Viking"], ["Knight_Male", "Cavaler", "Knight"],
+	["classic", "Clasic (cuburi, pentru capete de animale)", "Classic (blocks, for animal heads)"],
 ]
+const LEGACY := {"m0": "Casual_Male", "m1": "Casual2_Male", "m2": "Casual3_Male", "m3": "Suit_Male", "m4": "Worker_Male", "m5": "Soldier_Male", "f0": "Casual_Female", "f1": "Casual2_Female", "f2": "Casual3_Female", "f3": "Suit_Female", "f4": "Worker_Female", "f5": "Soldier_Female"}
+
+static func model_height(n: Node3D) -> float:
+	var lo := 1e9
+	var hi := -1e9
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		var xf := Transform3D.IDENTITY
+		var cur: Node = m
+		while cur != null and cur != n:
+			if cur is Node3D:
+				xf = (cur as Node3D).transform * xf
+			cur = cur.get_parent()
+		var bb: AABB = xf * m.get_aabb()
+		lo = minf(lo, bb.position.y)
+		hi = maxf(hi, bb.end.y)
+	return maxf(hi - lo, 0.01)
+
+static func tint(n: Node, cols: Dictionary) -> void:
+	# cols: nume material (Skin, Shirt, Pants, Hair, Belt) -> Color
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var msh: Mesh = mi.mesh
+		if msh == null:
+			continue
+		for i in msh.get_surface_count():
+			var m: Material = mi.get_active_material(i)
+			if m is BaseMaterial3D and cols.has(m.resource_name):
+				var d: BaseMaterial3D = m.duplicate()
+				d.albedo_color = cols[m.resource_name]
+				mi.set_surface_override_material(i, d)
+
+static func alias_anims(ap: AnimationPlayer) -> void:
+	var lib := ap.get_animation_library("")
+	if lib == null:
+		return
+	for pair in [["Walk", "walk"], ["Run", "sprint"], ["Idle", "idle"], ["Death", "die"], ["Idle", "holding-both"]]:
+		if lib.has_animation(pair[0]) and not lib.has_animation(pair[1]):
+			lib.add_animation(pair[1], lib.get_animation(pair[0]))
+	for an in ["Walk", "Run", "Idle"]:
+		if lib.has_animation(an):
+			lib.get_animation(an).loop_mode = Animation.LOOP_LINEAR
 const SKINS := ["f2c6a0", "e0ac7e", "c68642", "8d5524", "ffdbb4", "a86b3c"]
 const HAIR_COLS := ["2b1b10", "5a3825", "111111", "c9a14a", "8a3b12", "d8d8d8"]
 const HEAD_COLORS := {
@@ -38,7 +83,7 @@ static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 	var h: String = HEADS[rng.randi() % HEADS.size()][0]
 	var pal := ["ef4444", "3b82f6", "22c55e", "a855f7", "f59e0b", "ec4899", "14b8a6", "f97316", "64748b", "eab308"]
 	return {
-		"body": BODIES[rng.randi() % 12][0],
+		"body": CIVILIANS[rng.randi() % CIVILIANS.size()],
 		"head": h, "hat": HATS[rng.randi() % HATS.size()][0], "glasses": rng.randf() < 0.3,
 		"skin": Color(SKINS[rng.randi() % SKINS.size()]) if h == "human" else Color(HEAD_COLORS[h]),
 		"hair": HAIRS[rng.randi() % HAIRS.size()][0], "hair_color": Color(HAIR_COLS[rng.randi() % HAIR_COLS.size()]),
@@ -169,13 +214,13 @@ static func build(look: Dictionary) -> Node3D:
 		box(head, Vector3(0.1, 0.02, 0.03), Color("0f172a"), Vector3(0, 0.31, -0.27))
 	var body: String = look.get("body", "m0")
 	if look.head == "human" and body != "classic":
-		_apply_kenney(root, body)
+		_apply_kenney(root, body, look)
 	return root
 
-static func _apply_kenney(root: Node3D, body: String) -> void:
-	var sex := "male" if body.begins_with("m") else "female"
-	var idx := clampi(int(body.substr(1)), 0, 5)
-	var ps = load("res://assets/kenney/people/character-%s-%s.glb" % [sex, "abcdef"[idx]])
+static func _apply_kenney(root: Node3D, body: String, look := {}) -> void:
+	if LEGACY.has(body):
+		body = LEGACY[body]
+	var ps = load("res://assets/characters/%s.gltf" % body)
 	if ps == null:
 		return
 	var hold: Node = root.get_node("ArmR/Hold")
@@ -183,21 +228,17 @@ static func _apply_kenney(root: Node3D, body: String) -> void:
 		if not hold.is_ancestor_of(m):
 			m.visible = false
 	var n: Node3D = ps.instantiate()
-	var box := AABB()
-	var first := true
-	for m in n.find_children("*", "MeshInstance3D", true, false):
-		var a: AABB = m.global_transform * m.get_aabb()
-		box = a if first else box.merge(a)
-		first = false
-	n.scale = Vector3.ONE * (1.75 / maxf(box.size.y, 0.01))
+	n.scale = Vector3.ONE * (1.75 / model_height(n))
 	n.rotation.y = PI
 	n.name = "KModel"
 	root.add_child(n)
+	if look.has("skin"):
+		var skin: Color = look.skin
+		var tcols := {"Skin": skin, "Shirt": look.get("shirt", Color("3b82f6")), "Pants": look.get("pants", Color("1f2937")), "Hair": look.get("hair_color", Color("5a3825")), "Shoes": look.get("shoes", Color("ef4444"))}
+		tint(n, tcols)
 	var ap := n.find_child("AnimationPlayer", true, false)
 	if ap is AnimationPlayer:
-		for an in ["walk", "sprint", "idle", "holding-both"]:
-			if ap.has_animation(an):
-				ap.get_animation(an).loop_mode = Animation.LOOP_LINEAR
+		alias_anims(ap)
 		root.set_meta("kanim", ap)
 		if ap.has_animation("holding-both"):
 			ap.play("holding-both")

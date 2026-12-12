@@ -49,29 +49,21 @@ var talker := false
 var face_to := Vector3.ZERO
 
 func _load_person(r: RandomNumberGenerator) -> Node3D:
-	var sex := "female" if r.randf() < 0.5 else "male"
-	female = sex == "female"
-	var path := "res://assets/kenney/people/character-%s-%s.glb" % [sex, "abcdef"[r.randi() % 6]]
+	var pick: String = CharacterBuilder.CIVILIANS[r.randi() % CharacterBuilder.CIVILIANS.size()]
+	female = pick.ends_with("Female")
+	var path := "res://assets/characters/%s.gltf" % pick
 	var ps = load(path)
 	if ps == null:
 		return null
 	var n: Node3D = ps.instantiate()
-	var box := AABB()
-	var first := true
-	for m in n.find_children("*", "MeshInstance3D", true, false):
-		var a: AABB = m.global_transform * m.get_aabb()
-		box = a if first else box.merge(a)
-		first = false
-	var h := maxf(box.size.y, 0.01)
-	var k := 1.75 / h
-	n.scale = Vector3.ONE * k
+	n.scale = Vector3.ONE * (1.75 / CharacterBuilder.model_height(n))
+	var pal := ["ef4444", "3b82f6", "22c55e", "a855f7", "f59e0b", "ec4899", "14b8a6", "f97316", "64748b", "eab308"]
+	CharacterBuilder.tint(n, {"Skin": Color(CharacterBuilder.SKINS[r.randi() % CharacterBuilder.SKINS.size()]), "Shirt": Color(pal[r.randi() % pal.size()]), "Pants": Color(["1f2937", "374151", "1e3a8a", "3f3f46"][r.randi() % 4]), "Hair": Color(CharacterBuilder.HAIR_COLS[r.randi() % CharacterBuilder.HAIR_COLS.size()])})
 	n.rotation.y = PI
 	var ap := n.find_child("AnimationPlayer", true, false)
 	if ap is AnimationPlayer:
 		anim = ap
-		for an in ["walk", "sprint", "idle"]:
-			if anim.has_animation(an):
-				anim.get_animation(an).loop_mode = Animation.LOOP_LINEAR
+		CharacterBuilder.alias_anims(anim)
 	return n
 
 func _play(name: String) -> void:

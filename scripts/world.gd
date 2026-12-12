@@ -1236,6 +1236,8 @@ func random_land_point_near(from: Vector3, radius: float) -> Vector3:
 	return from
 
 func random_spawn() -> Vector3:
+	if world_id == "town":
+		return Vector3(rng.randf_range(2.0, 14.0), 0.2, rng.randf_range(-2.5, 2.5))
 	return shop_pos + Vector3(rng.randf_range(-4, 4), 0.2, rng.randf_range(7.0, 10.0))
 
 # ---------- recuzite ----------
