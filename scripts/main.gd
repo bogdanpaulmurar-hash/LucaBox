@@ -867,6 +867,9 @@ func _selftest() -> void:
 					await get_tree().physics_frame
 				fin = b.to_local(w.player.global_position)
 				print("  door test local=", fin, " (inside if z<5)")
+			w._save_game()
+			var sv := FileAccess.open("user://world_town.json", FileAccess.READ)
+			print("  save file size=", sv.get_length() if sv != null else -1, " blocks=", w.blocks.size())
 			w._adopt_pet()
 			await get_tree().physics_frame
 			print("  pets=", w.pets.size())

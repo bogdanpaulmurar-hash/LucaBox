@@ -987,7 +987,80 @@ func _ready() -> void:
 	_build_ui()
 	_build_airport_sign()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_load_save()
+	var st := Timer.new()
+	st.wait_time = 20.0
+	st.autostart = true
+	st.timeout.connect(_save_game)
+	add_child(st)
 	hud.show_center(tx("T la magazin (acolo primești misiuni), F cuțit, 0 pumni, M harta, C mănâncă, X bea, B construiește", "T shop (get missions there), F knife, 0 fists, M map, C eat, X drink, B build"), 8.0)
+
+# ---------- salvare ----------
+func _save_path() -> String:
+	return "user://world_%s.json" % world_id
+
+var _last_pos := Vector3.ZERO
+
+func _save_game() -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	if player.is_inside_tree():
+		_last_pos = player.global_position
+	elif _last_pos == Vector3.ZERO:
+		return
+	var bl: Array = []
+	for cell in blocks:
+		var b = blocks[cell]
+		if is_instance_valid(b):
+			bl.append([cell.x, cell.y, cell.z, str(b.get_meta("block", "wood"))])
+	var data := {"coins": coins, "inv": inv, "done": done_missions, "owned": owned, "blocks": bl,
+		"hunger": hunger, "thirst": thirst, "stats": stats, "pos": [_last_pos.x, _last_pos.y, _last_pos.z]}
+	var f := FileAccess.open(_save_path(), FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(data))
+		f.close()
+
+func _load_save() -> void:
+	if not FileAccess.file_exists(_save_path()):
+		return
+	var f := FileAccess.open(_save_path(), FileAccess.READ)
+	if f == null:
+		return
+	var d = JSON.parse_string(f.get_as_text())
+	f.close()
+	if not (d is Dictionary):
+		return
+	coins = int(d.get("coins", coins))
+	for k in d.get("inv", {}):
+		if inv.has(k):
+			inv[k] = int(d["inv"][k])
+	done_missions = d.get("done", [])
+	owned = d.get("owned", {})
+	hunger = float(d.get("hunger", 100.0))
+	thirst = float(d.get("thirst", 100.0))
+	stats = d.get("stats", {})
+	if owned.get("armor", false):
+		player.max_hp = 150.0
+		player.hp = 150.0
+	if owned.get("boots", false):
+		player.base_speed = 8.0
+	if owned.get("dmg2", false):
+		player.dmg_mult = 1.6
+	elif owned.get("dmg1", false):
+		player.dmg_mult = 1.25
+	for b in d.get("blocks", []):
+		_put_block(Vector3i(int(b[0]), int(b[1]), int(b[2])), str(b[3]), false, true)
+	var ps = d.get("pos", null)
+	if ps is Array and ps.size() == 3:
+		player.global_position = Vector3(float(ps[0]), float(ps[1]) + 0.5, float(ps[2]))
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
+		pass
+
+func _exit_tree() -> void:
+	_save_game()
+	super._exit_tree()
 
 # ---------- teren ----------
 func _mat(c: Color) -> StandardMaterial3D:
@@ -1751,8 +1824,8 @@ func _try_place() -> void:
 	if n > 0:
 		Game.play_ui("pickup")
 
-func _put_block(cell: Vector3i, btype: String, check_player: bool) -> bool:
-	if inv.get(btype, 0) <= 0 or blocks.has(cell):
+func _put_block(cell: Vector3i, btype: String, check_player: bool, free := false) -> bool:
+	if (not free and inv.get(btype, 0) <= 0) or blocks.has(cell):
 		return false
 	var c := (Vector3(cell) + Vector3(0.5, 0.5, 0.5)) * 2.0
 	var pp := player.global_position
@@ -1785,8 +1858,9 @@ func _put_block(cell: Vector3i, btype: String, check_player: bool) -> bool:
 	add_child(body)
 	body.global_position = c
 	blocks[cell] = body
-	inv[btype] -= 1
-	stat("blocks")
+	if not free:
+		inv[btype] -= 1
+		stat("blocks")
 	Game.play_sfx("hit", self, c)
 	return true
 

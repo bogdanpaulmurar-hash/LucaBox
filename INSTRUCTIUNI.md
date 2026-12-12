@@ -126,3 +126,6 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 ## Nou în 0.21.0
 - **Grupuri de oameni care povestesc**: 6 cercuri pe trotuarele orașului. Dacă te apropii de un cerc, auzi pe cineva vorbind (replici potrivite pentru 10 ani, cultură generală). Folosește vocile din Windows. Pentru voce în română: Setări Windows, Timp și limbă, Voce, adaugă vocea românească. Fără ea, vorbesc în engleză.
 - În Setări poți opri vocile.
+
+## Nou în 0.22.0
+- **Salvare automată** în lumea liberă: construcțiile, monedele, inventarul, misiunile terminate și locul unde ești se salvează la 20 de secunde și când ieși din joc, și se încarcă la următoarea intrare în aceeași lume.
