@@ -29,6 +29,7 @@ var in_water := false
 var chute := false
 var glide := false
 var jet := false
+var tags := 0
 var jet_node: Node3D
 var jet_flame: Node3D
 var chute_node: Node3D
@@ -203,6 +204,15 @@ func start_reload() -> void:
 
 func take_damage(amount: float, attacker: Fighter, head := false, slow := false) -> void:
 	if not alive or invul_t > 0.0:
+		return
+	if arena.paint and attacker != null:
+		tags += 1
+		since_hit = 0.0
+		arena.on_damage(self, attacker, 0.0, head)
+		if tags >= 3:
+			tags = 0
+			hp = 0.0
+			die(attacker)
 		return
 	hp -= amount
 	since_hit = 0.0

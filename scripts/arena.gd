@@ -13,6 +13,11 @@ const THEMES := {
 		"floor_a": "4d5870", "floor_b": "56627c", "wall": "1e293b", "sky_top": "0b1026", "sky_hor": "3b2a6b", "ground": "11162a",
 		"fog": "1a1740", "fog_d": 0.012, "sun": 0.35, "sun_col": "9fb4ff", "amb": 0.9, "accent": "06b6d4",
 		"props": ["building", "building", "building", "crate", "wall", "crate"]},
+	"paintball": {
+		"name": ["Paintball", "Paintball"], "desc": ["Fără răni: pete de vopsea, baricade și rampe. 3 pete și ești marcat", "No injuries: paint splats, barricades and ramps. 3 splats and you are tagged"],
+		"floor_a": "6b8f4e", "floor_b": "76a057", "wall": "7c5a2a", "sky_top": "3b82f6", "sky_hor": "dbeafe", "ground": "4d6b36",
+		"fog": "dbeafe", "fog_d": 0.006, "sun": 1.1, "sun_col": "fff4d6", "amb": 1.0, "accent": "ec4899",
+		"props": ["crate", "wall", "crate", "wall", "crate", "building"]},
 	"jungle": {
 		"name": ["Jungla Ascunsă", "Hidden Jungle"], "desc": ["Copaci uriași, ruine și stânci", "Giant trees, ruins and rocks"],
 		"floor_a": "3f7a2f", "floor_b": "4a8c37", "wall": "365314", "sky_top": "3b82f6", "sky_hor": "bfe9c7", "ground": "2f5d27",
@@ -56,7 +61,7 @@ const WORLD_THEMES := {
 		"fog": "dbeafe", "fog_d": 0.008, "sun": 1.1, "sun_col": "fff4d6", "amb": 1.0, "accent": "f97316",
 		"props": ["building", "building", "crate", "tree", "tree"]},
 }
-const ARENA_ORDER := ["city", "jungle", "space", "desert", "snow", "candy"]
+const ARENA_ORDER := ["city", "jungle", "space", "desert", "snow", "candy", "paintball"]
 const BOT_NAMES := ["Nova", "PixelFox", "TurboTom", "Zigzag", "MegaMax", "LunaStar", "BlazeRunner", "Cosmo", "NinjaAlex",
 	"DinoKing", "ByteBoy", "SkyWolf", "Pepper", "Rocky", "Comet", "Mavi", "Zuzu", "Tiger77", "Cipri", "RobiX", "Andra", "Bubble", "Thor9", "Mika"]
 
@@ -82,12 +87,14 @@ var orb_t := 14.0
 var orb_life := 0.0
 var _fx_mats := {}
 var survival := false
+var paint := false
 var prop_parent: Node
 var build_mode := false
 var shop_open := false
 
 func _ready() -> void:
 	theme = THEMES[cfg.arena]
+	paint = cfg.arena == "paintball"
 	rng.seed = hash(cfg.arena)
 	kill_limit = cfg.get("kill_limit", 15)
 	time_left = cfg.get("time", 300.0)
@@ -580,6 +587,10 @@ func _burst(pos: Vector3, normal: Vector3, c: Color, amount: int, size: float, s
 	get_tree().create_timer(life + 0.3).timeout.connect(p.queue_free)
 
 func _blood(pos: Vector3, normal: Vector3) -> void:
+	if paint:
+		var cols := [Color("ec4899"), Color("22c55e"), Color("facc15"), Color("38bdf8"), Color("f97316"), Color("a855f7")]
+		_burst(pos, normal, cols[randi() % cols.size()], 12, 0.1, 3.5, 0.8)
+		return
 	_burst(pos, normal, Color("d62839"), 7, 0.06, 3.5, 0.45)
 
 func _spark(pos: Vector3, normal: Vector3, c: Color) -> void:

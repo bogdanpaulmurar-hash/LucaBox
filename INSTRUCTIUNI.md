@@ -129,3 +129,6 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 
 ## Nou în 0.22.0
 - **Salvare automată** în lumea liberă: construcțiile, monedele, inventarul, misiunile terminate și locul unde ești se salvează la 20 de secunde și când ieși din joc, și se încarcă la următoarea intrare în aceeași lume.
+
+## Nou în 0.23.0
+- **Paintball** (arenă nouă în „Arene"): fără răni. Loviturile lasă pete de vopsea colorate; după 3 pete ești „marcat" și apari din nou după câteva secunde. Baricade și cutii peste tot.
