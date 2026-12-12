@@ -278,11 +278,45 @@ func _fill_update(box: Control) -> void:
 	if Game.update_info.is_empty():
 		return
 	box.add_child(_lbl(Game.t("update_available") % Game.update_info.tag, 18, Color("86efac")))
-	var status := _lbl("", 14, Color("fca5a5"))
-	Game.update_progress.connect(func(m): status.text = m)
-	box.add_child(_btn(Game.t("update_now"), Game.self_update))
-	box.add_child(_btn(Game.t("download_page"), Game.open_download_page))
+	var status := _lbl("", 20, Color("fde68a"))
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(420, 30)
+	bar.max_value = 1.0
+	bar.step = 0.001
+	bar.show_percentage = false
+	bar.visible = false
+	var fgs := StyleBoxFlat.new()
+	fgs.bg_color = Color("22c55e")
+	fgs.set_corner_radius_all(8)
+	bar.add_theme_stylebox_override("fill", fgs)
+	var bgs := StyleBoxFlat.new()
+	bgs.bg_color = Color(0, 0, 0, 0.6)
+	bgs.set_corner_radius_all(8)
+	bar.add_theme_stylebox_override("background", bgs)
+	var upd_btn := _btn(Game.t("update_now"), func(): pass)
+	upd_btn.pressed.connect(func():
+		bar.visible = true
+		bar.value = 0.0
+		status.text = Game.t("updating")
+		Game.self_update())
+	Game.update_pct.connect(func(f):
+		if not is_instance_valid(bar):
+			return
+		if f == -2.0:
+			bar.visible = false
+		elif f < 0.0:
+			bar.visible = true
+			bar.value = fmod(Time.get_ticks_msec() / 1500.0, 1.0)
+		else:
+			bar.visible = true
+			bar.value = f)
+	Game.update_progress.connect(func(m):
+		if is_instance_valid(status):
+			status.text = m)
+	box.add_child(upd_btn)
+	box.add_child(bar)
 	box.add_child(status)
+	box.add_child(_btn(Game.t("download_page"), Game.open_download_page))
 
 # ---------- alegere arena ----------
 func show_arena_select() -> void:

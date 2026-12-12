@@ -4,6 +4,7 @@ extends Node
 signal update_found
 signal update_checked(state: String)
 signal update_progress(msg: String)
+signal update_pct(frac: float)
 
 const REPO := "bogdanpaulmurar-hash/LucaBox"
 const SAVE_PATH := "user://lucabox.cfg"
@@ -247,10 +248,12 @@ func check_update() -> void:
 			update_checked.emit("latest")
 			return
 		var exe_url := ""
+		var exe_size := 0
 		for a in data.get("assets", []):
 			if str(a.get("name", "")).ends_with(".exe"):
 				exe_url = str(a.get("browser_download_url", ""))
-		update_info = {"tag": str(data["tag_name"]), "page": str(data.get("html_url", "")), "exe": exe_url}
+				exe_size = int(a.get("size", 0))
+		update_info = {"tag": str(data["tag_name"]), "page": str(data.get("html_url", "")), "exe": exe_url, "size": exe_size}
 		update_found.emit()
 		update_checked.emit("new"))
 	req.request("https://api.github.com/repos/%s/releases/latest" % REPO, ["User-Agent: LucaBox"])
@@ -271,10 +274,11 @@ func self_update() -> void:
 	if _updating:
 		return
 	_updating = true
+	update_pct.emit(0.0)
 	update_progress.emit(t("updating"))
 	var dl := HTTPRequest.new()
 	dl.use_threads = true
-	dl.download_chunk_size = 1048576
+	dl.download_chunk_size = 65536
 	dl.download_file = OS.get_user_data_dir() + "/LucaBox_new.exe"
 	add_child(dl)
 	var tm := Timer.new()
@@ -287,20 +291,25 @@ func self_update() -> void:
 			return
 		var got := dl.get_downloaded_bytes()
 		var tot := dl.get_body_size()
+		if tot <= 0:
+			tot = int(update_info.get("size", 0))
 		if got != last[0]:
 			last[0] = got
 			last[1] = 0.0
 		else:
 			last[1] += 0.5
 		if tot > 0:
+			update_pct.emit(clampf(float(got) / float(tot), 0.0, 1.0))
 			update_progress.emit("%s %d%%  (%d / %d MB)" % [t("updating"), int(100.0 * got / tot), got / 1048576, tot / 1048576])
 		else:
+			update_pct.emit(-1.0)
 			update_progress.emit("%s %d MB" % [t("updating"), got / 1048576])
 		if last[1] > 60.0:
 			dl.cancel_request()
 			dl.queue_free()
 			tm.queue_free()
 			_updating = false
+			update_pct.emit(-2.0)
 			update_progress.emit(t("update_failed")))
 	tm.start()
 	dl.request_completed.connect(func(result: int, code: int, _h: PackedStringArray, _b: PackedByteArray):
