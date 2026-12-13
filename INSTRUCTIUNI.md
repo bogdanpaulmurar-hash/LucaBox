@@ -166,3 +166,6 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 - **Fotbal reparat**: terenul e acum pe orizontală și camera e laterală, ca la televizor. Echipa ta atacă spre **dreapta**: W = sus pe ecran, S = jos, D = spre poarta adversă, A = spre poarta ta.
 - **Arme noi** (modele Toon Shooter): pistol, mitralieră mică, pușcă de asalt și Kalașnikov, pușcă cu alice, lunetist și pușcă de elită, revolver, lansatoare de rachete.
 - Meteoriții din spațiu folosesc acum un model de asteroid real.
+
+## Nou în 0.29.0
+- **Texturi reale** (din Downtown City MegaKit) pe pereții clădirilor și pe asfaltul străzilor din oraș, în loc de zgomotul vechi.

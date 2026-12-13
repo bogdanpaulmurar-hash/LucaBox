@@ -1152,7 +1152,11 @@ func _wall_mat(c: Color) -> StandardMaterial3D:
 		return _wall_mats[key]
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
-	m.albedo_texture = _noise_tex()
+	var tex_path := "res://assets/textures/asphalt.jpg" if key == "52525b" else "res://assets/textures/concrete.jpg"
+	var tex = load(tex_path)
+	m.albedo_texture = tex if tex != null else _noise_tex()
+	if key == "52525b" and tex != null:
+		m.albedo_color = Color(0.85, 0.85, 0.85)
 	m.uv1_triplanar = true
 	m.uv1_scale = Vector3(0.25, 0.25, 0.25)
 	m.roughness = 0.85
