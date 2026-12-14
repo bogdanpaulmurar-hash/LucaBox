@@ -169,3 +169,6 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 
 ## Nou în 0.29.0
 - **Texturi reale** (din Downtown City MegaKit) pe pereții clădirilor și pe asfaltul străzilor din oraș, în loc de zgomotul vechi.
+
+## Nou în 0.29.1
+- Detalii de stradă din pachetul Downtown: borduri (bollards) și jardiniere pe marginea drumurilor din oraș.

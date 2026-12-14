@@ -1396,6 +1396,38 @@ func _build_school(c: Vector2) -> void:
 
 var glow_mat: StandardMaterial3D
 
+func _street_props(node: Node3D, org: Vector2) -> void:
+	var bol = load("res://assets/street/Prop_Bollard.gltf")
+	var pla = load("res://assets/street/Prop_Planter_Single.gltf")
+	if bol == null or pla == null:
+		return
+	var t := -56.0
+	var i := 0
+	while t <= 56.0:
+		if absf(t) > 10.0:
+			for axis in 2:
+				for side in [-4.1, 4.1]:
+					var pos := Vector3(org.x + side, 0, org.y + t) if axis == 0 else Vector3(org.x + t, 0, org.y + side)
+					var planter := i % 3 == 0
+					var n: Node3D = (pla if planter else bol).instantiate()
+					n.position = pos
+					if planter:
+						n.scale = Vector3(1.6, 1.6, 1.6)
+						n.rotation.y = 0.0 if axis == 0 else PI / 2
+					node.add_child(n)
+					var sb := StaticBody3D.new()
+					sb.collision_layer = Game.L_WORLD
+					var cs := CollisionShape3D.new()
+					var bs := BoxShape3D.new()
+					bs.size = Vector3(1.2, 1.0, 1.2) if planter else Vector3(0.3, 0.9, 0.3)
+					cs.shape = bs
+					cs.position.y = 0.5
+					sb.add_child(cs)
+					node.add_child(sb)
+					sb.position = pos
+		t += 9.0
+		i += 1
+
 func _street_lamps(node: Node3D, org: Vector2) -> void:
 	if glow_mat == null:
 		glow_mat = StandardMaterial3D.new()
@@ -2201,6 +2233,7 @@ func _gen_chunk(cx: int, cz: int, light := false) -> void:
 		CharacterBuilder.box(node, Vector3(140.0, 0.045, 0.3), Color("fde047"), Vector3(org.x, 0.05, org.y))
 	if world_id == "town":
 		_street_lamps(node, org)
+		_street_props(node, org)
 	var resi := false
 	var fixed_stores: Array = []
 	if world_id == "town":
