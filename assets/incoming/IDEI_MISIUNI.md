@@ -18,23 +18,23 @@ Pachete: space-kit, scifi-modular, scifi-essentials, kenney-space, kenney-space-
 ## Pe pachete
 | Pachet | Rost | Misiune |
 | --- | --- | --- |
-| dino-static | parc de dinozauri | "Paznicul": fotografiază toate speciile |
-| farm-animals-static, farm-buildings, nature-crops | fermă | "Fermierul": plantează, recoltează, adu animalele în țarc |
-| fish-static, kenney-water, ships | port și lac | "Pescarul": prinde 5 specii; cursă cu bărci |
+| dino-animated | parc de dinozauri | "Paznicul": fotografiază toate speciile |
+| farm-animals, farm-buildings, nature-crops | fermă | "Fermierul": plantează, recoltează, adu animalele în țarc |
+| fish, kenney-water, ships | port și lac | "Pescarul": prinde 5 specii; cursă cu bărci |
 | medieval-village, kaykit-dungeon, kaykit-weapons, kaykit-adventurers, fantasy-outfits, weapons-realistic | sat și temniță | "Cheia pierdută": labirint cu comori |
 | kaykit-platformer | parcurs cu obstacole | "Turnul colorat": urcă fără să cazi, cu record de timp |
 | kaykit-restaurant, kenney-shop | restaurant și magazin | "Bucătarul": pregătește comenzile în ordine |
 | kaykit-furniture, kenney-furniture, furniture-2017, furniture-2019, house-interior | interioare | "Casa mea": mobilează casa cu monede |
 | kaykit-city, buildings-textured, buildings-2017, buildings-2019, street-pack | cartiere noi | "Curierul": livrări contra cronometru |
 | transport, train, cars-realistic | transport | "Șoferul de autobuz": stații în ordine; trenul care face turul hărții |
-| tanks, guns-ultimate, guns-fps-static | poligon militar | "Proba de tanc"; arme noi de deblocat |
+| tanks, guns-ultimate, guns-fps | poligon militar | "Proba de tanc"; arme noi de deblocat |
 | kenney-skate, ski-pack | skatepark și pârtie | "Trucuri" în skatepark; coborâre cu sania de pe munte |
 | kenney-arena | arenă | "Campionul arenei": valuri de adversari |
 | kenney-brick | construcție tip Lego | "Arhitectul": construiește după model |
 | kaykit-forest, kenney-nature, nature, nature-trees, stylized-nature, stylized-nature-big | păduri | "Exploratorul": găsește locurile ascunse |
 | kaykit-tools, kenney-survival | tabără | "Supraviețuitorul": adună lemn, fă focul, ridică cortul |
 | kenney-pets | animale de companie | "Prietenul meu": hrănește și îngrijește |
-| modular-men, modular-women, people-posed, people-men-static, people-women-static, kaykit-animations | oameni | pietoni variați, personaje care dau misiuni |
+| modular-men, modular-women, people-posed, people-men, people-women, kaykit-animations | oameni | pietoni variați, personaje care dau misiuni |
 | zombie | extindere la noaptea zombilor | "Refugiul": apără baza |
 
-Note: modelele "-static" nu au animații. Versiunile animate cer conversie din FBX/Blend cu Blender.
+Note: animalele, dinozaurii, pestii si oamenii din farm-animals, dino-animated, fish si people-* au animatii.

@@ -22,7 +22,7 @@ Pachete convertite din OBJ in .glb (modele statice, fara animatii):
 - train: 14 modele, neanimate
 - transport: 12 modele, neanimate
 Atentie ski-pack: modele de pe Poly Pizza, probabil CC-BY (cer atribuire): Sled si Chairlift by Poly by Google, Skier by apelab, Long board by Alex Safayan.
-Neconvertite inca (necesita Blender): animale de ferma, dinozauri, pesti, oameni animati, arme FPS animate, snowboard, shotgun, sniper.
+
 - house-interior: 123 modele, neanimate
 
 Pachete cu glb/gltf adaugate ulterior, grupa A (texturi micsorate la 1024 px):
@@ -99,10 +99,13 @@ Pachete cu glb/gltf adaugate ulterior, grupa B (texturi micsorate la 1024 px):
 - stylized-nature-big: 36 modele
 - zombie: 64 modele
 
-Versiuni statice (din OBJ, fara animatii):
-- dino-static: 6 modele
-- farm-animals-static: 7 modele
-- fish-static: 7 modele
-- guns-fps-static: 6 modele
-- people-men-static: 8 modele
-- people-women-static: 8 modele
+Modele animate si realiste convertite cu Blender:
+- dino-animated: 6 modele
+- farm-animals: 7 modele
+- fish: 7 modele
+- guns-extra: 2 modele
+- guns-fps: 6 modele
+- people-men: 8 modele
+- people-women: 8 modele
+- ski-extra: 1 modele
+- weapons-realistic: 5 modele
