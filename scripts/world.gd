@@ -972,6 +972,7 @@ func _update_loc() -> void:
 		s += "  ·  " + tx("alt. ", "alt. ") + "%d m" % int(pos.y)
 	if p.driving and p.car != null:
 		s += "  ·  %d km/h" % int(absf(p.car.speed) * 3.6)
+		s += "  ·  " + tx("reglaj viteză %d%% (- / +)", "speed limit %d%% (- / +)") % int(round(Game.speed_mult * 100.0))
 	loc_label.text = s
 	if pos.y > 600.0:
 		loc_label.text += "  ·  " + tx("SPAȚIU", "SPACE")
@@ -2176,6 +2177,16 @@ func respawn(f: Fighter) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	super._unhandled_input(e)
+	if e is InputEventKey and e.pressed and not shop_open and player != null and player.alive and player.driving:
+		var dk := 0
+		if e.physical_keycode in [KEY_MINUS, KEY_KP_SUBTRACT]:
+			dk = -1
+		elif e.physical_keycode in [KEY_EQUAL, KEY_KP_ADD, KEY_PLUS]:
+			dk = 1
+		if dk != 0:
+			Game.speed_mult = clampf(snappedf(Game.speed_mult + dk * 0.1, 0.1), 0.2, 2.0)
+			Game.save()
+			hud.show_center(tx("Viteză vehicule: %d%%  (- mai încet / + mai tare)", "Vehicle speed: %d%%  (- slower / + faster)") % int(round(Game.speed_mult * 100.0)), 2.0)
 	if e is InputEventKey and e.pressed and not e.echo and not shop_open and player != null and player.alive and not player.driving:
 		if e.physical_keycode == KEY_K:
 			_capture_or_cage()
@@ -2821,7 +2832,7 @@ func _process(delta: float) -> void:
 		if nb != null:
 			tips.append((tx("Y: fură ", "Y: steal the ") if nb.ai else tx("Y: urcă în ", "Y: get in the ")) + Game.pick(nb.vname))
 	elif p.car.kind in ["bike", "scooter", "moto"] and not (p.car is Heli or p.car is Tank):
-		tips.append(tx("%s: W/S, A/D, Spațiu frână, Y coboară", "%s: W/S, A/D, Space brake, Y exit") % Game.pick(p.car.vname))
+		tips.append(tx("%s: W/S, A/D, Spațiu frână, - / + viteză, Y coboară", "%s: W/S, A/D, Space brake, - / + speed, Y exit") % Game.pick(p.car.vname))
 	elif p.car is Heli:
 		tips.append(tx("Elicopter: Spațiu urcă, Ctrl coboară, W/S, A/D, Y coboară (la sol)", "Helicopter: Space up, Ctrl down, W/S, A/D, Y exit (on ground)"))
 	elif p.car is Tank:

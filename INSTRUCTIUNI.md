@@ -184,3 +184,6 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 ## Nou în 0.31.0
 - **Muntele înzăpezit** (nord-est de oraș, ~300 m): munți și dealuri cu zăpadă pe care poți urca, ninsoare, oameni de zăpadă, brazi și o cabană în care poți intra. Misiunea „Alpinistul”: urcă pe vârf (pe jos sau cu jetpack-ul).
 - Curțile caselor au acum copaci și jardiniere din kitul de cartier.
+
+## Nou în 0.31.1
+- **Reglaj de viteză pentru vehicule**: cât conduci orice vehicul (mașină, moto, barcă, tanc, elicopter, avion) apeși **-** pentru mai încet sau **+** pentru mai tare (20%–200%, din 10 în 10). Se vede în dreapta sus și se păstrează între sesiuni.

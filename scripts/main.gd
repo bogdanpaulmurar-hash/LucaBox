@@ -1022,6 +1022,16 @@ func _selftest() -> void:
 			w.player.global_position = kv.global_position + Vector3(1.5, 0, 0)
 			w._toggle_car()
 			print("  kart driving=", w.player.driving, " ai karts=", w.chunks[Zones.KART].find_children("*", "AnimatableBody3D", true, false).size())
+			var sp1 := Game.speed_mult
+			var ev := InputEventKey.new()
+			ev.physical_keycode = KEY_MINUS
+			ev.pressed = true
+			w._unhandled_input(ev)
+			print("  speed mult ", sp1, " -> ", Game.speed_mult)
+			if Game.speed_mult >= sp1:
+				errors += 1
+				print("  SPEED KNOB broken")
+			Game.speed_mult = 1.0
 			w.active_mission = "kart"
 			w.mission_base = w.stats.get("kart_lap", 0)
 			var laps0: int = w.stats.get("kart_lap", 0)

@@ -293,7 +293,7 @@ func _boat_physics(delta: float) -> void:
 	var in_w: bool = arena.is_water_at(global_position + Vector3(0, 0.3, 0))
 	if in_w:
 		if thr != 0.0:
-			speed = move_toward(speed, thr * max_speed * (1.0 if thr > 0.0 else 0.4), max_speed * 0.5 * delta)
+			speed = move_toward(speed, thr * max_speed * Game.speed_mult * (1.0 if thr > 0.0 else 0.4), max_speed * 0.5 * delta)
 		else:
 			speed = move_toward(speed, 0.0, 3.0 * delta)
 	else:
@@ -360,11 +360,13 @@ func _physics_process(delta: float) -> void:
 	if ai and driver == null:
 		pass
 	elif thr != 0.0:
-		speed = move_toward(speed, thr * max_speed * (1.0 if thr > 0.0 else 0.4), max_speed * 0.9 * delta)
+		speed = move_toward(speed, thr * max_speed * Game.speed_mult * (1.0 if thr > 0.0 else 0.4), max_speed * 0.9 * delta)
 	else:
 		speed = move_toward(speed, 0.0, 8.0 * delta)
 	if driver != null and Input.is_action_pressed("jump"):
 		speed = move_toward(speed, 0.0, 30.0 * delta)
+	if driver != null and absf(speed) > max_speed * Game.speed_mult:
+		speed = move_toward(speed, signf(speed) * max_speed * Game.speed_mult, 40.0 * delta)
 	if arena.is_water_at(global_position + Vector3(0, 0.3, 0)):
 		speed = move_toward(speed, 0.0, 25.0 * delta)
 	if absf(speed) > 0.5:

@@ -67,7 +67,7 @@ func _physics_process(delta: float) -> void:
 		rot_speed = 25.0
 	rotor.rotation.y += rot_speed * delta
 	tail_rotor.rotation.x += rot_speed * delta
-	speed = move_toward(speed, thr * 22.0, 10.0 * delta)
+	speed = move_toward(speed, thr * 22.0 * Game.speed_mult, 10.0 * delta)
 	vy = move_toward(vy, lift * 9.0 if driver != null else -4.0, 12.0 * delta)
 	if global_position.y > 60.0 and vy > 0.0:
 		vy = 0.0
