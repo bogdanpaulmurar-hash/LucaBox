@@ -24,3 +24,30 @@ Pachete convertite din OBJ in .glb (modele statice, fara animatii):
 Atentie ski-pack: modele de pe Poly Pizza, probabil CC-BY (cer atribuire): Sled si Chairlift by Poly by Google, Skier by apelab, Long board by Alex Safayan.
 Neconvertite inca (necesita Blender): animale de ferma, dinozauri, pesti, oameni animati, arme FPS animate, snowboard, shotgun, sniper.
 - house-interior: 123 modele, neanimate
+
+Pachete cu glb/gltf adaugate ulterior, grupa A (texturi micsorate la 1024 px):
+- cyberpunk: 71 modele
+- fantasy-outfits: 54 modele
+- kaykit-adventurers: 39 modele
+- kaykit-animations: 16 modele
+- kaykit-city: 41 modele
+- kaykit-dungeon: 211 modele
+- kaykit-forest: 105 modele
+- kaykit-furniture: 53 modele
+- kaykit-platformer: 370 modele
+- kaykit-restaurant: 144 modele
+- kaykit-tools: 49 modele
+- kaykit-weapons: 31 modele
+- kenney-arena: 22 modele
+- kenney-blaster: 40 modele
+- kenney-brick: 296 modele
+- kenney-furniture: 140 modele
+- kenney-nature: 329 modele
+- kenney-pets: 24 modele
+- kenney-shop: 30 modele
+- kenney-skate: 42 modele
+- kenney-space: 153 modele
+- kenney-space-station: 40 modele
+- kenney-survival: 80 modele
+- kenney-water: 46 modele
+- medieval-village: 176 modele
