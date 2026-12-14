@@ -187,3 +187,12 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 
 ## Nou în 0.31.1
 - **Reglaj de viteză pentru vehicule**: cât conduci orice vehicul (mașină, moto, barcă, tanc, elicopter, avion) apeși **-** pentru mai încet sau **+** pentru mai tare (20%–200%, din 10 în 10). Se vede în dreapta sus și se păstrează între sesiuni.
+
+## Nou în 0.32.0
+- **Ferma** (la sud de oraș, ~140 m): hambare, siloz, moară de vânt, fântână, 6 câmpuri (dovleac, roșii, porumb, morcovi, pepene, salată). Lovește culturile (F cuțit sau pumni) ca să le culegi; fiecare îți spune un fapt despre plantă. Le vinzi la magazin. Misiunea „Fermierul”: 12 legume. Culturile cresc la loc după 1 minut.
+- **Muntele înzăpezit**: brazi și stânci cu zăpadă, telescaun, schiori, 3 sănii și un skateboard la start. Misiunea „Săniuța”: 600 m cu sania sau skateboardul.
+- **Vehicule noi** în garaj (N): sanie, skateboard, mașină sport (2), SUV, autobuz școlar, tren de mare viteză (cu vagoane), barcă vikingă, velier, vapor de croazieră.
+- Legumele apar în inventarul din stânga.
+
+## Credite (CC-BY)
+- Sled și Chairlift: Poly by Google; Skier: apelab; Long board: Alex Safayan (Poly Pizza, CC-BY).

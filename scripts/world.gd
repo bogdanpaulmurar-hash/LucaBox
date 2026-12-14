@@ -15,7 +15,7 @@ const PET_GROUPS := [
 	["Animale sălbatice (vin într-o cușcă)", "Wild animals (come in a cage)", [["pet_wolf", 1, 300], ["pet_lion", 1, 400], ["pet_tiger", 1, 400], ["pet_elephant", 1, 500], ["pet_giraffe", 1, 450]]],
 	["Accesorii", "Accessories", [["cage", 1, 40], ["net", 1, 30]]],
 ]
-const SELL_PRICES := {"meat": 8, "fish": 5, "shark_meat": 25, "wood": 1, "stone": 1, "brick": 1, "glass": 1, "metal": 3, "concrete": 1, "asphalt": 1, "space_rock": 20, "dino_meat": 18, "dragon_meat": 60}
+const SELL_PRICES := {"meat": 8, "fish": 5, "shark_meat": 25, "wood": 1, "stone": 1, "brick": 1, "glass": 1, "metal": 3, "concrete": 1, "asphalt": 1, "space_rock": 20, "dino_meat": 18, "dragon_meat": 60, "pumpkin": 6, "tomato": 4, "corn": 4, "carrot": 3, "watermelon": 7, "lettuce": 3}
 const BLOCKS := {
 	"wood": Color("a8744a"), "stone": Color("8b95a1"), "brick": Color("b4543a"), "glass": Color("9bd5f0"),
 	"metal": Color("a7b0ba"), "concrete": Color("c4c4c0"), "asphalt": Color("3f3f46"),
@@ -32,6 +32,7 @@ const ITEM_NAMES := {
 	"brick": ["Cărămidă", "Brick"], "glass": ["Sticlă", "Glass"], "metal": ["Metal", "Metal"], "concrete": ["Beton", "Concrete"],
 	"asphalt": ["Asfalt", "Asphalt"], "space_rock": ["Rocă spațială", "Space rock"], "armor": ["Armură (+50 viață)", "Armor (+50 health)"],
 	"boots": ["Bocanci de alergat", "Running boots"],
+	"pumpkin": ["Dovleac", "Pumpkin"], "tomato": ["Roșii", "Tomatoes"], "corn": ["Porumb", "Corn"], "carrot": ["Morcovi", "Carrots"], "watermelon": ["Pepene", "Watermelon"], "lettuce": ["Salată", "Lettuce"],
 	"dragon_meat": ["Carne de dragon", "Dragon meat"], "cage": ["Cușcă pentru animale", "Animal cage"], "net": ["Plasă de capturat animale", "Capture net"],
 	"pet_dog": ["Câine", "Dog"], "pet_husky": ["Husky", "Husky"], "pet_shiba": ["Shiba Inu", "Shiba Inu"], "pet_horse": ["Cal", "Horse"], "pet_cow": ["Vacă", "Cow"], "pet_alpaca": ["Alpaca", "Alpaca"], "pet_donkey": ["Măgar", "Donkey"], "pet_wolf": ["Lup (sălbatic, în cușcă)", "Wolf (wild, caged)"], "pet_cat": ["Pisică", "Cat"], "pet_bunny": ["Iepuraș", "Bunny"], "pet_pig": ["Purcel", "Piglet"], "pet_fox": ["Vulpe", "Fox"], "pet_panda": ["Panda", "Panda"], "pet_monkey": ["Maimuță", "Monkey"], "pet_penguin": ["Pinguin", "Penguin"],
 	"pet_lion": ["Leu (sălbatic, în cușcă)", "Lion (wild, caged)"], "pet_tiger": ["Tigru (sălbatic, în cușcă)", "Tiger (wild, caged)"], "pet_elephant": ["Elefant (în cușcă)", "Elephant (caged)"], "pet_giraffe": ["Girafă (în cușcă)", "Giraffe (caged)"],
@@ -49,7 +50,7 @@ var thirst := 100.0
 var oxygen := 25.0
 var coins := 20
 var creative := false
-var inv := {"lego_red": 999999, "lego_blue": 999999, "lego_yellow": 999999, "lego_green": 999999, "lego_white": 999999, "lego_black": 999999, "lego_orange": 999999, "meat": 0, "fish": 0, "shark_meat": 0, "wood": 0, "stone": 0, "bottle": 1, "bread": 0, "pizza": 0, "brick": 0, "glass": 0, "metal": 0, "concrete": 0, "asphalt": 0, "space_rock": 0, "dino_meat": 0, "dragon_meat": 0, "cage": 0, "net": 0}
+var inv := {"lego_red": 999999, "lego_blue": 999999, "lego_yellow": 999999, "lego_green": 999999, "lego_white": 999999, "lego_black": 999999, "lego_orange": 999999, "meat": 0, "fish": 0, "shark_meat": 0, "wood": 0, "stone": 0, "bottle": 1, "bread": 0, "pizza": 0, "brick": 0, "glass": 0, "metal": 0, "concrete": 0, "asphalt": 0, "space_rock": 0, "dino_meat": 0, "dragon_meat": 0, "cage": 0, "net": 0, "pumpkin": 0, "tomato": 0, "corn": 0, "carrot": 0, "watermelon": 0, "lettuce": 0}
 var owned := {}
 var pickups: Array = []
 var blocks := {}
@@ -98,6 +99,8 @@ const MISSIONS := [
 	{"id": "range", "name": ["Trăgătorul de elită", "Sharpshooter"], "desc": ["Nimerește 20 de ținte în poligonul Bazei militare (nord-vest)", "Hit 20 targets at the Military base range (north-west)"], "stat": "target", "qty": 20, "reward": 70},
 	{"id": "zombie", "name": ["Noaptea zombilor", "Zombie night"], "desc": ["Zombi de desen animat apar în jurul tău. Elimină 10!", "Cartoon zombies appear around you. Defeat 10!"], "stat": "kill_zombie", "qty": 10, "reward": 110},
 	{"id": "summit", "name": ["Alpinistul", "The climber"], "desc": ["Urcă pe vârful Muntelui înzăpezit (nord-est de oraș, ~300 m), pe jos sau cu jetpack-ul", "Climb to the top of the Snowy Mountain (north-east of town), on foot or with the jetpack"], "stat": "summit", "qty": 1, "reward": 70},
+	{"id": "farm", "name": ["Fermierul", "The farmer"], "desc": ["Culege 12 legume de la Fermă (la sud de oraș) lovindu-le; fiecare te învață ceva. Apoi vinde-le la magazin!", "Harvest 12 crops at the Farm (south of town) by hitting them; each teaches something. Then sell them at the shop!"], "stat": "harvest", "qty": 12, "reward": 80},
+	{"id": "sled", "name": ["Săniuța", "The sledder"], "desc": ["Mergi 600 m cu sania sau skateboardul (Muntele înzăpezit, nord-est)", "Ride 600 m on the sled or skateboard (Snowy Mountain, north-east)"], "stat": "sled_m", "qty": 600, "reward": 70},
 	{"id": "arch", "name": ["Arhitectul", "The architect"], "desc": ["Construiește 25 de blocuri", "Place 25 blocks"], "stat": "blocks", "qty": 25, "reward": 50},
 	{"id": "shark", "name": ["Curajosul", "The brave"], "desc": ["Învinge un rechin", "Defeat a shark"], "stat": "kill_shark", "qty": 1, "reward": 60, "world": "island"},
 	{"id": "deer", "name": ["Vânătorul de căprioare", "Deer hunter"], "desc": ["Vânează 2 căprioare", "Hunt 2 deer"], "stat": "kill_deer", "qty": 2, "reward": 30, "world": "wild"},
@@ -109,6 +112,7 @@ var mt_pos := Vector3(40, 0, -40)
 const AIRPORT := Vector2i(2, 0)
 var airport_spawned := false
 var kart_spawned := false
+var sled_spawned := false
 var energy_seen := {}
 var zombies: Array = []
 var _zomb_t := 0.0
@@ -222,7 +226,7 @@ func _build_panel(root: Control) -> void:
 	var items := [["meat", Color("ef4444")], ["fish", Color("60a5fa")], ["shark_meat", Color("f43f5e")], ["bread", Color("d9a066")],
 		["wood", Color("92400e")], ["stone", Color("9ca3af")], ["bottle", Color("7dd3fc")],
 		["pizza", Color("f59e0b")], ["brick", Color("b45309")], ["glass", Color("a5f3fc")], ["metal", Color("94a3b8")],
-		["concrete", Color("6b7280")], ["asphalt", Color("374151")], ["space_rock", Color("c084fc")], ["dino_meat", Color("84cc16")]]
+		["concrete", Color("6b7280")], ["asphalt", Color("374151")], ["space_rock", Color("c084fc")], ["dino_meat", Color("84cc16")], ["dragon_meat", Color("a855f7")], ["pumpkin", Color("f97316")], ["tomato", Color("dc2626")], ["corn", Color("facc15")], ["carrot", Color("fb923c")], ["watermelon", Color("22c55e")], ["lettuce", Color("86efac")]]
 	for it in items:
 		var cell := HBoxContainer.new()
 		cell.add_theme_constant_override("separation", 6)
@@ -276,7 +280,7 @@ func _update_panel() -> void:
 	h.air.bar.value = oxygen
 	h.air.val.text = str(int(oxygen))
 	h.coins.text = "%d %s" % [coins, tx("monede", "coins")]
-	for k in ["meat", "fish", "shark_meat", "bread", "wood", "stone", "bottle", "pizza", "brick", "glass", "metal", "concrete", "asphalt", "space_rock", "dino_meat"]:
+	for k in ["meat", "fish", "shark_meat", "bread", "wood", "stone", "bottle", "pizza", "brick", "glass", "metal", "concrete", "asphalt", "space_rock", "dino_meat", "dragon_meat", "pumpkin", "tomato", "corn", "carrot", "watermelon", "lettuce"]:
 		h["inv_" + k].text = "%s %d" % [item_name(k), inv[k]]
 		h["inv_" + k].get_parent().visible = inv[k] > 0 or k == "bottle"
 	var mm := get_mission(active_mission)
@@ -320,7 +324,7 @@ func sleep_now() -> void:
 
 func _build_airport_sign() -> void:
 	var l := Label3D.new()
-	l.text = tx("AEROPORT ➜ 280 m est\nKARTING ➜ 280 m vest\nBAZA MILITARĂ ➜ nord-vest\nENERGIE VERDE ➜ sud-est\nMUNTELE ÎNZĂPEZIT ➜ nord-est", "AIRPORT ➜ 280 m east\nKARTING ➜ 280 m west\nMILITARY BASE ➜ north-west\nGREEN ENERGY ➜ south-east\nSNOWY MOUNTAIN ➜ north-east")
+	l.text = tx("AEROPORT ➜ 280 m est\nKARTING ➜ 280 m vest\nBAZA MILITARĂ ➜ nord-vest\nENERGIE VERDE ➜ sud-est\nFERMA ➜ sud\nMUNTELE ÎNZĂPEZIT ➜ nord-est", "AIRPORT ➜ 280 m east\nKARTING ➜ 280 m west\nMILITARY BASE ➜ north-west\nGREEN ENERGY ➜ south-east\nFARM ➜ south\nSNOWY MOUNTAIN ➜ north-east")
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.pixel_size = 0.014
 	l.font_size = 70
@@ -506,7 +510,7 @@ const SPAWN_LIST := [
 	["tank", "Tanc", "Tank"], ["heli", "Elicopter cu rachete", "Rocket helicopter"], ["plane", "Avion de pasageri", "Airliner"],
 	["jet", "Avion de luptă", "Fighter jet"], ["rocket", "Rachetă spațială", "Space rocket"], ["boat", "Barcă", "Boat"], ["kayak", "Caiac", "Kayak"],
 	["jetpack", "Jetpack Iron Man (pornește/oprește)", "Iron Man jetpack (on/off)"], ["taxi", "Taxi", "Taxi"], ["police", "Mașină de poliție", "Police car"], ["ambulance", "Ambulanță", "Ambulance"], ["firetruck", "Pompieri", "Fire truck"],
-	["kart", "Kart", "Go-kart"], ["future", "Mașină de curse din viitor", "Future race car"], ["excavator", "Excavator", "Excavator"],
+	["kart", "Kart", "Go-kart"], ["sled", "Sanie", "Sled"], ["skate", "Skateboard", "Skateboard"], ["sports", "Mașină sport", "Sports car"], ["sports2", "Mașină sport 2", "Sports car 2"], ["suv2", "SUV", "SUV"], ["schoolbus", "Autobuz școlar", "School bus"], ["train", "Tren de mare viteză", "High-speed train"], ["viking", "Barcă vikingă", "Viking boat"], ["sailboat", "Velier", "Sailboat"], ["cruise", "Vapor de croazieră", "Cruise ship"], ["future", "Mașină de curse din viitor", "Future race car"], ["excavator", "Excavator", "Excavator"],
 	["garbage", "Mașina de gunoi", "Garbage truck"], ["tractor", "Tractor", "Tractor"], ["race", "Mașină de curse", "Race car"], ["delivery", "Dubă de livrări", "Delivery van"],
 ]
 
@@ -604,7 +608,7 @@ func _spawn_vehicle(k: String) -> void:
 	fwd.y = 0.0
 	fwd = fwd.normalized()
 	var pos := p.global_position + fwd * 9.0 + Vector3(0, 0.4, 0)
-	if k in ["boat", "kayak"]:
+	if k in ["boat", "kayak", "viking", "sailboat", "cruise"]:
 		var found := false
 		for r in [10.0, 20.0, 35.0, 55.0, 80.0]:
 			for i in 16:
@@ -653,8 +657,10 @@ func _update_counters(delta: float) -> void:
 		elif c is SpaceRocket:
 			if c.global_position.y > 600.0:
 				stats["space"] = stats.get("space", 0.0) + delta
-		elif c.kind in ["boat", "kayak"]:
+		elif c.kind in ["boat", "kayak", "viking", "sailboat", "cruise"]:
 			stats["sail"] = stats.get("sail", 0.0) + sp * delta
+		elif c.kind in ["sled", "skate"]:
+			stats["sled_m"] = stats.get("sled_m", 0.0) + sp * delta
 		elif c.kind in ["moto", "bike", "scooter"]:
 			stats["ride2"] = stats.get("ride2", 0.0) + sp * delta
 		elif not (c is Tank):
@@ -2056,6 +2062,19 @@ func on_world_hit(collider: Object, shooter: Fighter, w: Dictionary) -> void:
 		var h: Dictionary = collider.get_meta("harvest")
 		h.hp -= 1
 		Game.play_sfx("hit", self, collider.global_position)
+		if collider.has_meta("crop_vis"):
+			var cv: Node3D = collider.get_meta("crop_vis")
+			var ck: String = h.kind
+			inv[ck] = inv.get(ck, 0) + 1
+			stat("harvest")
+			cv.visible = false
+			(collider as StaticBody3D).collision_layer = 0
+			hud.show_center("+1 %s  ·  %s" % [item_name(ck), Game.pick(Zones.CROP_FACTS[ck])], 4.0)
+			get_tree().create_timer(60.0).timeout.connect(func():
+				if is_instance_valid(cv):
+					cv.visible = true
+					(collider as StaticBody3D).collision_layer = Game.L_WORLD)
+			return
 		if h.hp <= 0:
 			inv[h.kind] += h.qty
 			if h.kind == "wood":

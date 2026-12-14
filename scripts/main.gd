@@ -161,6 +161,26 @@ func _shots() -> void:
 				await get_tree().create_timer(3.5).timeout
 				screen.player.set_jet(false)
 				get_viewport().get_texture().get_image().save_png(out + pl[0] + ".png")
+			screen.player.global_position = Vector3(700.0, 3.0, 700.0)
+			await get_tree().create_timer(4.0).timeout
+			var vi := 0
+			for k in ["sled", "skate", "schoolbus", "sports", "sports2", "suv2", "train", "viking", "sailboat", "cruise"]:
+				var vv: Car = screen._make_vehicle(k)
+				vv.global_position = Vector3(710.0 + 9.0 * (vi % 5), 0.5, 685.0 - 14.0 * int(vi / 5))
+				vv.rotation.y = 0.0
+				vi += 1
+			screen.player.global_position = Vector3(722.0, 3.5, 664.0)
+			screen.player.yaw = PI
+			screen.player.pitch = -0.1
+			await get_tree().create_timer(3.0).timeout
+			get_viewport().get_texture().get_image().save_png(out + "veh_line.png")
+			for pl in [["farm", Vector3(0, 6, 140 + 60), 0.0], ["snow2", Vector3(140 + 4, 30, -280 + 66), 0.3]]:
+				screen.player.global_position = pl[1]
+				screen.player.yaw = pl[2]
+				screen.player.pitch = -0.2
+				screen.player.velocity = Vector3.ZERO
+				await get_tree().create_timer(3.5).timeout
+				get_viewport().get_texture().get_image().save_png(out + pl[0] + ".png")
 			screen.active_mission = "zombie"
 			screen.player.global_position = Vector3(10, 1, 40)
 			await get_tree().create_timer(5.0).timeout
@@ -1061,6 +1081,27 @@ func _selftest() -> void:
 			if hit.is_empty() or w.stats.get("summit", 0) < 1:
 				errors += 1
 				print("  SNOW zone problem")
+			# ferma + vehicule noi
+			if not w.chunks.has(Zones.FARM):
+				w._gen_chunk(Zones.FARM.x, Zones.FARM.y)
+			await get_tree().physics_frame
+			var crops: Array = w.chunks[Zones.FARM].find_children("*", "StaticBody3D", true, false).filter(func(b): return b.has_meta("crop_vis"))
+			var h0: int = w.stats.get("harvest", 0)
+			for ci in mini(3, crops.size()):
+				w.on_world_hit(crops[ci], w.player, Weapons.LIST[Weapons.LIST.size() - 1])
+			print("  farm crops=", crops.size(), " harvested=", w.stats.get("harvest", 0) - h0, " pumpkin/tomato inv=", w.inv.get("pumpkin", 0), w.inv.get("tomato", 0))
+			if crops.size() < 30 or w.stats.get("harvest", 0) - h0 < 3:
+				errors += 1
+				print("  FARM problem")
+			var vk := ["sled", "skate", "schoolbus", "sports", "sports2", "suv2", "train", "viking", "sailboat", "cruise"]
+			for k in vk:
+				var vv: Car = w._make_vehicle(k)
+				vv.global_position = Vector3(60, 0.4, 10)
+				await get_tree().physics_frame
+				print("  vehicle ", k, " glb=", vv.glb_root != null, " rider=", vv.rider)
+				if vv.glb_root == null:
+					errors += 1
+				vv.queue_free()
 			w.player.global_position = Vector3(10, 1, 40)
 			var tgs: Array = w.chunks[Zones.BASE].find_children("*", "StaticBody3D", true, false).filter(func(b): return b.has_meta("target"))
 			var brs: Array = w.chunks[Zones.BASE].find_children("*", "StaticBody3D", true, false).filter(func(b): return b.has_meta("barrel"))
