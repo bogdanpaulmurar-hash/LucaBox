@@ -51,3 +51,50 @@ Pachete cu glb/gltf adaugate ulterior, grupa A (texturi micsorate la 1024 px):
 - kenney-survival: 80 modele
 - kenney-water: 46 modele
 - medieval-village: 176 modele
+
+Pachete cu glb/gltf adaugate ulterior (texturi micsorate la 1024 px):
+- cyberpunk: 71 modele
+- fantasy-outfits: 54 modele
+- kaykit-adventurers: 39 modele
+- kaykit-animations: 16 modele
+- kaykit-city: 41 modele
+- kaykit-dungeon: 211 modele
+- kaykit-forest: 105 modele
+- kaykit-furniture: 53 modele
+- kaykit-platformer: 370 modele
+- kaykit-restaurant: 144 modele
+- kaykit-tools: 49 modele
+- kaykit-weapons: 31 modele
+- kenney-arena: 22 modele
+- kenney-blaster: 40 modele
+- kenney-brick: 296 modele
+- kenney-furniture: 140 modele
+- kenney-nature: 329 modele
+- kenney-pets: 24 modele
+- kenney-shop: 30 modele
+- kenney-skate: 42 modele
+- kenney-space: 153 modele
+- kenney-space-station: 40 modele
+- kenney-survival: 80 modele
+- kenney-water: 46 modele
+- medieval-village: 176 modele
+- modular-men: 11 modele
+- modular-women: 10 modele
+- scifi-essentials: 37 modele
+- scifi-guns-modular: 78 modele
+- scifi-modular: 189 modele
+- space-kit: 92 modele
+- stylized-nature: 68 modele
+- stylized-nature-big: 36 modele
+- zombie: 64 modele
+
+Pachete cu glb/gltf adaugate ulterior, grupa B (texturi micsorate la 1024 px):
+- modular-men: 11 modele
+- modular-women: 10 modele
+- scifi-essentials: 37 modele
+- scifi-guns-modular: 78 modele
+- scifi-modular: 189 modele
+- space-kit: 92 modele
+- stylized-nature: 68 modele
+- stylized-nature-big: 36 modele
+- zombie: 64 modele
