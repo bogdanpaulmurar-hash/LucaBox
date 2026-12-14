@@ -29,6 +29,9 @@ const KINDS := {
 	"tractor": {"name": ["Tractor", "Tractor"], "max": 26.0, "turn": 1.4, "size": Vector3(2.0, 2.4, 3.4), "glb": "tractor", "scl": 1.6},
 	"race": {"name": ["Mașină de curse", "Race car"], "max": 95.0, "turn": 2.0, "size": Vector3(2.0, 1.2, 4.2), "glb": "race", "scl": 1.5},
 	"delivery": {"name": ["Furgonetă", "Delivery van"], "max": 50.0, "turn": 1.4, "size": Vector3(2.1, 2.3, 5.0), "glb": "delivery", "scl": 1.5},
+	"kart": {"name": ["Kart", "Go-kart"], "max": 68.0, "turn": 2.5, "size": Vector3(1.4, 1.0, 2.2)},
+	"future": {"name": ["Mașină de curse din viitor", "Future race car"], "max": 110.0, "turn": 2.1, "size": Vector3(2.0, 1.2, 4.2), "glb": "race-future", "scl": 1.5},
+	"excavator": {"name": ["Excavator", "Excavator"], "max": 22.0, "turn": 1.2, "size": Vector3(2.2, 2.4, 3.6), "glb": "tractor-shovel", "scl": 1.7},
 	"boat": {"name": ["Barcă", "Boat"], "max": 26.0, "turn": 1.3, "size": Vector3(2.2, 1.0, 5.0)},
 	"kayak": {"name": ["Caiac", "Kayak"], "max": 9.0, "turn": 1.8, "size": Vector3(0.8, 0.5, 3.2)},
 	"carriage": {"name": ["Căruță cu cai", "Horse carriage"], "max": 18.0, "turn": 1.5, "size": Vector3(2.0, 2.0, 5.5)},
@@ -116,6 +119,7 @@ func _wreck() -> void:
 			arena.force_exit_car()
 		d.take_damage(25.0, null)
 	arena._explode(global_position + Vector3(0, 1.0, 0), 5.0, 30.0, arena.player if arena.player != null else null)
+	_debris()
 	if arena.has_method("stat"):
 		arena.stat("wreck")
 	var wm: Array = []
@@ -187,6 +191,9 @@ func _ready() -> void:
 	elif kind == "car":
 		var vs := ["sedan", "sedan-sports", "suv", "suv-luxury", "hatchback-sports", "taxi", "police", "van"]
 		_glb_done = _attach_glb("res://assets/kenney/car/%s.glb" % vs[randi() % vs.size()], 1.4, 180.0)
+	elif kind == "kart":
+		var ks := ["kart-oobi", "kart-oodi", "kart-ooli", "kart-oopi", "kart-oozi"]
+		_glb_done = _attach_glb("res://assets/kenney/car/%s.glb" % ks[randi() % ks.size()], 1.7, 180.0)
 	elif kind == "boat":
 		_glb_done = _attach_glb("res://assets/kenney/boats/boat-speed-a.glb", 1.5, 180.0)
 	elif kind == "kayak":
@@ -391,3 +398,32 @@ func _physics_process(delta: float) -> void:
 					continue
 				if c.alive and c.global_position.distance_to(global_position + fwd * 1.5) < 2.4:
 					c.take_damage(absf(speed) * 4.0, driver)
+
+const DEBRIS := ["debris-bumper", "debris-door", "debris-tire", "debris-plate-a", "debris-spoiler-a", "debris-drivetrain"]
+
+func _debris() -> void:
+	# bucati din masina care zboara la explozie (dispar dupa cateva secunde)
+	for i in 5:
+		var path := "res://assets/kenney/car/%s.glb" % DEBRIS[randi() % DEBRIS.size()]
+		if not ResourceLoader.exists(path):
+			return
+		var rb := RigidBody3D.new()
+		rb.collision_layer = 0
+		rb.collision_mask = Game.L_WORLD
+		rb.mass = 2.0
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(0.8, 0.4, 0.8)
+		cs.shape = bs
+		rb.add_child(cs)
+		var m: Node3D = load(path).instantiate()
+		m.scale = Vector3.ONE * 1.5
+		rb.add_child(m)
+		get_parent().add_child(rb)
+		rb.global_position = global_position + Vector3(randf_range(-1, 1), 1.2, randf_range(-1.5, 1.5))
+		rb.linear_velocity = Vector3(randf_range(-7, 7), randf_range(6, 11), randf_range(-7, 7))
+		rb.angular_velocity = Vector3(randf_range(-6, 6), randf_range(-6, 6), randf_range(-6, 6))
+		var tw := rb.create_tween()
+		tw.tween_interval(7.0)
+		tw.tween_property(m, "scale", Vector3.ONE * 0.01, 0.6)
+		tw.tween_callback(rb.queue_free)

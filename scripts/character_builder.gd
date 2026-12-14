@@ -13,7 +13,7 @@ const HATS := [
 const HAIRS := [
 	["short", "Scurt", "Short"], ["long", "Lung", "Long"], ["spiky", "Țepos", "Spiky"], ["bald", "Chel", "Bald"], ["pony", "Coadă", "Ponytail"],
 ]
-const CIVILIANS := ["Casual_Male", "Casual2_Male", "Casual3_Male", "Suit_Male", "Worker_Male", "Soldier_Male", "Casual_Female", "Casual2_Female", "Casual3_Female", "Suit_Female", "Worker_Female", "Soldier_Female"]
+const CIVILIANS := ["Casual_Male", "Casual2_Male", "Casual3_Male", "Suit_Male", "Worker_Male", "Soldier_Male", "Casual_Female", "Casual2_Female", "Casual3_Female", "Suit_Female", "Worker_Female", "Soldier_Female", "OldClassy_Male", "OldClassy_Female", "Kimono_Female", "Chef_Female", "Cowboy_Female", "Doctor_Male_Old"]
 const BODIES := [
 	["Casual_Male", "Băiat casual 1", "Casual boy 1"], ["Casual2_Male", "Băiat casual 2", "Casual boy 2"], ["Casual3_Male", "Băiat casual 3", "Casual boy 3"],
 	["Suit_Male", "Domn în costum", "Man in suit"], ["Worker_Male", "Muncitor", "Worker"], ["Soldier_Male", "Soldat", "Soldier"],
@@ -22,6 +22,14 @@ const BODIES := [
 	["Doctor_Male_Young", "Doctor", "Doctor"], ["Doctor_Female_Young", "Doctoriță", "Doctor (f)"], ["Chef_Male", "Bucătar", "Chef"],
 	["Cowboy_Male", "Cowboy", "Cowboy"], ["Ninja_Male", "Ninja", "Ninja"], ["Pirate_Male", "Pirat", "Pirate"],
 	["Viking_Male", "Viking", "Viking"], ["Knight_Male", "Cavaler", "Knight"],
+	["Wizard", "Vrăjitor", "Wizard"], ["Witch", "Vrăjitoare", "Witch"], ["Elf", "Elf", "Elf"],
+	["Goblin_Male", "Goblin", "Goblin"], ["Goblin_Female", "Goblin (f)", "Goblin (f)"], ["Knight_Golden_Male", "Cavaler de aur", "Golden knight"],
+	["Knight_Golden_Female", "Cavaleriță de aur", "Golden knight (f)"], ["Viking_Female", "Vikingă", "Viking (f)"], ["Pirate_Female", "Pirată", "Pirate (f)"],
+	["Ninja_Female", "Ninja (f)", "Ninja (f)"], ["Ninja_Sand", "Ninja de nisip", "Sand ninja"], ["Cowboy_Female", "Cowgirl", "Cowgirl"],
+	["Kimono_Male", "Samurai în kimono", "Kimono samurai"], ["Kimono_Female", "Kimono (f)", "Kimono (f)"], ["OldClassy_Male", "Bunic elegant", "Classy grandpa"],
+	["OldClassy_Female", "Bunică elegantă", "Classy grandma"], ["Doctor_Male_Old", "Doctor bătrân", "Old doctor"], ["Chef_Female", "Bucătăreasă", "Chef (f)"],
+	["BlueSoldier_Male", "Soldat albastru", "Blue soldier"], ["BlueSoldier_Female", "Soldat albastru (f)", "Blue soldier (f)"],
+	["Pug", "Cățel Pug (costum)", "Pug (costume)"], ["Zombie_Male", "Costum de zombi", "Zombie costume"], ["Zombie_Female", "Costum de zombi (f)", "Zombie costume (f)"],
 	["classic", "Clasic (cuburi, pentru capete de animale)", "Classic (blocks, for animal heads)"],
 ]
 const LEGACY := {"m0": "Casual_Male", "m1": "Casual2_Male", "m2": "Casual3_Male", "m3": "Suit_Male", "m4": "Worker_Male", "m5": "Soldier_Male", "f0": "Casual_Female", "f1": "Casual2_Female", "f2": "Casual3_Female", "f3": "Suit_Female", "f4": "Worker_Female", "f5": "Soldier_Female"}
@@ -256,6 +264,8 @@ static func _apply_kenney(root: Node3D, body: String, look := {}) -> void:
 	if look.has("skin"):
 		var skin: Color = look.skin
 		var tcols := {"Skin": skin, "Shirt": look.get("shirt", Color("3b82f6")), "Pants": look.get("pants", Color("1f2937")), "Hair": look.get("hair_color", Color("5a3825")), "Shoes": look.get("shoes", Color("ef4444"))}
+		if body.begins_with("Zombie") or body.begins_with("Goblin") or body == "Pug":
+			tcols.erase("Skin")
 		tint(n, tcols)
 	var ap := n.find_child("AnimationPlayer", true, false)
 	if ap is AnimationPlayer:

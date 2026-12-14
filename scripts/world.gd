@@ -93,6 +93,10 @@ const MISSIONS := [
 	{"id": "chute", "name": ["Parașutistul", "The skydiver"], "desc": ["Aterizează o dată cu parașuta", "Land once with a parachute"], "stat": "chute", "qty": 1, "reward": 40},
 	{"id": "wreck", "name": ["Demolatorul", "The demolisher"], "desc": ["Distruge 2 vehicule", "Destroy 2 vehicles"], "stat": "wreck", "qty": 2, "reward": 50},
 	{"id": "sleep", "name": ["Somn bun", "Good sleep"], "desc": ["Dormi o noapte într-un pat", "Sleep a night in a bed"], "stat": "sleep", "qty": 1, "reward": 15},
+	{"id": "kart", "name": ["Campionul de karting", "Karting champion"], "desc": ["Fă 3 ture pe Circuitul de karting (vest de oraș) cu orice vehicul. Dacă termini primul primești +100 bonus!", "Do 3 laps on the Kart circuit (west of town) in any vehicle. Finish first for a +100 bonus!"], "stat": "kart_lap", "qty": 3, "reward": 90},
+	{"id": "energy", "name": ["Inginerul de energie", "Energy engineer"], "desc": ["Vizitează cele 5 panouri ℹ din Parcul de energie verde (sud-est) și află cum se face curentul", "Visit the 5 ℹ boards in the Green Energy Park (south-east) and learn how electricity is made"], "stat": "energy_info", "qty": 5, "reward": 80},
+	{"id": "range", "name": ["Trăgătorul de elită", "Sharpshooter"], "desc": ["Nimerește 20 de ținte în poligonul Bazei militare (nord-vest)", "Hit 20 targets at the Military base range (north-west)"], "stat": "target", "qty": 20, "reward": 70},
+	{"id": "zombie", "name": ["Noaptea zombilor", "Zombie night"], "desc": ["Zombi de desen animat apar în jurul tău. Elimină 10!", "Cartoon zombies appear around you. Defeat 10!"], "stat": "kill_zombie", "qty": 10, "reward": 110},
 	{"id": "arch", "name": ["Arhitectul", "The architect"], "desc": ["Construiește 25 de blocuri", "Place 25 blocks"], "stat": "blocks", "qty": 25, "reward": 50},
 	{"id": "shark", "name": ["Curajosul", "The brave"], "desc": ["Învinge un rechin", "Defeat a shark"], "stat": "kill_shark", "qty": 1, "reward": 60, "world": "island"},
 	{"id": "deer", "name": ["Vânătorul de căprioare", "Deer hunter"], "desc": ["Vânează 2 căprioare", "Hunt 2 deer"], "stat": "kill_deer", "qty": 2, "reward": 30, "world": "wild"},
@@ -103,6 +107,10 @@ var service_pos := Vector3.ZERO
 var mt_pos := Vector3(40, 0, -40)
 const AIRPORT := Vector2i(2, 0)
 var airport_spawned := false
+var kart_spawned := false
+var energy_seen := {}
+var zombies: Array = []
+var _zomb_t := 0.0
 var spawned: Array = []
 var loc_label: Label
 var base_fog := 0.0
@@ -311,13 +319,13 @@ func sleep_now() -> void:
 
 func _build_airport_sign() -> void:
 	var l := Label3D.new()
-	l.text = tx("AEROPORT ➜ 280 m est", "AIRPORT ➜ 280 m east")
+	l.text = tx("AEROPORT ➜ 280 m est\nKARTING ➜ 280 m vest\nBAZA MILITARĂ ➜ nord-vest\nENERGIE VERDE ➜ sud-est", "AIRPORT ➜ 280 m east\nKARTING ➜ 280 m west\nMILITARY BASE ➜ north-west\nGREEN ENERGY ➜ south-east")
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.pixel_size = 0.014
 	l.font_size = 70
 	l.outline_size = 16
 	l.modulate = Color("fde047")
-	l.position = shop_pos + Vector3(0, 7.5, 0)
+	l.position = shop_pos + Vector3(0, 9.0, 0)
 	add_child(l)
 
 const SKY := ["building-a", "building-b", "building-c", "building-d", "building-e", "building-f", "building-g", "building-h",
@@ -497,6 +505,7 @@ const SPAWN_LIST := [
 	["tank", "Tanc", "Tank"], ["heli", "Elicopter cu rachete", "Rocket helicopter"], ["plane", "Avion de pasageri", "Airliner"],
 	["jet", "Avion de luptă", "Fighter jet"], ["rocket", "Rachetă spațială", "Space rocket"], ["boat", "Barcă", "Boat"], ["kayak", "Caiac", "Kayak"],
 	["jetpack", "Jetpack Iron Man (pornește/oprește)", "Iron Man jetpack (on/off)"], ["taxi", "Taxi", "Taxi"], ["police", "Mașină de poliție", "Police car"], ["ambulance", "Ambulanță", "Ambulance"], ["firetruck", "Pompieri", "Fire truck"],
+	["kart", "Kart", "Go-kart"], ["future", "Mașină de curse din viitor", "Future race car"], ["excavator", "Excavator", "Excavator"],
 	["garbage", "Mașina de gunoi", "Garbage truck"], ["tractor", "Tractor", "Tractor"], ["race", "Mașină de curse", "Race car"], ["delivery", "Dubă de livrări", "Delivery van"],
 ]
 
@@ -553,7 +562,7 @@ func open_map() -> void:
 			grid.add_child(l)
 	shop_box.add_child(grid)
 	var info := _lbl(16, Color("e2e8f0"))
-	info.text = tx("Ești în: %s. Aeroportul e la est de orașul de start. Zboară cu avionul sau racheta ca să vezi toată lumea!", "You are in: %s. The airport is east of the start town. Fly the plane or rocket to see the whole world!") % country_at(pp)
+	info.text = tx("Ești în: %s. Aeroportul e la est de orașul de start, circuitul de karting la vest, baza militară la nord-vest, parcul de energie la sud-est. Zboară cu avionul sau racheta ca să vezi toată lumea!", "You are in: %s. The airport is east of the start town, the kart circuit west, the military base north-west, the energy park south-east. Fly the plane or rocket to see the whole world!") % country_at(pp)
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.custom_minimum_size = Vector2(700, 0)
 	shop_box.add_child(info)
@@ -730,6 +739,27 @@ func _update_events(delta: float) -> void:
 		for d in dinos:
 			if d.global_position.distance_to(p.global_position) > 90.0:
 				d.queue_free()
+	# zombi (misiune)
+	zombies = zombies.filter(func(d): return is_instance_valid(d) and d.alive)
+	if active_mission == "zombie" and p.alive:
+		_zomb_t -= delta
+		if _zomb_t <= 0.0 and zombies.size() < 6:
+			_zomb_t = 2.5
+			for i in 12:
+				var a := rng.randf() * TAU
+				var cand := p.global_position + Vector3(cos(a), 0, sin(a)) * rng.randf_range(25.0, 45.0)
+				if is_land_pos(cand):
+					var z := Creature.new()
+					z.kind = "zombie"
+					z.arena = self
+					add_child(z)
+					z.global_position = Vector3(cand.x, 0.5, cand.z)
+					zombies.append(z)
+					break
+	elif active_mission != "zombie":
+		for z in zombies:
+			if z.global_position.distance_to(p.global_position) > 70.0:
+				z.queue_free()
 	# cursa: puncte de control
 	if active_mission == "race" and p.alive:
 		if race_cp == null:
@@ -1986,7 +2016,38 @@ func drink() -> void:
 	else:
 		say(tx("N-ai apă. Cumpără o sticlă sau găsește un lac.", "No water. Buy a bottle or find a lake."))
 
+func energy_visit(i: int) -> void:
+	hud.show_center("ℹ " + Game.pick(Zones.ENERGY_INFO[i]), 8.0)
+	if not energy_seen.has(i):
+		energy_seen[i] = true
+		stat("energy_info")
+		Game.play_ui("good")
+
 func on_world_hit(collider: Object, shooter: Fighter, w: Dictionary) -> void:
+	if shooter == player and collider is Node3D and collider.has_meta("target") and collider.get_meta("target"):
+		var tg: Node3D = collider
+		tg.set_meta("target", false)
+		stat("target")
+		coins += 1
+		Game.play_ui("good")
+		var tw := tg.create_tween()
+		tw.tween_property(tg, "rotation:x", -PI / 2, 0.15)
+		tw.tween_interval(2.5)
+		tw.tween_property(tg, "rotation:x", 0.0, 0.3)
+		tw.tween_callback(func(): tg.set_meta("target", true))
+		return
+	if collider is Node3D and collider.has_meta("barrel"):
+		var h: Node3D = collider.get_meta("barrel")
+		if is_instance_valid(h) and h.visible:
+			var bp := h.global_position + Vector3(0, 0.8, 0)
+			h.visible = false
+			(collider as StaticBody3D).collision_layer = 0
+			_explode(bp, 6.0, 45.0, shooter)
+			get_tree().create_timer(25.0).timeout.connect(func():
+				if is_instance_valid(h):
+					h.visible = true
+					(collider as StaticBody3D).collision_layer = Game.L_WORLD)
+		return
 	if shooter != player or w.kind != "melee":
 		return
 	if collider.has_meta("harvest"):
@@ -2216,6 +2277,8 @@ func _gen_chunk(cx: int, cz: int, light := false) -> void:
 		return
 	if Vector2i(cx, cz) == Places.DRAGON:
 		Places.gen_dragon_forest(self, node)
+		return
+	if Zones.gen(self, node, Vector2i(cx, cz)):
 		return
 	var crng := RandomNumberGenerator.new()
 	crng.seed = hash(Vector3i(cx, cz, world_id.hash()))

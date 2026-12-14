@@ -1,0 +1,462 @@
+class_name Zones
+extends RefCounted
+# Zone speciale din lumea deschisa, facute din pachetele de modele:
+# circuit de karting (Racing Kit), parc de energie (City Industrial), baza militara (Toon Shooter).
+
+const KART := Vector2i(-2, 0)
+const ENERGY := Vector2i(1, 1)
+const BASE := Vector2i(-1, -1)
+const KR := 24.0   # raza curbelor circuitului
+const KL := 35.0   # jumatate din lungimea liniei drepte
+const KW := 11.0   # latimea pistei
+const KARTS := ["kart-oobi", "kart-oodi", "kart-ooli", "kart-oopi", "kart-oozi"]
+
+static func org_of(c: Vector2i) -> Vector3:
+	return Vector3(c.x * 140.0, 0.0, c.y * 140.0)
+
+static func _aabb(n: Node, xf: Transform3D, acc: Array) -> void:
+	var t := xf
+	if n is Node3D:
+		t = xf * (n as Node3D).transform
+	if n is MeshInstance3D and n.mesh != null:
+		var a: AABB = t * n.mesh.get_aabb()
+		if acc.is_empty():
+			acc.append(a)
+		else:
+			acc[0] = acc[0].merge(a)
+	for c in n.get_children():
+		_aabb(c, t, acc)
+
+# Pune un model cu baza pe sol, centrat in pos. Optional cu coliziune (cutie).
+static func model(parent: Node3D, path: String, pos: Vector3, scl: float, yaw := 0.0, collide := false, shrink := 1.0) -> Node3D:
+	if not ResourceLoader.exists(path):
+		return null
+	var ps = load(path)
+	if ps == null:
+		return null
+	var n: Node3D = ps.instantiate()
+	var acc := []
+	_aabb(n, Transform3D(), acc)
+	var holder := Node3D.new()
+	parent.add_child(holder)
+	holder.position = pos
+	holder.rotation.y = yaw
+	n.scale = Vector3.ONE * scl
+	holder.add_child(n)
+	if not acc.is_empty():
+		var a: AABB = acc[0]
+		var c := a.get_center()
+		n.position = -Vector3(c.x, a.position.y, c.z) * scl
+		if collide:
+			var sb := StaticBody3D.new()
+			sb.collision_layer = Game.L_WORLD
+			var cs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = Vector3(a.size.x * shrink, a.size.y, a.size.z * shrink) * scl
+			cs.shape = bs
+			cs.position = Vector3(0, a.size.y * scl / 2.0, 0)
+			sb.add_child(cs)
+			holder.add_child(sb)
+			holder.set_meta("body", sb)
+	return holder
+
+static func label(parent: Node3D, text: String, pos: Vector3, size := 120, col := Color.WHITE) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.font_size = size
+	l.pixel_size = 0.03
+	l.outline_size = 18
+	l.modulate = col
+	l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	l.position = pos
+	parent.add_child(l)
+	return l
+
+static func gen(w, node: Node3D, c: Vector2i) -> bool:
+	match c:
+		KART:
+			gen_kart(w, node)
+		ENERGY:
+			gen_energy(w, node)
+		BASE:
+			gen_base(w, node)
+		_:
+			return false
+	return true
+
+# ---------------- circuit de karting ----------------
+static func track_pos(s: float) -> Vector3:
+	var P := track_len()
+	s = fposmod(s + KL, P)
+	var a := 2.0 * KL
+	var b := a + PI * KR
+	var c := b + 2.0 * KL
+	if s < a:
+		return Vector3(KR, 0, KL - s)
+	if s < b:
+		var t := (s - a) / KR
+		return Vector3(cos(t) * KR, 0, -KL - sin(t) * KR)
+	if s < c:
+		return Vector3(-KR, 0, -KL + (s - b))
+	var t2 := PI + (s - c) / KR
+	return Vector3(cos(t2) * KR, 0, KL - sin(t2) * KR)
+
+static func track_len() -> float:
+	return 4.0 * KL + 2.0 * PI * KR
+
+static func track_s(p: Vector3) -> float:
+	return fposmod(_raw_s(p) - KL, track_len())
+
+static func _raw_s(p: Vector3) -> float:
+	if absf(p.z) <= KL:
+		if p.x > 0.0:
+			return KL - p.z
+		return 2.0 * KL + PI * KR + (p.z + KL)
+	if p.z < -KL:
+		var ang := atan2(-(p.z + KL), p.x)
+		return 2.0 * KL + KR * clampf(ang, 0.0, PI)
+	var ang2 := atan2(-(p.z - KL), p.x)
+	if ang2 < 0.0:
+		ang2 += TAU
+	return 4.0 * KL + PI * KR + KR * clampf(ang2 - PI, 0.0, PI)
+
+static func on_track(p: Vector3) -> bool:
+	var s := track_s(p)
+	return Vector2(p.x, p.z).distance_to(Vector2(track_pos(s).x, track_pos(s).z)) < KW * 0.5 + 1.5
+
+static func gen_kart(w, node: Node3D) -> void:
+	var o := org_of(KART)
+	var saved = w.prop_parent
+	w.prop_parent = node
+	w._slab(Rect2(Vector2(o.x, o.z) - Vector2(70, 70), Vector2(140, 140)), 0.0, 5.0, Color("4d7c0f"), false)
+	var B := CharacterBuilder
+	var asphalt: StandardMaterial3D = w._wall_mat(Color("52525b"))
+	# pista: doua drepte si doua curbe
+	for sx in [-1.0, 1.0]:
+		B.box(node, Vector3(KW, 0.06, 2.0 * KL + 0.4), Color("52525b"), o + Vector3(sx * KR, 0.04, 0)).material_override = asphalt
+	var seg := 22
+	var seg_len := PI * KR / seg + 0.5
+	for side in [-1.0, 1.0]:
+		for i in seg:
+			var t := PI * (i + 0.5) / seg
+			var cz := -KL if side < 0 else KL
+			var p := Vector3(cos(t) * KR, 0.045, cz + side * sin(t) * KR)
+			var mi := B.box(node, Vector3(KW, 0.06, seg_len), Color("52525b"), o + p, Vector3(0, -side * t, 0))
+			mi.material_override = asphalt
+	# borduri rosu-alb si parapet exterior cu coliziune
+	var wall := StaticBody3D.new()
+	wall.collision_layer = Game.L_WORLD
+	node.add_child(wall)
+	var P := track_len()
+	var n := int(P / 4.0)
+	for i in n:
+		var s := (i + 0.5) * P / n
+		var c := track_pos(s)
+		var c2 := track_pos(s + 0.5)
+		var dir := (c2 - c).normalized()
+		var nrm := Vector3(dir.z, 0, -dir.x)
+		if Vector3(c.x, 0, c.z).dot(nrm) < 0.0:
+			nrm = -nrm
+		var yaw := atan2(dir.x, dir.z)
+		var col := Color("dc2626") if i % 2 == 0 else Color("f8fafc")
+		B.box(node, Vector3(0.9, 0.1, 4.2), col, o + c - nrm * (KW * 0.5 - 0.2) + Vector3(0, 0.06, 0), Vector3(0, yaw, 0))
+		B.box(node, Vector3(0.9, 0.1, 4.2), col, o + c + nrm * (KW * 0.5 - 0.2) + Vector3(0, 0.06, 0), Vector3(0, yaw, 0))
+		var wp := o + c + nrm * (KW * 0.5 + 1.0)
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(0.8, 1.0, 4.3)
+		cs.shape = bs
+		cs.position = wp + Vector3(0, 0.5, 0)
+		cs.rotation.y = yaw
+		wall.add_child(cs)
+		B.box(node, Vector3(0.8, 1.0, 4.3), col, wp + Vector3(0, 0.5, 0), Vector3(0, yaw, 0))
+	# linia de start (in tablă de sah)
+	for i in 11:
+		for j in 2:
+			B.box(node, Vector3(1.0, 0.07, 0.8), Color("111111") if (i + j) % 2 == 0 else Color("f8fafc"), o + Vector3(KR - 5.0 + i, 0.06, -0.4 + j * 0.8))
+	var R := "res://assets/racing/"
+	model(node, R + "overheadLights.glb", o + Vector3(KR, 0, 0), 9.5, PI / 2)
+	for z in [-18.0, -6.0, 6.0, 18.0]:
+		model(node, R + "grandStandCovered.glb", o + Vector3(KR + 13.0, 0, z), 10.0, PI / 2, true)
+	for z in [-15.0, -5.0, 5.0, 15.0]:
+		model(node, R + "pitsGarage.glb", o + Vector3(-KR - 12.0, 0, z), 9.0, -PI / 2, true)
+	model(node, R + "tentLong.glb", o + Vector3(-KR - 12.0, 0, 28.0), 7.0, -PI / 2, true)
+	model(node, R + "tent.glb", o + Vector3(0, 0, -12.0), 7.0, 0.0, true)
+	model(node, R + "radarEquipment.glb", o + Vector3(6.0, 0, -18.0), 6.0, 0.0, true)
+	for z in [-KL - KR - 8.0, KL + KR + 8.0]:
+		model(node, R + "billboardDouble_exclusive.glb", o + Vector3(0, 0, z), 10.0, 0.0, true)
+	for p2 in [Vector3(KR + 8.5, 0, -30), Vector3(KR + 8.5, 0, 30), Vector3(-KR - 8.5, 0, -30), Vector3(-KR - 8.5, 0, 30)]:
+		model(node, R + "lightPostModern.glb", o + p2, 9.0)
+	for p3 in [Vector3(KR + 8.0, 0, -3.0), Vector3(KR + 8.0, 0, 3.0)]:
+		model(node, R + "flagCheckers.glb", o + p3, 4.0, PI / 2)
+	for p4 in [Vector3(-8.0, 0, 20.0), Vector3(8.0, 0, 26.0), Vector3(-6.0, 0, -28.0), Vector3(10.0, 0, 4.0), Vector3(-10.0, 0, -4.0)]:
+		model(node, R + ("treeLarge.glb" if int(p4.z) % 2 == 0 else "treeSmall.glb"), o + p4, 7.0, 0.0, true, 0.3)
+	for p5 in [Vector3(-60, 0, -60), Vector3(60, 0, -60), Vector3(-60, 0, 60), Vector3(60, 0, 60)]:
+		model(node, R + "bannerTowerRed.glb", o + p5, 7.0)
+	label(node, w.tx("CIRCUIT DE KARTING", "KART CIRCUIT"), o + Vector3(KR + 13.0, 15.0, 0), 160, Color("fde047"))
+	if not w.kart_spawned:
+		w.kart_spawned = true
+		for i in 4:
+			var v: Car = w._make_vehicle("kart")
+			v.global_position = o + Vector3(KR - 2.5 + (i % 2) * 5.0, 0.4, 5.0 + int(i / 2) * 4.5)
+			v.rotation.y = 0.0
+	var race := KartRace.new()
+	race.w = w
+	node.add_child(race)
+	w.prop_parent = saved
+
+# ---------------- parc de energie verde ----------------
+const ENERGY_INFO := [
+	["Turbina eoliană: vântul învârte paletele, iar generatorul face curent. O turbină mare poate alimenta peste 1.000 de case!", "Wind turbine: the wind spins the blades and a generator makes electricity."],
+	["Panourile solare transformă lumina Soarelui direct în curent electric. Merg și când e înnorat, doar mai slab.", "Solar panels turn sunlight straight into electricity."],
+	["Turnul de apă ține apa sus, ca să curgă cu presiune la robinete prin gravitație.", "A water tower keeps water high so gravity pushes it to the taps."],
+	["Fabricile vechi ardeau cărbune și scoteau fum. Azi se pun filtre și se trece la energie curată.", "Old factories burned coal; today we add filters and switch to clean energy."],
+	["Reciclarea: o doză de aluminiu reciclată economisește energie cât să meargă un televizor 3 ore!", "Recycling one aluminium can saves enough energy to run a TV for 3 hours!"],
+]
+
+static func gen_energy(w, node: Node3D) -> void:
+	var o := org_of(ENERGY)
+	var saved = w.prop_parent
+	w.prop_parent = node
+	w._slab(Rect2(Vector2(o.x, o.z) - Vector2(70, 70), Vector2(140, 140)), 0.0, 5.0, Color("65a30d"), false)
+	var I := "res://assets/industrial/"
+	var blades: Array = []
+	for i in 5:
+		var h := model(node, I + "windmill.glb", o + Vector3(-50.0 + i * 25.0, 0, -52.0), 12.0, 0.0, true, 0.25)
+		if h != null:
+			var b := h.find_child("blades", true, false)
+			if b != null:
+				blades.append(b)
+	for gx in 3:
+		for gz in 3:
+			model(node, I + "solar-panel-landscape-group.glb", o + Vector3(-52.0 + gx * 15.0, 0, 10.0 + gz * 10.0), 8.0, 0.0, true)
+	model(node, I + "water-tower.glb", o + Vector3(40.0, 0, -18.0), 9.0, 0.0, true, 0.6)
+	model(node, I + "building-a.glb", o + Vector3(38.0, 0, 30.0), 9.0, PI, true)
+	model(node, I + "chimney-large.glb", o + Vector3(52.0, 0, 48.0), 10.0, 0.0, true)
+	model(node, I + "detail-tank-large.glb", o + Vector3(14.0, 0, 46.0), 8.0, 0.0, true)
+	model(node, I + "building-k.glb", o + Vector3(14.0, 0, -22.0), 9.0, 0.0, true)
+	for i in 4:
+		model(node, I + ("shipping-container-a.glb" if i % 2 == 0 else "shipping-container-b.glb"), o + Vector3(56.0, 2.45 * (i / 2), 8.0 + (i % 2) * 3.0), 7.0, PI / 2, true)
+	label(node, w.tx("PARCUL DE ENERGIE VERDE", "GREEN ENERGY PARK"), o + Vector3(0, 12.0, -5.0), 150, Color("86efac"))
+	var spots := [Vector3(-25.0, 0, -40.0), Vector3(-37.0, 0, 3.0), Vector3(30.0, 0, -18.0), Vector3(43.0, 0, 46.0), Vector3(50.0, 0, 15.0)]
+	for i in spots.size():
+		var a := Area3D.new()
+		a.collision_layer = 0
+		a.collision_mask = Game.L_BODY
+		var cs := CollisionShape3D.new()
+		var sp := SphereShape3D.new()
+		sp.radius = 3.5
+		cs.shape = sp
+		a.add_child(cs)
+		node.add_child(a)
+		a.global_position = o + spots[i] + Vector3(0, 1.0, 0)
+		CharacterBuilder.cyl(a, 0.35, 2.6, Color("22d3ee"), Vector3(0, 0.3, 0), Vector3.ZERO).material_override = CharacterBuilder.mat(Color("22d3ee"), true)
+		label(a, "ℹ " + w.tx("Informații", "Info"), Vector3(0, 2.6, 0), 70, Color("a5f3fc"))
+		var idx := i
+		a.body_entered.connect(func(b):
+			if b == w.player:
+				w.energy_visit(idx))
+	var spin := Spinner.new()
+	spin.blades = blades
+	node.add_child(spin)
+	w.prop_parent = saved
+
+# ---------------- baza militara cu poligon ----------------
+static func gen_base(w, node: Node3D) -> void:
+	var o := org_of(BASE)
+	var saved = w.prop_parent
+	w.prop_parent = node
+	w._slab(Rect2(Vector2(o.x, o.z) - Vector2(70, 70), Vector2(140, 140)), 0.0, 5.0, Color("8f8a6c"), false)
+	var M := "res://assets/military/"
+	# gard de jur imprejur (cu intrari pe mijloc)
+	for i in 16:
+		var t := -60.0 + i * 8.0
+		if absf(t) > 6.0:
+			model(node, M + "MetalFence.gltf", o + Vector3(t, 0, -64.0), 2.2, 0.0, true)
+			model(node, M + "MetalFence.gltf", o + Vector3(t, 0, 64.0), 2.2, 0.0, true)
+			model(node, M + "MetalFence.gltf", o + Vector3(-64.0, 0, t), 2.2, PI / 2, true)
+			model(node, M + "MetalFence.gltf", o + Vector3(64.0, 0, t), 2.2, PI / 2, true)
+	# poligonul de tragere: linia de tragere cu saci si tinte
+	for x in [-12.0, -4.0, 4.0, 12.0]:
+		model(node, M + "SackTrench.gltf", o + Vector3(x, 0, 30.0), 1.6, 0.0, true)
+	label(node, w.tx("POLIGON DE TRAGERE", "SHOOTING RANGE"), o + Vector3(0, 7.0, 32.0), 120, Color("fde047"))
+	for i in 10:
+		var tp := o + Vector3(-18.0 + (i % 5) * 9.0, 0, -5.0 - int(i / 5) * 18.0)
+		_target(w, node, tp)
+	# obstacole si decor
+	model(node, M + "Structure_3.gltf", o + Vector3(-45.0, 0, -40.0), 1.6)
+	model(node, M + "Structure_1.gltf", o + Vector3(45.0, 0, -40.0), 1.6)
+	model(node, M + "WaterTank_Platform.gltf", o + Vector3(48.0, 0, 20.0), 2.0, 0.0, true)
+	model(node, M + "Tank.gltf", o + Vector3(-45.0, 0, 20.0), 2.2, 0.6, true)
+	model(node, M + "Debris_BrokenCar.gltf", o + Vector3(-40.0, 0, 48.0), 1.2, 1.2, true)
+	for p in [Vector3(30.0, 0, 45.0), Vector3(36.0, 0, 45.0), Vector3(-30.0, 0, -15.0)]:
+		model(node, M + "Container_Long.gltf", o + p, 1.5, PI / 2, true)
+	for p in [Vector3(-25.0, 0, 50.0), Vector3(-23.0, 0, 52.0), Vector3(25.0, 0, -50.0), Vector3(20.0, 0, -20.0)]:
+		model(node, M + "Crate.gltf", o + p, 1.4, 0.3, true)
+	for p in [Vector3(-52.0, 0, -5.0), Vector3(52.0, 0, -10.0)]:
+		model(node, M + "Debris_Tires.gltf", o + p, 1.5, 0.0, true)
+	for p in [Vector3(-34.0, 0, 30.0), Vector3(34.0, 0, -30.0), Vector3(0.0, 0, -50.0)]:
+		model(node, M + "Barrier_Large.gltf", o + p, 1.3, 0.0, true)
+	for i in 8:
+		var bp := o + Vector3(-50.0 + (i % 4) * 33.0, 0, -28.0 + int(i / 4) * 52.0)
+		_barrel(w, node, bp)
+	for hp in [Vector3(0.0, 0, 50.0), Vector3(-55.0, 0, 55.0)]:
+		_health(w, node, o + hp)
+	label(node, w.tx("BAZA MILITARĂ DE ANTRENAMENT", "MILITARY TRAINING BASE"), o + Vector3(0, 10.0, 60.0), 130, Color("fca5a5"))
+	w.prop_parent = saved
+
+static func _target(w, node: Node3D, p: Vector3) -> void:
+	var B := CharacterBuilder
+	var pole := B.box(node, Vector3(0.15, 1.2, 0.15), Color("57534e"), p + Vector3(0, 0.6, 0))
+	pole.name = "pole"
+	var sb := StaticBody3D.new()
+	sb.collision_layer = Game.L_WORLD
+	node.add_child(sb)
+	sb.global_position = p + Vector3(0, 1.2, 0)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(1.6, 1.6, 0.25)
+	cs.shape = bs
+	cs.position = Vector3(0, 0.8, 0)
+	sb.add_child(cs)
+	for r in [[0.8, "f8fafc"], [0.6, "dc2626"], [0.4, "f8fafc"], [0.2, "dc2626"]]:
+		B.cyl(sb, r[0], 0.06 + (0.8 - r[0]) * 0.05, Color(r[1]), Vector3(0, 0.8, 0), Vector3(PI / 2, 0, 0))
+	sb.set_meta("target", true)
+
+static func _barrel(w, node: Node3D, p: Vector3) -> void:
+	var h := model(node, "res://assets/military/ExplodingBarrel.gltf", p, 1.4, randf() * TAU, true)
+	if h != null and h.has_meta("body"):
+		var sb: StaticBody3D = h.get_meta("body")
+		sb.set_meta("barrel", h)
+
+static func _health(w, node: Node3D, p: Vector3) -> void:
+	var a := Area3D.new()
+	a.collision_layer = 0
+	a.collision_mask = Game.L_BODY
+	var cs := CollisionShape3D.new()
+	var sp := SphereShape3D.new()
+	sp.radius = 1.6
+	cs.shape = sp
+	a.add_child(cs)
+	node.add_child(a)
+	a.global_position = p
+	model(a, "res://assets/military/Health.gltf", Vector3(0, 0.3, 0), 1.6)
+	a.body_entered.connect(func(b):
+		if b == w.player and a.visible and b.hp < b.max_hp:
+			b.hp = minf(b.max_hp, b.hp + 50.0)
+			w.say(w.tx("+50 viață", "+50 health"))
+			Game.play_ui("good")
+			a.visible = false
+			a.get_tree().create_timer(30.0).timeout.connect(func():
+				if is_instance_valid(a):
+					a.visible = true))
+
+class Spinner extends Node:
+	var blades: Array = []
+	func _process(delta: float) -> void:
+		for b in blades:
+			if is_instance_valid(b):
+				b.rotate_object_local(Vector3(0, 0, 1), delta * 1.6)
+
+# Cursa de karting: 3 karturi conduse de calculator merg pe circuit; jucatorul face ture.
+class KartRace extends Node3D:
+	var w
+	var ai: Array = []
+	var ai_s: Array = []
+	var ai_spd: Array = []
+	var ai_lane: Array = []
+	var ai_total: Array = []
+	var p_last := -1.0
+	var p_sector := 0
+	var lap_t := 0.0
+	var best := 0.0
+	var race_laps := 0
+	var race_on := false
+	func _ready() -> void:
+		var o := Zones.org_of(Zones.KART)
+		for i in 3:
+			var body := AnimatableBody3D.new()
+			body.collision_layer = Game.L_WORLD
+			body.sync_to_physics = false
+			var cs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = Vector3(1.4, 1.2, 2.2)
+			cs.shape = bs
+			cs.position.y = 0.6
+			body.add_child(cs)
+			add_child(body)
+			Zones.model(body, "res://assets/kenney/car/%s.glb" % Zones.KARTS[i], Vector3.ZERO, 1.7, PI)
+			ai.append(body)
+			ai_s.append(-8.0 - i * 7.0)
+			ai_spd.append(15.5 + i * 1.3)
+			ai_lane.append([-2.5, 0.0, 2.5][i])
+			ai_total.append(0.0)
+			body.global_position = o + Zones.track_pos(ai_s[i])
+	func _physics_process(delta: float) -> void:
+		var o := Zones.org_of(Zones.KART)
+		for i in ai.size():
+			var sp: float = ai_spd[i] * (0.97 + 0.06 * sin(Time.get_ticks_msec() / 1000.0 * 0.5 + i))
+			ai_s[i] += sp * delta
+			ai_total[i] += sp * delta
+			var c := Zones.track_pos(ai_s[i])
+			var c2 := Zones.track_pos(ai_s[i] + 1.0)
+			var dir := (c2 - c).normalized()
+			var nrm := Vector3(dir.z, 0, -dir.x)
+			ai[i].global_position = o + c + nrm * ai_lane[i] + Vector3(0, 0.05, 0)
+			ai[i].rotation.y = atan2(-dir.x, -dir.z)
+		if w.active_mission == "kart" and not race_on:
+			race_on = true
+			start_race()
+			w.say(w.tx("Cursa a început! Fă 3 ture înaintea celorlalte karturi.", "The race is on! Do 3 laps before the other karts."))
+		elif w.active_mission != "kart":
+			race_on = false
+		var p = w.player
+		if p == null or not p.alive:
+			return
+		var pos: Vector3 = (p.car.global_position if p.driving and p.car != null else p.global_position) - o
+		if absf(pos.x) > 70.0 or absf(pos.z) > 70.0:
+			p_last = -1.0
+			return
+		if not p.driving or not Zones.on_track(pos):
+			return
+		lap_t += delta
+		var s := Zones.track_s(pos)
+		var P := Zones.track_len()
+		var sector := int(s / (P / 4.0))
+		if p_last >= 0.0 and p_last > P * 0.85 and s < P * 0.15:
+			if p_sector == 3 and lap_t > 8.0:
+				_lap_done()
+			p_sector = 0
+			lap_t = 0.0
+		elif sector == p_sector + 1:
+			p_sector = sector
+		p_last = s
+	func _lap_done() -> void:
+		var t := lap_t
+		lap_t = 0.0
+		var rec := best <= 0.0 or t < best
+		if rec:
+			best = t
+		w.stat("kart_lap")
+		var msg: String = w.tx("Tură completă: %.1f s", "Lap done: %.1f s") % t
+		if rec:
+			msg += w.tx("  · RECORD NOU!", "  · NEW RECORD!")
+		else:
+			msg += w.tx("  (record %.1f s)", "  (best %.1f s)") % best
+		if w.active_mission == "kart":
+			race_laps += 1
+			var mine: float = race_laps * Zones.track_len()
+			var place := 1
+			for tot in ai_total:
+				if tot > mine:
+					place += 1
+			msg += w.tx("  · Locul %d din 4", "  · Place %d of 4") % place
+			if race_laps >= 3 and place == 1:
+				w.coins += 100
+				msg += w.tx("  · AI CÂȘTIGAT CURSA! +100", "  · YOU WON THE RACE! +100")
+		w.hud.show_center(msg, 4.0)
+		Game.play_ui("good")
+	func start_race() -> void:
+		race_laps = 0
+		for i in ai.size():
+			ai_total[i] = 0.0

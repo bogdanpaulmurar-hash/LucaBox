@@ -151,6 +151,26 @@ func _shots() -> void:
 			await get_tree().create_timer(0.6).timeout
 			get_viewport().get_texture().get_image().save_png(out + "tornado.png")
 			screen.active_mission = ""
+			for pl in [["kart", Vector3(-280 + 55, 30, 55), 0.75], ["energy", Vector3(140 - 10, 4, 140 + 40), 0.3], ["base", Vector3(-140 + 20, 3, -140 + 42), 0.3]]:
+				screen.player.global_position = pl[1]
+				screen.player.yaw = pl[2]
+				screen.player.pitch = -0.55 if pl[0] == "kart" else -0.15
+				screen.player.velocity = Vector3.ZERO
+				if pl[0] == "kart":
+					screen.player.set_jet(true)
+				await get_tree().create_timer(3.5).timeout
+				screen.player.set_jet(false)
+				get_viewport().get_texture().get_image().save_png(out + pl[0] + ".png")
+			screen.active_mission = "zombie"
+			screen.player.global_position = Vector3(10, 1, 40)
+			await get_tree().create_timer(5.0).timeout
+			if not screen.zombies.is_empty():
+				var zp: Vector3 = screen.zombies[0].global_position
+				screen.player.yaw = atan2(-(zp.x - 10.0), -(zp.z - 40.0))
+				screen.zombies[0].global_position = Vector3(10, 0.5, 40) + (zp - Vector3(10, 0, 40)).normalized() * 6.0
+			await get_tree().create_timer(0.5).timeout
+			get_viewport().get_texture().get_image().save_png(out + "zombie.png")
+			screen.active_mission = ""
 			for pl in [["store1", Vector3(27, 1, -8), 0.0], ["store2", Vector3(45, 1, 8), PI], ["dragon_gate", Vector3(0, 1, -72), 0.0], ["houses", Vector3(-140, 1, 4), 0.0]]:
 				screen.player.global_position = pl[1]
 				screen.player.yaw = pl[2]
@@ -991,6 +1011,56 @@ func _selftest() -> void:
 				for i in 200:
 					await get_tree().physics_frame
 				print("  fireballs hit? hp=", w.player.hp, " dragon z=", drs[0].global_position.z)
+			# zone noi: karting, energie, baza
+			w.player.hp = w.player.max_hp
+			for zc in [Zones.KART, Zones.ENERGY, Zones.BASE]:
+				if not w.chunks.has(zc):
+					w._gen_chunk(zc.x, zc.y)
+			await get_tree().physics_frame
+			var ko := Zones.org_of(Zones.KART)
+			var kv: Car = w.cars.filter(func(c): return is_instance_valid(c) and c.kind == "kart")[0]
+			w.player.global_position = kv.global_position + Vector3(1.5, 0, 0)
+			w._toggle_car()
+			print("  kart driving=", w.player.driving, " ai karts=", w.chunks[Zones.KART].find_children("*", "AnimatableBody3D", true, false).size())
+			w.active_mission = "kart"
+			w.mission_base = w.stats.get("kart_lap", 0)
+			var laps0: int = w.stats.get("kart_lap", 0)
+			var P := Zones.track_len()
+			var sst := -3.0
+			for i in int(P * 2.2 / 0.5):
+				sst += 0.5
+				kv.global_position = ko + Zones.track_pos(sst) + Vector3(0, 0.3, 0)
+				await get_tree().physics_frame
+			print("  kart laps=", w.stats.get("kart_lap", 0) - laps0, " track_s(0)=", Zones.track_s(Zones.track_pos(0.0)), " s(50)=", Zones.track_s(Zones.track_pos(50.0)))
+			if w.stats.get("kart_lap", 0) - laps0 < 2:
+				errors += 1
+				print("  KART laps not counted")
+			w.active_mission = ""
+			w.force_exit_car()
+			var tgs: Array = w.chunks[Zones.BASE].find_children("*", "StaticBody3D", true, false).filter(func(b): return b.has_meta("target"))
+			var brs: Array = w.chunks[Zones.BASE].find_children("*", "StaticBody3D", true, false).filter(func(b): return b.has_meta("barrel"))
+			var t0: int = w.stats.get("target", 0)
+			if tgs.size() > 0:
+				w.on_world_hit(tgs[0], w.player, Weapons.LIST[0])
+			if brs.size() > 0:
+				w.on_world_hit(brs[0], w.player, Weapons.LIST[0])
+			print("  targets=", tgs.size(), " barrels=", brs.size(), " target hits=", w.stats.get("target", 0) - t0, " barrel hidden=", brs.size() > 0 and not brs[0].get_meta("barrel").visible)
+			for i in 5:
+				w.energy_visit(i)
+			print("  energy info=", w.stats.get("energy_info", 0))
+			w.player.global_position = Vector3(10, 1, 40)
+			w.active_mission = "zombie"
+			for i in 120:
+				await get_tree().physics_frame
+			print("  zombies=", w.zombies.size())
+			var zk: int = w.stats.get("kill_zombie", 0)
+			for z in w.zombies:
+				z.take_damage(999.0, w.player)
+			print("  zombie kills=", w.stats.get("kill_zombie", 0) - zk)
+			if w.zombies.is_empty() or tgs.is_empty() or brs.is_empty():
+				errors += 1
+				print("  ZONES missing parts")
+			w.active_mission = ""
 	# fotbal
 	start_football({"a": 0, "b": 2})
 	await get_tree().process_frame

@@ -10,6 +10,7 @@ const DEFS := {
 	"raptor": {"hp": 110.0, "speed": 8.5, "drop": "dino_meat", "qty": 4, "dino": true, "bite": 12.0, "size": Vector3(0.9, 1.5, 2.2)},
 	"trex": {"hp": 450.0, "speed": 6.5, "drop": "dino_meat", "qty": 12, "dino": true, "bite": 32.0, "size": Vector3(1.6, 3.4, 4.2)},
 	"dragon": {"hp": 320.0, "speed": 5.5, "drop": "dragon_meat", "qty": 10, "dragon": true, "bite": 30.0, "size": Vector3(2.2, 2.6, 4.2)},
+	"zombie": {"hp": 60.0, "speed": 2.6, "drop": "", "qty": 0, "zombie": true, "bite": 8.0, "size": Vector3(0.6, 1.8, 0.6)},
 	"rabbit": {"hp": 20.0, "speed": 7.0, "drop": "meat", "qty": 1, "size": Vector3(0.4, 0.5, 0.6)},
 }
 
@@ -50,6 +51,19 @@ var kanim: AnimationPlayer
 var kcur := ""
 
 func _build_kenney() -> bool:
+	if kind == "zombie":
+		var ps0 = load("res://assets/characters/%s.gltf" % ("Zombie_Male" if randf() < 0.5 else "Zombie_Female"))
+		if ps0 == null:
+			return false
+		var zn: Node3D = ps0.instantiate()
+		zn.scale = Vector3.ONE * (1.8 / CharacterBuilder.model_height(zn))
+		zn.rotation.y = PI
+		add_child(zn)
+		var zap := zn.find_child("AnimationPlayer", true, false)
+		if zap is AnimationPlayer:
+			CharacterBuilder.alias_anims(zap)
+			kanim = zap
+		return true
 	if NEWSKIN.has(kind):
 		var an: Node3D = CharacterBuilder.load_animal(NEWSKIN[kind][0], NEWSKIN[kind][1])
 		if an != null:
@@ -236,6 +250,11 @@ func _physics_process(delta: float) -> void:
 			Game.play_sfx("hit", arena, global_position)
 		if pd < 6.0:
 			spd *= 0.3
+	elif def.get("zombie", false) and pl.alive and pd < 45.0:
+		target = pl.global_position
+		chase = true
+		if pl.driving:
+			spd *= 0.6
 	elif def.get("dino", false) and pl.alive and pd < 70.0:
 		target = pl.global_position
 		chase = true
@@ -294,7 +313,7 @@ func _physics_process(delta: float) -> void:
 		if dir != Vector3.ZERO:
 			rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, delta * 8.0))
 		move_and_slide()
-		if (def.get("dino", false) or def.get("dragon", false)) and bite_t <= 0.0 and pl.alive and pd < 2.6 + def.size.z * 0.3:
+		if (def.get("dino", false) or def.get("dragon", false) or def.get("zombie", false)) and bite_t <= 0.0 and pl.alive and pd < 2.6 + def.size.z * 0.3:
 			bite_t = 1.2
 			pl.take_damage(def.bite, null)
 			Game.play_sfx("hit", arena, global_position)
@@ -315,7 +334,10 @@ func take_damage(amount: float, attacker, head := false, _slow := false) -> void
 	if hp <= 0.0:
 		alive = false
 		collision_layer = 0
-		arena.spawn_pickup(def.drop, def.qty, global_position)
+		if def.drop != "":
+			arena.spawn_pickup(def.drop, def.qty, global_position)
+		elif "coins" in arena and attacker == arena.player:
+			arena.coins += 3
 		if attacker == arena.player:
 			arena.stat("kill_" + kind)
 			if def.get("dino", false):

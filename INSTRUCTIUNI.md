@@ -172,3 +172,11 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 
 ## Nou în 0.29.1
 - Detalii de stradă din pachetul Downtown: borduri (bollards) și jardiniere pe marginea drumurilor din oraș.
+
+## Nou în 0.30.0 – pachetele primesc rost și misiuni
+- **Circuit de karting** (vest de oraș, ~280 m): pistă cu borduri, tribune, garaje, steaguri. 4 karturi la start + 3 karturi conduse de calculator. Fiecare tură îți arată timpul și recordul. Misiunea „Campionul de karting”: 3 ture; dacă termini primul, +100 bonus.
+- **Parcul de energie verde** (sud-est): turbine eoliene care se învârt, panouri solare, turn de apă, fabrică. 5 panouri ℹ cu lecții despre energie. Misiunea „Inginerul de energie”.
+- **Baza militară de antrenament** (nord-vest): gard, containere, saci de nisip, tanc, turn de apă. Poligon cu 10 ținte care cad când le nimerești (+1 monedă), butoaie care explodează, truse de prim ajutor (+50 viață). Misiunea „Trăgătorul de elită”: 20 de ținte.
+- **Noaptea zombilor**: misiune cu zombi de desen animat care vin încet spre tine (10 de eliminat, +3 monede fiecare).
+- **Vehicule noi** în garaj: kart, mașină de curse din viitor, excavator. Mașinile distruse aruncă bucăți (bară, ușă, roată).
+- **23 de costume noi** la personalizare: vrăjitor, vrăjitoare, elf, goblin, cavaler de aur, vikingă, pirată, ninja, cowgirl, samurai în kimono, bunic/bunică eleganți, cățel Pug, costum de zombi și altele. Pietonii sunt și ei mai variați.
