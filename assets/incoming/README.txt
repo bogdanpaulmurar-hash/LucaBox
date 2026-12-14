@@ -98,3 +98,11 @@ Pachete cu glb/gltf adaugate ulterior, grupa B (texturi micsorate la 1024 px):
 - stylized-nature: 68 modele
 - stylized-nature-big: 36 modele
 - zombie: 64 modele
+
+Versiuni statice (din OBJ, fara animatii):
+- dino-static: 6 modele
+- farm-animals-static: 7 modele
+- fish-static: 7 modele
+- guns-fps-static: 6 modele
+- people-men-static: 8 modele
+- people-women-static: 8 modele
