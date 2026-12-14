@@ -11,6 +11,16 @@ const DEFS := {
 	"trex": {"hp": 450.0, "speed": 6.5, "drop": "dino_meat", "qty": 12, "dino": true, "bite": 32.0, "size": Vector3(1.6, 3.4, 4.2)},
 	"dragon": {"hp": 320.0, "speed": 5.5, "drop": "dragon_meat", "qty": 10, "dragon": true, "bite": 30.0, "size": Vector3(2.2, 2.6, 4.2)},
 	"zombie": {"hp": 60.0, "speed": 2.6, "drop": "", "qty": 0, "zombie": true, "bite": 8.0, "size": Vector3(0.6, 1.8, 0.6)},
+	"trice": {"hp": 260.0, "speed": 5.5, "drop": "dino_meat", "qty": 8, "dino": true, "bite": 22.0, "size": Vector3(1.6, 2.2, 3.6)},
+	"dolphin": {"hp": 60.0, "speed": 4.8, "drop": "fish", "qty": 3, "aquatic": true, "size": Vector3(0.9, 0.8, 2.2)},
+	"manta": {"hp": 60.0, "speed": 3.0, "drop": "fish", "qty": 3, "aquatic": true, "size": Vector3(2.2, 0.5, 2.4)},
+	"whale": {"hp": 200.0, "speed": 3.0, "drop": "fish", "qty": 8, "aquatic": true, "size": Vector3(2.4, 2.0, 6.0)},
+	"cow": {"hp": 70.0, "speed": 3.5, "drop": "meat", "qty": 4, "tame": true, "size": Vector3(0.9, 1.4, 1.9)},
+	"pig": {"hp": 50.0, "speed": 3.5, "drop": "meat", "qty": 3, "tame": true, "size": Vector3(0.8, 0.9, 1.3)},
+	"sheep": {"hp": 45.0, "speed": 3.5, "drop": "meat", "qty": 3, "tame": true, "size": Vector3(0.8, 1.0, 1.3)},
+	"llama": {"hp": 55.0, "speed": 4.0, "drop": "meat", "qty": 3, "tame": true, "size": Vector3(0.7, 1.7, 1.1)},
+	"horse2": {"hp": 90.0, "speed": 6.0, "drop": "meat", "qty": 4, "tame": true, "size": Vector3(0.9, 1.7, 2.0)},
+	"zebra": {"hp": 90.0, "speed": 6.0, "drop": "meat", "qty": 4, "tame": true, "size": Vector3(0.9, 1.7, 2.0)},
 	"rabbit": {"hp": 20.0, "speed": 7.0, "drop": "meat", "qty": 1, "size": Vector3(0.4, 0.5, 0.6)},
 }
 
@@ -46,11 +56,105 @@ func _ready() -> void:
 	_t = randf() * 6.0
 
 const KGLB := {"deer": ["deer", 1.7], "boar": ["hog", 1.3], "rabbit": ["bunny", 0.6], "fish": ["fish", 0.9]}
+# modele animate (dino-animated, fish, farm-animals): [cale, lungime, prefix animatii]
+const SKIN2 := {
+	"raptor": ["res://assets/dino/Velociraptor.glb", 2.8, "Velociraptor_"], "trex": ["res://assets/dino/Trex.glb", 8.0, "TRex_"], "trice": ["res://assets/dino/Triceratops.glb", 5.5, "Triceratops_"],
+	"shark": ["res://assets/fish2/Shark.glb", 3.4, ""], "dolphin": ["res://assets/fish2/Dolphin.glb", 2.3, ""], "manta": ["res://assets/fish2/Manta ray.glb", 2.6, ""], "whale": ["res://assets/fish2/Whale.glb", 6.5, ""],
+	"cow": ["res://assets/farmanim/Cow.glb", 2.2, ""], "pig": ["res://assets/farmanim/Pig.glb", 1.5, ""], "sheep": ["res://assets/farmanim/Sheep.glb", 1.4, ""], "llama": ["res://assets/farmanim/Llama.glb", 1.3, ""],
+	"horse2": ["res://assets/farmanim/Horse.glb", 2.3, ""], "zebra": ["res://assets/farmanim/Zebra.glb", 2.3, ""],
+}
+# culorile s-au pierdut la conversie: le punem dupa numele materialului
+const PAINT := {
+	"White": "f5f5f4", "Black": "26262b", "Pink": "f9a8d4", "Brown": "8b5a2b", "Grey": "9ca3af", "Beige": "e7d3a8", "Green": "4d9a3a",
+	"LightGreen": "86c45a", "LightYellow": "f5e6a8", "Red": "c0392b", "DarkBrown": "5b3a1e", "LightBrown": "b98a5a", "Purple": "8b5cf6",
+}
+const PAINT_KIND := {
+	"pig": {"Material.003": "f4a6b8", "Material": "e58aa0"}, "horse2": {"Material.003": "a0642f", "Material.006": "3a2414"}, "zebra": {"White": "f5f5f4", "Black": "1f1f23"},
+	"trex": {"Green": "5a8f3a", "Black": "1f1f23"},
+	"shark": {"Top": "6b7f8f", "Bottom": "e5e7eb"}, "dolphin": {"Top": "64748b", "Bottom": "e2e8f0"}, "whale": {"Top": "334155", "Bottom": "cbd5e1"}, "manta": {"Top": "1e293b", "Bottom": "e2e8f0"},
+	"fish": {"Top": "f97316", "Bottom": "fde68a", "Fins": "ef4444", "Front": "f97316", "Body": "3b82f6", "Stripes": "111827", "Outline": "111827"},
+	"raptor": {"Brown": "7a5230", "LightBrown": "c79a62", "Black": "1f1f23"}, "trice": {"Brown": "8a6a3a", "LightBrown": "c9a46a", "Purple": "8b5cf6"},
+}
+
+func _paint(n: Node3D) -> void:
+	var tab: Dictionary = PAINT.duplicate()
+	if PAINT_KIND.has(kind):
+		tab.merge(PAINT_KIND[kind], true)
+	var cache := {}
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		for i in m.mesh.get_surface_count():
+			var mt = m.mesh.surface_get_material(i)
+			var nm: String = mt.resource_name if mt != null else ""
+			var hex: String = tab.get(nm, "")
+			if hex == "":
+				continue
+			if not cache.has(nm):
+				var nm2 := StandardMaterial3D.new()
+				nm2.albedo_color = Color(hex)
+				nm2.roughness = 0.85
+				cache[nm] = nm2
+			m.set_surface_override_material(i, cache[nm])
+
+const FISH_MODELS := ["Fish1", "Fish2", "Fish3"]
+
+func _build_skin2() -> bool:
+	var path := ""
+	var longest := 1.0
+	var pref := ""
+	if kind == "fish":
+		path = "res://assets/fish2/%s.glb" % FISH_MODELS[randi() % FISH_MODELS.size()]
+		longest = 0.9
+	elif SKIN2.has(kind):
+		path = SKIN2[kind][0]
+		longest = SKIN2[kind][1]
+		pref = SKIN2[kind][2]
+	else:
+		return false
+	if not ResourceLoader.exists(path):
+		return false
+	var n: Node3D = load(path).instantiate()
+	var acc := []
+	Zones._aabb(n, Transform3D(), acc)
+	if acc.is_empty():
+		return false
+	var a: AABB = acc[0]
+	var scl := longest / maxf(a.size.x, maxf(a.size.y, a.size.z))
+	var holder := Node3D.new()
+	if a.size.x > a.size.z * 1.3:
+		holder.rotation.y = PI / 2
+	holder.rotation.y += PI
+	var ctr := a.get_center()
+	n.scale = Vector3.ONE * scl
+	var ymin := a.position.y if not aquatic else ctr.y
+	n.position = -Vector3(ctr.x, ymin, ctr.z) * scl
+	holder.add_child(n)
+	add_child(holder)
+	_paint(n)
+	var ap := n.find_child("AnimationPlayer", true, false)
+	if ap is AnimationPlayer:
+		var lib := (ap as AnimationPlayer).get_animation_library("")
+		var map := {"walk": ["Walk", "Swim", "Swim_001"], "run": ["Run", "Gallop", "Swim", "Swim_001"], "idle": ["Idle", "Swim", "Swim_001"], "die": ["Death"]}
+		for low in map:
+			for cand in map[low]:
+				var full: String = pref + cand
+				if lib.has_animation(full):
+					var an: Animation = lib.get_animation(full).duplicate()
+					if low != "die":
+						an.loop_mode = Animation.LOOP_LINEAR
+					if lib.has_animation(low):
+						lib.remove_animation(low)
+					lib.add_animation(low, an)
+					break
+		kanim = ap
+	return true
+
 const NEWSKIN := {"deer": ["Deer", 1.7], "boar": ["Bull", 1.4], "rabbit": ["Fox", 0.55]}
 var kanim: AnimationPlayer
 var kcur := ""
 
 func _build_kenney() -> bool:
+	if _build_skin2():
+		return true
 	if kind == "zombie":
 		var ps0 = load("res://assets/characters/%s.gltf" % ("Zombie_Male" if randf() < 0.5 else "Zombie_Female"))
 		if ps0 == null:
@@ -263,7 +367,7 @@ func _physics_process(delta: float) -> void:
 		target = pl.global_position
 		chase = true
 		spd *= 1.15
-	elif not def.get("hostile", false) and pd < 13.0 and kind != "fish" and angry_t <= 0.0:
+	elif not def.get("hostile", false) and not def.get("tame", false) and pd < 13.0 and kind != "fish" and not aquatic and angry_t <= 0.0:
 		var away := global_position - pl.global_position
 		away.y = 0
 		target = global_position + away.normalized() * 14.0

@@ -196,3 +196,10 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 
 ## Credite (CC-BY)
 - Sled și Chairlift: Poly by Google; Skier: apelab; Long board: Alex Safayan (Poly Pizza, CC-BY).
+
+## Nou în 0.33.0
+- **Dinozauri animați**: velociraptor, T-rex și triceratops (nou) vin în invazia dinozaurilor, cu mers, alergat și mușcat.
+- **Viață marină nouă**: rechin, delfini, manta, balenă și 3 feluri de pești, toți animați.
+- **Animale de fermă care umblă pe fermă**: vaci, porci, oi, lamă, cal, zebră (animate, nu fug de tine).
+- Culorile animalelor sunt puse din cod (la conversia pe laptop s-au pierdut).
+- Pachetele rămase în `assets/incoming` (4939 de modele) sunt listate cu idei de misiuni în `assets/incoming/IDEI_MISIUNI.md`.

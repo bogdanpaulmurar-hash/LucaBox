@@ -118,6 +118,17 @@ func _shots() -> void:
 			tr.arena = screen
 			screen.add_child(tr)
 			tr.global_position = Vector3(-8, 0.5, 4)
+			var tc := Creature.new()
+			tc.kind = "trice"
+			tc.arena = screen
+			screen.add_child(tc)
+			tc.global_position = Vector3(14, 0.5, 6)
+			for fk in ["cow", "pig", "sheep", "llama"]:
+				var fa := Creature.new()
+				fa.kind = fk
+				fa.arena = screen
+				screen.add_child(fa)
+				fa.global_position = Vector3(-3.0 + ["cow", "pig", "sheep", "llama"].find(fk) * 3.0, 0.5, 14)
 			await get_tree().create_timer(0.8).timeout
 			get_viewport().get_texture().get_image().save_png(out + "dinos.png")
 			rp.queue_free()
@@ -1093,6 +1104,17 @@ func _selftest() -> void:
 			if crops.size() < 30 or w.stats.get("harvest", 0) - h0 < 3:
 				errors += 1
 				print("  FARM problem")
+			for ck in ["raptor", "trex", "trice", "shark", "dolphin", "manta", "whale", "fish", "cow", "pig", "sheep", "llama", "horse2", "zebra"]:
+				var cc := Creature.new()
+				cc.kind = ck
+				cc.arena = w
+				w.add_child(cc)
+				await get_tree().physics_frame
+				var okc: bool = cc.kanim != null and cc.kanim.has_animation("walk") and cc.kanim.has_animation("idle")
+				print("  creature ", ck, " skin2=", okc)
+				if not okc:
+					errors += 1
+				cc.queue_free()
 			var vk := ["sled", "skate", "schoolbus", "sports", "sports2", "suv2", "train", "viking", "sailboat", "cruise"]
 			for k in vk:
 				var vv: Car = w._make_vehicle(k)

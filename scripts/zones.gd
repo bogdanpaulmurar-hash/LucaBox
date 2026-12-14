@@ -328,6 +328,13 @@ static func gen_farm(w, node: Node3D) -> void:
 					h.add_child(sb)
 					sb.set_meta("harvest", {"kind": kind, "hp": 1, "qty": 1})
 					sb.set_meta("crop_vis", h)
+	var ak := ["cow", "cow", "pig", "pig", "sheep", "sheep", "sheep", "llama", "horse2", "zebra"]
+	for i in ak.size():
+		var cr := Creature.new()
+		cr.kind = ak[i]
+		cr.arena = w
+		node.add_child(cr)
+		cr.global_position = o + Vector3(r.randf_range(-55, 55), 0.3, r.randf_range(-62, -28) if i % 2 == 0 else r.randf_range(42, 60))
 	label(node, w.tx("FERMA · lovește culturile (F cuțit sau pumni) ca să le culegi, apoi vinde la magazin", "FARM · hit the crops (F knife or fists) to harvest, then sell at the shop"), o + Vector3(0, 8.0, 30.0), 90, Color("bbf7d0"))
 	w.prop_parent = saved
 

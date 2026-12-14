@@ -735,7 +735,8 @@ func _update_events(delta: float) -> void:
 				var cand := p.global_position + Vector3(cos(a), 0, sin(a)) * rng.randf_range(35.0, 60.0)
 				if is_land_pos(cand):
 					var d := Creature.new()
-					d.kind = "raptor" if rng.randf() < 0.7 else "trex"
+					var rr := rng.randf()
+					d.kind = "raptor" if rr < 0.55 else ("trice" if rr < 0.8 else "trex")
 					d.arena = self
 					add_child(d)
 					d.global_position = Vector3(cand.x, 0.5, cand.z)
@@ -1666,9 +1667,9 @@ func _build_shop() -> void:
 # ---------- creaturi ----------
 func _spawn_creatures() -> void:
 	var counts: Dictionary = {
-		"island": {"fish": 22, "shark": 3, "boar": 5, "rabbit": 5},
-		"wild": {"fish": 12, "deer": 6, "boar": 5, "rabbit": 6},
-		"town": {"fish": 6, "boar": 2, "rabbit": 5},
+		"island": {"fish": 22, "shark": 3, "dolphin": 3, "manta": 2, "whale": 1, "boar": 5, "rabbit": 5},
+		"wild": {"fish": 12, "dolphin": 2, "deer": 6, "boar": 5, "rabbit": 6},
+		"town": {"fish": 6, "dolphin": 1, "boar": 2, "rabbit": 5},
 	}[world_id]
 	for k in counts:
 		for i in counts[k]:
@@ -1676,7 +1677,7 @@ func _spawn_creatures() -> void:
 			c.kind = k
 			c.arena = self
 			add_child(c)
-			if k in ["fish", "shark"]:
+			if k in ["fish", "shark", "dolphin", "manta", "whale"]:
 				c.global_position = random_water_point()
 			else:
 				var p := random_land_point_near(Vector3(rng.randf_range(-30, 30), 0, rng.randf_range(-30, 30)), 25.0)
