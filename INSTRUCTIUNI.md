@@ -180,3 +180,7 @@ Avioane · mașini mai realiste · vedere din interiorul vehiculelor · joc onli
 - **Noaptea zombilor**: misiune cu zombi de desen animat care vin încet spre tine (10 de eliminat, +3 monede fiecare).
 - **Vehicule noi** în garaj: kart, mașină de curse din viitor, excavator. Mașinile distruse aruncă bucăți (bară, ușă, roată).
 - **23 de costume noi** la personalizare: vrăjitor, vrăjitoare, elf, goblin, cavaler de aur, vikingă, pirată, ninja, cowgirl, samurai în kimono, bunic/bunică eleganți, cățel Pug, costum de zombi și altele. Pietonii sunt și ei mai variați.
+
+## Nou în 0.31.0
+- **Muntele înzăpezit** (nord-est de oraș, ~300 m): munți și dealuri cu zăpadă pe care poți urca, ninsoare, oameni de zăpadă, brazi și o cabană în care poți intra. Misiunea „Alpinistul”: urcă pe vârf (pe jos sau cu jetpack-ul).
+- Curțile caselor au acum copaci și jardiniere din kitul de cartier.

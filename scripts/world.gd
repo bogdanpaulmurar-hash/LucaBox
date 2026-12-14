@@ -97,6 +97,7 @@ const MISSIONS := [
 	{"id": "energy", "name": ["Inginerul de energie", "Energy engineer"], "desc": ["Vizitează cele 5 panouri ℹ din Parcul de energie verde (sud-est) și află cum se face curentul", "Visit the 5 ℹ boards in the Green Energy Park (south-east) and learn how electricity is made"], "stat": "energy_info", "qty": 5, "reward": 80},
 	{"id": "range", "name": ["Trăgătorul de elită", "Sharpshooter"], "desc": ["Nimerește 20 de ținte în poligonul Bazei militare (nord-vest)", "Hit 20 targets at the Military base range (north-west)"], "stat": "target", "qty": 20, "reward": 70},
 	{"id": "zombie", "name": ["Noaptea zombilor", "Zombie night"], "desc": ["Zombi de desen animat apar în jurul tău. Elimină 10!", "Cartoon zombies appear around you. Defeat 10!"], "stat": "kill_zombie", "qty": 10, "reward": 110},
+	{"id": "summit", "name": ["Alpinistul", "The climber"], "desc": ["Urcă pe vârful Muntelui înzăpezit (nord-est de oraș, ~300 m), pe jos sau cu jetpack-ul", "Climb to the top of the Snowy Mountain (north-east of town), on foot or with the jetpack"], "stat": "summit", "qty": 1, "reward": 70},
 	{"id": "arch", "name": ["Arhitectul", "The architect"], "desc": ["Construiește 25 de blocuri", "Place 25 blocks"], "stat": "blocks", "qty": 25, "reward": 50},
 	{"id": "shark", "name": ["Curajosul", "The brave"], "desc": ["Învinge un rechin", "Defeat a shark"], "stat": "kill_shark", "qty": 1, "reward": 60, "world": "island"},
 	{"id": "deer", "name": ["Vânătorul de căprioare", "Deer hunter"], "desc": ["Vânează 2 căprioare", "Hunt 2 deer"], "stat": "kill_deer", "qty": 2, "reward": 30, "world": "wild"},
@@ -319,7 +320,7 @@ func sleep_now() -> void:
 
 func _build_airport_sign() -> void:
 	var l := Label3D.new()
-	l.text = tx("AEROPORT ➜ 280 m est\nKARTING ➜ 280 m vest\nBAZA MILITARĂ ➜ nord-vest\nENERGIE VERDE ➜ sud-est", "AIRPORT ➜ 280 m east\nKARTING ➜ 280 m west\nMILITARY BASE ➜ north-west\nGREEN ENERGY ➜ south-east")
+	l.text = tx("AEROPORT ➜ 280 m est\nKARTING ➜ 280 m vest\nBAZA MILITARĂ ➜ nord-vest\nENERGIE VERDE ➜ sud-est\nMUNTELE ÎNZĂPEZIT ➜ nord-est", "AIRPORT ➜ 280 m east\nKARTING ➜ 280 m west\nMILITARY BASE ➜ north-west\nGREEN ENERGY ➜ south-east\nSNOWY MOUNTAIN ➜ north-east")
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.pixel_size = 0.014
 	l.font_size = 70

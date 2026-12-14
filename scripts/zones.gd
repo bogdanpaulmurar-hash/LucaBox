@@ -6,6 +6,7 @@ extends RefCounted
 const KART := Vector2i(-2, 0)
 const ENERGY := Vector2i(1, 1)
 const BASE := Vector2i(-1, -1)
+const SNOW := Vector2i(1, -2)
 const KR := 24.0   # raza curbelor circuitului
 const KL := 35.0   # jumatate din lungimea liniei drepte
 const KW := 11.0   # latimea pistei
@@ -80,6 +81,8 @@ static func gen(w, node: Node3D, c: Vector2i) -> bool:
 			gen_energy(w, node)
 		BASE:
 			gen_base(w, node)
+		SNOW:
+			gen_snow(w, node)
 		_:
 			return false
 	return true
@@ -260,6 +263,104 @@ static func gen_energy(w, node: Node3D) -> void:
 	spin.blades = blades
 	node.add_child(spin)
 	w.prop_parent = saved
+
+# ---------------- muntele inzapezit ----------------
+static func _trimesh(h: Node3D) -> void:
+	if h == null:
+		return
+	# fetele se transforma in spatiul nodului (fara scara uriasa), altfel fizica nu le prinde
+	var inv := h.global_transform.affine_inverse()
+	for m in h.find_children("*", "MeshInstance3D", true, false):
+		var xf: Transform3D = inv * m.global_transform
+		var src: PackedVector3Array = m.mesh.get_faces()
+		var out := PackedVector3Array()
+		out.resize(src.size())
+		for i in src.size():
+			out[i] = xf * src[i]
+		var shp := ConcavePolygonShape3D.new()
+		shp.set_faces(out)
+		shp.backface_collision = true
+		var sb := StaticBody3D.new()
+		sb.collision_layer = Game.L_WORLD
+		var cs := CollisionShape3D.new()
+		cs.shape = shp
+		sb.add_child(cs)
+		h.add_child(sb)
+
+static func gen_snow(w, node: Node3D) -> void:
+	var o := org_of(SNOW)
+	var saved = w.prop_parent
+	w.prop_parent = node
+	w._slab(Rect2(Vector2(o.x, o.z) - Vector2(70, 70), Vector2(140, 140)), 0.0, 5.0, Color("eef2f7"), false)
+	var mt := model(node, "res://assets/nature/mountains.glb", o + Vector3(0, -0.5, -22.0), 26.0)
+	_trimesh(mt)
+	var hl := model(node, "res://assets/nature/snowy_hills.glb", o + Vector3(38.0, -0.3, 45.0), 16.0, 0.5)
+	_trimesh(hl)
+	var B := CharacterBuilder
+	for p in [Vector3(-20.0, 0, 40.0), Vector3(-8.0, 0, 52.0), Vector3(10.0, 0, 34.0)]:
+		B.sphere(node, 1.0, Color("f8fafc"), o + p + Vector3(0, 0.9, 0))
+		B.sphere(node, 0.7, Color("f8fafc"), o + p + Vector3(0, 2.2, 0))
+		B.sphere(node, 0.48, Color("f8fafc"), o + p + Vector3(0, 3.2, 0))
+		B.cone(node, 0.09, 0.5, Color("f97316"), o + p + Vector3(0, 3.2, -0.6), Vector3(-PI / 2, 0, 0))
+		B.box(node, Vector3(0.9, 0.12, 0.9), Color("1f2937"), o + p + Vector3(0, 3.65, 0))
+		B.box(node, Vector3(0.6, 0.5, 0.6), Color("1f2937"), o + p + Vector3(0, 3.95, 0))
+	var saved_rng = w.rng
+	var r := RandomNumberGenerator.new()
+	r.seed = 777
+	w.rng = r
+	for i in 14:
+		var c := Vector2(o.x + r.randf_range(-64, 64), o.z + r.randf_range(25, 66))
+		if absf(c.x - o.x) < 26.0 and c.y - o.z < 58.0:
+			continue
+		var pr: Dictionary = w._make_prop("pine")
+		w._add_prop(pr.v, c, pr.half, pr.h)
+	w.rng = saved_rng
+	w._build_enterable(Vector2(o.x - 50.0, o.z + 50.0), 1, PI)
+	label(node, w.tx("MUNTELE ÎNZĂPEZIT", "SNOWY MOUNTAIN"), o + Vector3(0, 8.0, 40.0), 150, Color("bae6fd"))
+	var fx := SnowFx.new()
+	fx.w = w
+	node.add_child(fx)
+	w.prop_parent = saved
+
+class SnowFx extends Node3D:
+	var w
+	var parts: CPUParticles3D
+	var top := 0.0
+	func _ready() -> void:
+		parts = CPUParticles3D.new()
+		parts.amount = 400
+		parts.lifetime = 4.0
+		parts.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		parts.emission_box_extents = Vector3(30, 1, 30)
+		parts.direction = Vector3(0, -1, 0)
+		parts.gravity = Vector3(0, -2.0, 0)
+		parts.initial_velocity_min = 2.0
+		parts.initial_velocity_max = 4.0
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.12, 0.12)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.albedo_color = Color.WHITE
+		qm.material = m
+		parts.mesh = qm
+		parts.emitting = false
+		add_child(parts)
+	func _process(_d: float) -> void:
+		var p = w.player
+		if p == null:
+			return
+		var o := Zones.org_of(Zones.SNOW)
+		var pp: Vector3 = p.global_position
+		var inside := absf(pp.x - o.x) < 70.0 and absf(pp.z - o.z) < 70.0
+		parts.emitting = inside
+		if inside:
+			parts.global_position = pp + Vector3(0, 14, 0)
+			if pp.y > 32.0 and not w.energy_seen.has("summit"):
+				w.energy_seen["summit"] = true
+				w.stat("summit")
+				w.hud.show_center(w.tx("Ai ajuns pe vârful muntelui! Ce priveliște!", "You reached the summit! What a view!"), 5.0)
+				Game.play_ui("good")
 
 # ---------------- baza militara cu poligon ----------------
 static func gen_base(w, node: Node3D) -> void:

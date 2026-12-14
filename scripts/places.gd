@@ -138,8 +138,13 @@ static func gen_houses(w, node: Node3D, org: Vector2, crng: RandomNumberGenerato
 			w.prop_parent = node
 			w._build_enterable(c, 1, yaw)
 			# flori si copac in curte
-			CharacterBuilder.cyl(node, 0.25, 2.0, Color("78350f"), Vector3(c.x + 7.5, 1.0, c.y + 7.0 * signf(pz)))
-			CharacterBuilder.sphere(node, 1.4, Color("15803d"), Vector3(c.x + 7.5, 2.8, c.y + 7.0 * signf(pz)))
+			var tpos := Vector3(c.x + 7.5, 0, c.y + 7.0 * signf(pz))
+			if Zones.model(node, "res://assets/nature/tree-large.glb", tpos, 9.0, crng.randf() * TAU, true, 0.4) == null:
+				CharacterBuilder.cyl(node, 0.25, 2.0, Color("78350f"), tpos + Vector3(0, 1.0, 0))
+				CharacterBuilder.sphere(node, 1.4, Color("15803d"), tpos + Vector3(0, 2.8, 0))
+			Zones.model(node, "res://assets/nature/tree-small.glb", Vector3(c.x - 7.5, 0, c.y + 6.0 * signf(pz)), 8.0, crng.randf() * TAU, true, 0.4)
+			for sx in [-2.6, 2.6]:
+				Zones.model(node, "res://assets/nature/planter.glb", Vector3(c.x + sx, 0, c.y + gate_z * 9.5), 5.0)
 			CharacterBuilder.box(node, Vector3(1.0, 0.1, 6.0), Color("d6d3d1"), Vector3(c.x, 0.07, c.y + gate_z * 8.0))
 			w.prop_parent = saved
 

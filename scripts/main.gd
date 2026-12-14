@@ -151,7 +151,7 @@ func _shots() -> void:
 			await get_tree().create_timer(0.6).timeout
 			get_viewport().get_texture().get_image().save_png(out + "tornado.png")
 			screen.active_mission = ""
-			for pl in [["kart", Vector3(-280 + 55, 30, 55), 0.75], ["energy", Vector3(140 - 10, 4, 140 + 40), 0.3], ["base", Vector3(-140 + 20, 3, -140 + 42), 0.3]]:
+			for pl in [["kart", Vector3(-280 + 55, 30, 55), 0.75], ["energy", Vector3(140 - 10, 4, 140 + 40), 0.3], ["base", Vector3(-140 + 20, 3, -140 + 42), 0.3], ["snow", Vector3(140 + 10, 6, -280 + 66), 0.0], ["yard", Vector3(-140 + 20, 2, -10), 0.6]]:
 				screen.player.global_position = pl[1]
 				screen.player.yaw = pl[2]
 				screen.player.pitch = -0.55 if pl[0] == "kart" else -0.15
@@ -1037,6 +1037,21 @@ func _selftest() -> void:
 				print("  KART laps not counted")
 			w.active_mission = ""
 			w.force_exit_car()
+			if not w.chunks.has(Zones.SNOW):
+				w._gen_chunk(Zones.SNOW.x, Zones.SNOW.y)
+			var so := Zones.org_of(Zones.SNOW)
+			var q := PhysicsRayQueryParameters3D.create(so + Vector3(0, 200, -22), so + Vector3(0, -5, -22), Game.L_WORLD)
+			await get_tree().physics_frame
+			var hit := w.get_world_3d().direct_space_state.intersect_ray(q)
+			print("  snow mountain ray y=", hit.position.y if not hit.is_empty() else -1.0)
+			w.player.global_position = so + Vector3(0, 46, 40)
+			for i in 3:
+				await get_tree().process_frame
+			print("  summit=", w.stats.get("summit", 0))
+			if hit.is_empty() or w.stats.get("summit", 0) < 1:
+				errors += 1
+				print("  SNOW zone problem")
+			w.player.global_position = Vector3(10, 1, 40)
 			var tgs: Array = w.chunks[Zones.BASE].find_children("*", "StaticBody3D", true, false).filter(func(b): return b.has_meta("target"))
 			var brs: Array = w.chunks[Zones.BASE].find_children("*", "StaticBody3D", true, false).filter(func(b): return b.has_meta("barrel"))
 			var t0: int = w.stats.get("target", 0)
