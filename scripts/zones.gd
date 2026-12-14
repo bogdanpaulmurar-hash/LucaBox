@@ -7,6 +7,7 @@ const KART := Vector2i(-2, 0)
 const ENERGY := Vector2i(1, 1)
 const BASE := Vector2i(-1, -1)
 const SNOW := Vector2i(1, -2)
+const FARM := Vector2i(0, 1)
 const KR := 24.0   # raza curbelor circuitului
 const KL := 35.0   # jumatate din lungimea liniei drepte
 const KW := 11.0   # latimea pistei
@@ -38,6 +39,11 @@ static func model(parent: Node3D, path: String, pos: Vector3, scl: float, yaw :=
 	var n: Node3D = ps.instantiate()
 	var acc := []
 	_aabb(n, Transform3D(), acc)
+	if scl < 0.0 and not acc.is_empty():
+		var fa: AABB = acc[0]
+		scl = -scl / maxf(fa.size.x, maxf(fa.size.y, fa.size.z))
+	elif scl < 0.0:
+		scl = 1.0
 	var holder := Node3D.new()
 	parent.add_child(holder)
 	holder.position = pos
@@ -83,6 +89,8 @@ static func gen(w, node: Node3D, c: Vector2i) -> bool:
 			gen_base(w, node)
 		SNOW:
 			gen_snow(w, node)
+		FARM:
+			gen_farm(w, node)
 		_:
 			return false
 	return true
@@ -264,6 +272,65 @@ static func gen_energy(w, node: Node3D) -> void:
 	node.add_child(spin)
 	w.prop_parent = saved
 
+
+# ---------------- ferma (culturi de cules, ca la scoala de agricultura) ----------------
+const CROPS := {"pumpkin": ["Pumpkin_Crop", "Dovleac", "Pumpkin", 6], "tomato": ["Tomato_Harvested", "Roșii", "Tomatoes", 4], "corn": ["Corn_Harvested", "Porumb", "Corn", 4], "carrot": ["Carrot_Crop", "Morcovi", "Carrots", 3], "watermelon": ["Watermelon_Harvested", "Pepene", "Watermelon", 7], "lettuce": ["Lettuce_Crop", "Salată", "Lettuce", 3]}
+const CROP_FACTS := {
+	"pumpkin": ["Dovleacul crește pe cartofi... nu! Crește pe viță târâtoare și poate cântări peste 500 kg.", "Pumpkins grow on creeping vines and can weigh over 500 kg."],
+	"tomato": ["Roșiile sunt de fapt fructe, nu legume, și au nevoie de mult soare.", "Tomatoes are botanically fruits and need lots of sun."],
+	"corn": ["Porumbul e unul dintre cele mai cultivate cereale din lume, și din el se face și mămăligă!", "Corn is one of the most grown cereals in the world."],
+	"carrot": ["Morcovul crește sub pământ; partea portocalie pe care o mâncăm e rădăcina.", "Carrots grow underground; the orange part is the root."],
+	"watermelon": ["Pepenele e aproape numai apă (92%), perfect vara!", "Watermelon is 92% water."],
+	"lettuce": ["Salata crește repede, în doar 6-8 săptămâni.", "Lettuce grows fast, in only 6-8 weeks."],
+}
+
+static func gen_farm(w, node: Node3D) -> void:
+	var o := org_of(FARM)
+	var saved = w.prop_parent
+	w.prop_parent = node
+	w._slab(Rect2(Vector2(o.x, o.z) - Vector2(70, 70), Vector2(140, 140)), 0.0, 5.0, Color("5a8f3a"), false)
+	var F := "res://assets/farm/"
+	model(node, F + "BigBarn.glb", o + Vector3(-45.0, 0, -45.0), 1.5, 0.0, true)
+	model(node, F + "Barn.glb", o + Vector3(-20.0, 0, -50.0), 1.4, 0.0, true)
+	model(node, F + "SmallBarn.glb", o + Vector3(8.0, 0, -50.0), 1.5, 0.0, true)
+	model(node, F + "OpenBarn.glb", o + Vector3(36.0, 0, -48.0), 1.5, 0.0, true)
+	model(node, F + "Silo.glb", o + Vector3(58.0, 0, -45.0), 1.6, 0.0, true, 0.8)
+	model(node, F + "Windmill.glb", o + Vector3(55.0, 0, -15.0), 1.6, 0.0, true, 0.4)
+	model(node, F + "ChickenCoop.glb", o + Vector3(-58.0, 0, -15.0), 1.6, 0.6, true)
+	model(node, F + "Well.glb", o + Vector3(-45.0, 0, -22.0), 1.8, 0.0, true)
+	for i in 8:
+		model(node, F + "Fence.glb", o + Vector3(-60.0 + i * 5.9, 0, 64.0), 1.0, 0.0, true)
+	var r := RandomNumberGenerator.new()
+	r.seed = 4242
+	var keys := CROPS.keys()
+	var field := 0
+	for fz in 3:
+		for fx in 2:
+			var kind: String = keys[(fz * 2 + fx) % keys.size()]
+			var cinfo: Array = CROPS[kind]
+			var fo := Vector3(-30.0 + fx * 46.0, 0, 0.0 + fz * 22.0)
+			w._slab(Rect2(Vector2(o.x + fo.x - 18.0, o.z + fo.z - 8.0), Vector2(36.0, 16.0)), 0.04, 0.2, Color("6b4423"), false)
+			label(node, w.tx(cinfo[1], cinfo[2]), o + fo + Vector3(0, 3.0, -9.0), 70, Color("fde68a"))
+			for ix in 6:
+				for iz in 3:
+					var cp := o + fo + Vector3(-13.0 + ix * 5.2, 0, -5.0 + iz * 5.0)
+					var h := model(node, F + cinfo[0] + ".glb", cp, -float(cinfo[3]) * 0.3, r.randf() * TAU, false)
+					if h == null:
+						continue
+					var sb := StaticBody3D.new()
+					sb.collision_layer = Game.L_WORLD
+					var cs := CollisionShape3D.new()
+					var bs := BoxShape3D.new()
+					bs.size = Vector3(1.4, 1.4, 1.4)
+					cs.shape = bs
+					cs.position.y = 0.7
+					sb.add_child(cs)
+					h.add_child(sb)
+					sb.set_meta("harvest", {"kind": kind, "hp": 1, "qty": 1})
+					sb.set_meta("crop_vis", h)
+	label(node, w.tx("FERMA · lovește culturile (F cuțit sau pumni) ca să le culegi, apoi vinde la magazin", "FARM · hit the crops (F knife or fists) to harvest, then sell at the shop"), o + Vector3(0, 8.0, 30.0), 90, Color("bbf7d0"))
+	w.prop_parent = saved
+
 # ---------------- muntele inzapezit ----------------
 static func _trimesh(h: Node3D) -> void:
 	if h == null:
@@ -304,17 +371,32 @@ static func gen_snow(w, node: Node3D) -> void:
 		B.cone(node, 0.09, 0.5, Color("f97316"), o + p + Vector3(0, 3.2, -0.6), Vector3(-PI / 2, 0, 0))
 		B.box(node, Vector3(0.9, 0.12, 0.9), Color("1f2937"), o + p + Vector3(0, 3.65, 0))
 		B.box(node, Vector3(0.6, 0.5, 0.6), Color("1f2937"), o + p + Vector3(0, 3.95, 0))
-	var saved_rng = w.rng
 	var r := RandomNumberGenerator.new()
 	r.seed = 777
-	w.rng = r
-	for i in 14:
+	var S := "res://assets/snow2/"
+	var tnames := ["PineTree_Snow_1", "PineTree_Snow_2", "PineTree_Snow_3", "CommonTree_Snow_1", "CommonTree_Snow_2"]
+	for i in 26:
 		var c := Vector2(o.x + r.randf_range(-64, 64), o.z + r.randf_range(25, 66))
 		if absf(c.x - o.x) < 26.0 and c.y - o.z < 58.0:
 			continue
-		var pr: Dictionary = w._make_prop("pine")
-		w._add_prop(pr.v, c, pr.half, pr.h)
-	w.rng = saved_rng
+		model(node, S + tnames[r.randi() % tnames.size()] + ".glb", Vector3(c.x, 0, c.y), r.randf_range(7.0, 11.0), r.randf() * TAU, true, 0.25)
+	for i in 8:
+		var c2 := Vector2(o.x + r.randf_range(-62, 62), o.z + r.randf_range(24, 66))
+		if absf(c2.x - o.x) < 26.0 and c2.y - o.z < 58.0:
+			continue
+		model(node, S + ("Rock_Snow_1.glb" if i % 2 == 0 else "Rock_Snow_2.glb"), Vector3(c2.x, 0, c2.y), r.randf_range(2.0, 3.5), r.randf() * TAU, true, 0.8)
+	# telescaun + schior + stație de sănii
+	model(node, S + "chairlift.glb", o + Vector3(-34.0, 0, 30.0), -14.0, 0.4, true, 0.3)
+	model(node, S + "skier.glb", o + Vector3(-8.0, 0, 28.0), -2.2, 0.3)
+	model(node, S + "skier.glb", o + Vector3(18.0, 0, 22.0), -2.2, -0.6)
+	label(node, w.tx("PÂRTIE DE SANIE · urcă pe munte (jetpack sau pe jos) și coboară!", "SLED RUN · climb the mountain (jetpack or on foot) and slide down!"), o + Vector3(0, 5.5, 20.0), 90, Color("e0f2fe"))
+	if not w.sled_spawned:
+		w.sled_spawned = true
+		for i in 3:
+			var v: Car = w._make_vehicle("sled")
+			v.global_position = o + Vector3(-4.0 + i * 4.0, 0.4, 18.0)
+		var sk: Car = w._make_vehicle("skate")
+		sk.global_position = o + Vector3(8.0, 0.4, 16.0)
 	w._build_enterable(Vector2(o.x - 50.0, o.z + 50.0), 1, PI)
 	label(node, w.tx("MUNTELE ÎNZĂPEZIT", "SNOWY MOUNTAIN"), o + Vector3(0, 8.0, 40.0), 150, Color("bae6fd"))
 	var fx := SnowFx.new()

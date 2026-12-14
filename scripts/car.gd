@@ -13,7 +13,7 @@ var wheels: Array = []
 var front: Array = []
 var body_color := Color("ef4444")
 
-const ROFF := {"moto": 0.5, "bike": 0.55, "scooter": 0.35, "kayak": 0.2, "carriage": 1.0}
+const ROFF := {"sled": 0.35, "skate": 0.2, "moto": 0.5, "bike": 0.55, "scooter": 0.35, "kayak": 0.2, "carriage": 1.0}
 const KINDS := {
 	"car": {"name": ["Mașină", "Car"], "max": 60.0, "turn": 1.7, "size": Vector3(2.0, 1.2, 4.2)},
 	"truck": {"name": ["TIR", "Truck"], "max": 42.0, "turn": 0.9, "size": Vector3(2.8, 3.2, 10.0)},
@@ -32,6 +32,16 @@ const KINDS := {
 	"kart": {"name": ["Kart", "Go-kart"], "max": 68.0, "turn": 2.5, "size": Vector3(1.4, 1.0, 2.2)},
 	"future": {"name": ["Mașină de curse din viitor", "Future race car"], "max": 110.0, "turn": 2.1, "size": Vector3(2.0, 1.2, 4.2), "glb": "race-future", "scl": 1.5},
 	"excavator": {"name": ["Excavator", "Excavator"], "max": 22.0, "turn": 1.2, "size": Vector3(2.2, 2.4, 3.6), "glb": "tractor-shovel", "scl": 1.7},
+	"sled": {"name": ["Sanie", "Sled"], "max": 55.0, "turn": 2.0, "size": Vector3(1.0, 0.8, 2.0), "fit": 2.2, "path": "res://assets/snow2/sled.glb", "yaw": 0.0},
+	"skate": {"name": ["Skateboard", "Skateboard"], "max": 26.0, "turn": 2.6, "size": Vector3(0.5, 0.6, 1.2), "fit": 1.2, "path": "res://assets/snow2/long-board-skateboard.glb", "yaw": 0.0},
+	"schoolbus": {"name": ["Autobuz școlar", "School bus"], "max": 36.0, "turn": 1.1, "size": Vector3(2.6, 3.0, 9.0), "fit": 9.0, "path": "res://assets/vehicles2/SchoolBus.glb", "yaw": 0.0},
+	"sports": {"name": ["Mașină sport", "Sports car"], "max": 100.0, "turn": 2.0, "size": Vector3(1.9, 1.2, 4.2), "fit": 4.4, "path": "res://assets/vehicles2/SportsCar.glb", "yaw": 0.0},
+	"sports2": {"name": ["Mașină sport 2", "Sports car 2"], "max": 105.0, "turn": 2.0, "size": Vector3(1.9, 1.2, 4.2), "fit": 4.4, "path": "res://assets/vehicles2/SportsCar2.glb", "yaw": 0.0},
+	"suv2": {"name": ["SUV", "SUV"], "max": 70.0, "turn": 1.7, "size": Vector3(2.1, 1.6, 4.4), "fit": 4.6, "path": "res://assets/vehicles2/SUV.glb", "yaw": 0.0},
+	"train": {"name": ["Tren de mare viteză", "High-speed train"], "max": 90.0, "turn": 0.55, "size": Vector3(2.4, 2.6, 12.0), "fit": 12.0, "path": "res://assets/vehicles2/HighSpeed_Front.glb", "yaw": 0.0},
+	"viking": {"name": ["Barcă vikingă", "Viking boat"], "max": 22.0, "turn": 1.3, "size": Vector3(2.0, 1.2, 4.6), "fit": 5.0, "path": "res://assets/vehicles2/Viking boat.glb", "yaw": 0.0},
+	"sailboat": {"name": ["Velier", "Sailboat"], "max": 18.0, "turn": 1.2, "size": Vector3(2.0, 1.2, 4.6), "fit": 5.5, "path": "res://assets/vehicles2/BoatWSail.glb", "yaw": 0.0},
+	"cruise": {"name": ["Vapor de croazieră", "Cruise ship"], "max": 16.0, "turn": 0.6, "size": Vector3(4.0, 3.0, 18.0), "fit": 20.0, "path": "res://assets/vehicles2/CruiseShip.glb", "yaw": 0.0},
 	"boat": {"name": ["Barcă", "Boat"], "max": 26.0, "turn": 1.3, "size": Vector3(2.2, 1.0, 5.0)},
 	"kayak": {"name": ["Caiac", "Kayak"], "max": 9.0, "turn": 1.8, "size": Vector3(0.8, 0.5, 3.2)},
 	"carriage": {"name": ["Căruță cu cai", "Horse carriage"], "max": 18.0, "turn": 1.5, "size": Vector3(2.0, 2.0, 5.5)},
@@ -75,6 +85,48 @@ func _attach_glb(path: String, scl: float, yaw_deg: float) -> bool:
 	glb_root.rotation_degrees.y = yaw_deg
 	add_child(glb_root)
 	return true
+
+func _fit_info(path: String, longest: float) -> Array:
+	if not ResourceLoader.exists(path):
+		return []
+	var ps = load(path)
+	if ps == null:
+		return []
+	var n: Node3D = ps.instantiate()
+	var acc := []
+	Zones._aabb(n, Transform3D(), acc)
+	if acc.is_empty():
+		return []
+	var a: AABB = acc[0]
+	var scl := longest / maxf(a.size.x, maxf(a.size.y, a.size.z))
+	return [n, a, scl]
+
+# model normalizat: cea mai lunga latura = longest, baza pe sol, centrat; lungimea pe axa Z
+func _attach_fit(path: String, longest: float, yaw_deg: float) -> bool:
+	var inf := _fit_info(path, longest)
+	if inf.is_empty():
+		return false
+	var n: Node3D = inf[0]
+	var a: AABB = inf[1]
+	var scl: float = inf[2]
+	var holder := Node3D.new()
+	holder.rotation_degrees.y = yaw_deg
+	# daca lungimea e pe X, rotim 90 grade ca sa fie pe Z
+	if a.size.x > a.size.z * 1.3:
+		holder.rotation_degrees.y += 90.0
+	var ctr := a.get_center()
+	n.scale = Vector3.ONE * scl
+	n.position = -Vector3(ctr.x, a.position.y, ctr.z) * scl
+	holder.add_child(n)
+	add_child(holder)
+	glb_root = holder
+	return true
+
+func _attach_fit_at(path: String, longest: float, pos: Vector3) -> void:
+	var keep := glb_root
+	if _attach_fit(path, longest, 0.0):
+		glb_root.position = pos
+	glb_root = keep
 
 func _glb_meshes(n: Node, out: Array) -> void:
 	if n is MeshInstance3D:
@@ -180,13 +232,18 @@ func _ready() -> void:
 	cs.shape = bs
 	cs.position.y = def.size.y / 2.0
 	add_child(cs)
-	rider = kind in ["moto", "bike", "scooter", "kayak", "carriage"]
+	rider = kind in ["moto", "bike", "scooter", "kayak", "carriage", "sled", "skate"]
 	if kind in ["truck", "bus", "carriage"]:
 		max_hp = 160.0
 	hp = max_hp
 	var B := CharacterBuilder
 	var c := body_color
-	if def.has("glb"):
+	if def.has("fit"):
+		_glb_done = _attach_fit(def.path, def.fit, def.yaw)
+		if _glb_done and kind == "train":
+			for wi in 2:
+				_attach_fit_at("res://assets/vehicles2/HighSpeed_Wagon.glb", 11.2, Vector3(0, 0, 11.6 * (wi + 1)))
+	elif def.has("glb"):
 		_glb_done = _attach_glb("res://assets/kenney/car/%s.glb" % def.glb, def.scl, 180.0)
 	elif kind == "car":
 		var vs := ["sedan", "sedan-sports", "suv", "suv-luxury", "hatchback-sports", "taxi", "police", "van"]
@@ -293,7 +350,7 @@ func _boat_physics(delta: float) -> void:
 	var in_w: bool = arena.is_water_at(global_position + Vector3(0, 0.3, 0))
 	if in_w:
 		if thr != 0.0:
-			speed = move_toward(speed, thr * max_speed * (1.0 if thr > 0.0 else 0.4), max_speed * 0.5 * delta)
+			speed = move_toward(speed, thr * max_speed * Game.speed_mult * (1.0 if thr > 0.0 else 0.4), max_speed * 0.5 * delta)
 		else:
 			speed = move_toward(speed, 0.0, 3.0 * delta)
 	else:
@@ -330,7 +387,7 @@ func _physics_process(delta: float) -> void:
 		if smoke_t <= 0.0:
 			smoke_t = 0.35
 			arena._burst(global_position + Vector3(0, 1.4, 0), Vector3.UP, Color("52525b"), 3, 0.35, 2.5, 1.0)
-	if kind in ["boat", "kayak"]:
+	if kind in ["boat", "kayak", "viking", "sailboat", "cruise"]:
 		_boat_physics(delta)
 		return
 	var thr := 0.0
@@ -360,11 +417,13 @@ func _physics_process(delta: float) -> void:
 	if ai and driver == null:
 		pass
 	elif thr != 0.0:
-		speed = move_toward(speed, thr * max_speed * (1.0 if thr > 0.0 else 0.4), max_speed * 0.9 * delta)
+		speed = move_toward(speed, thr * max_speed * Game.speed_mult * (1.0 if thr > 0.0 else 0.4), max_speed * 0.9 * delta)
 	else:
 		speed = move_toward(speed, 0.0, 8.0 * delta)
 	if driver != null and Input.is_action_pressed("jump"):
 		speed = move_toward(speed, 0.0, 30.0 * delta)
+	if driver != null and absf(speed) > max_speed * Game.speed_mult:
+		speed = move_toward(speed, signf(speed) * max_speed * Game.speed_mult, 40.0 * delta)
 	if arena.is_water_at(global_position + Vector3(0, 0.3, 0)):
 		speed = move_toward(speed, 0.0, 25.0 * delta)
 	if absf(speed) > 0.5:

@@ -8,6 +8,7 @@ signal update_pct(frac: float)
 
 const REPO := "bogdanpaulmurar-hash/LucaBox"
 const SAVE_PATH := "user://lucabox.cfg"
+var speed_mult := 1.0  # reglaj viteza vehicule (- / +), salvat
 const L_WORLD := 1
 const L_BODY := 2
 
@@ -100,6 +101,7 @@ func save() -> void:
 	c.set_value("p", "sens", sens)
 	c.set_value("p", "fullscreen", fullscreen)
 	c.set_value("p", "volume", volume)
+	c.set_value("p", "speed_mult", speed_mult)
 	c.save(SAVE_PATH)
 
 func _load() -> void:
@@ -113,6 +115,7 @@ func _load() -> void:
 		for k in l:
 			look[k] = l[k]
 	quality = c.get_value("p", "quality", quality)
+	speed_mult = clampf(float(c.get_value("p", "speed_mult", 1.0)), 0.2, 2.0)
 	sens = c.get_value("p", "sens", sens)
 	fullscreen = c.get_value("p", "fullscreen", fullscreen)
 	volume = c.get_value("p", "volume", volume)

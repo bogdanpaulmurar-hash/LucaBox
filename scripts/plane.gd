@@ -84,7 +84,7 @@ func _physics_process(delta: float) -> void:
 	if driver == null:
 		thr_level = 0.0
 	var on_ground := is_on_floor() or global_position.y < 0.15
-	var target := thr_level * vmax
+	var target := thr_level * vmax * maxf(Game.speed_mult, 0.8)
 	speed = move_toward(speed, target, (22.0 if fighter else 14.0) * delta)
 	if on_ground and thr_level < 0.05:
 		speed = move_toward(speed, 0.0, 12.0 * delta)
