@@ -5,7 +5,8 @@ Jocul se construieste direct in Roblox Studio (place 72361899858375); aici sunt 
 ## Studio v170 (nepublicat) - Peles reparat si muzeu Peles
 - Castelul Peles era partial in munte si se suprapunea cu Bran: l-am mutat spre est (+62/+30 studs) si l-am asezat pe un soclu pe teren. Muzeu nou Peles (Sala de onoare, arme, biblioteca regala) cu placute RO/EN si poarta de intrare `IntrarePeles`; iesirea te aduce inapoi la poarta.
 - Testat in Studio: intrare in muzeu si iesire prin portal. Netestat: aspectul castelului mutat din joc, pozitia portii pe panta (teren la ~74), prompturile pe telefon.
-- Inca nefacute din lista rundei 2: misiuni noi, vreme/noapte, vama, garaj, mobila IKEA noua.
+- **Misiune: vanatoare de submarin** (`MissionSubServer`, panouri in `MisiuniSubmarin`): la Odesa, Gdansk, Constanta, Kalamata si Varna, panoul de pe ponton lanseaza un submarin AI langa port (250 lei la scufundare, pauza 4 min, dispare dupa 5 min). Testat: submarinul apare, se misca, explodeaza la HP 0 si e sters. Netestat: plata efectiva a 250 lei (nu am putut lovi cu o arma reala), prompturile pe telefon.
+- Inca nefacute din lista rundei 2: alte misiuni, vreme/noapte, vama, garaj, mobila IKEA noua.
 
 ## Studio v167 (nepublicat) - Harta Europei, vehicule cu viata, nave, curse aeriene, muzeul Bran, trusa, case
 - **Harta Europei:** teren, munti, dealuri, paduri si rauri in jurul hartii Romaniei, dupa forma tarilor: Ucraina, Rusia (vest), Moldova, Bulgaria, Serbia, Ungaria, Elvetia, Polonia, Germania, Grecia si Marea Mediterana/Neagra/Baltica (modulul `EuGeo`). Ucraina nu mai e blocata. Padurile apar la rulare, doar langa jucator (`ForestClient`), ca sa nu incarce laptopul. Germania si Elvetia sunt mutate spre nord fata de pozitia reala ca sa incapa.
