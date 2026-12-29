@@ -19,6 +19,8 @@ Codul jocului sta in place-ul din Roblox Studio (cloud), nu in acest repo. Fisie
 | `VampireServer` | ServerScriptService | vampiri prietenosi (cripta) si vampiri adevarati (cripta adanca) |
 | `MedkitServer`, `MedkitClient` | Server / Client | truse de gasit pe harta, buton si tasta Z, alerta de viata mica |
 
+Runda 2 (v170-v179): `WeatherClient` (ceata, furtuna, lilieci), `MissionSubServer` (vanatoare de submarin), `PoliceCams` (camere inchisoare, evadare mai grea in `PoliceServer`), `VamaServer` (6 vami), `GarajServer` (5 garaje), `CourierServer` (colete intre garaje). Obiecte: `Vami`, `Garaje`, `MisiuniSubmarin`, `IntrarePeles`, `Muzeu.Peles`. Evenimente de test in ServerStorage: `SubMissionStart`, `PoliceAlarm`, `VamaTest`, `GarajTest`, `CourierTest`.
+
 `InventoryServer` exporta `shared.GiveItem(jucator, id, numar)`; il folosesc misiunile, cursele, dragonul si boss-ul din cripta ca sa dea truse (`trusa`).
 
 ## Obiecte in lume (`workspace.WildBlockCity`)
