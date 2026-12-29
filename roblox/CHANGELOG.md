@@ -2,6 +2,11 @@
 
 Jocul se construieste direct in Roblox Studio (place 72361899858375); aici sunt doar notele de versiune.
 
+## Studio v170 (nepublicat) - Peles reparat si muzeu Peles
+- Castelul Peles era partial in munte si se suprapunea cu Bran: l-am mutat spre est (+62/+30 studs) si l-am asezat pe un soclu pe teren. Muzeu nou Peles (Sala de onoare, arme, biblioteca regala) cu placute RO/EN si poarta de intrare `IntrarePeles`; iesirea te aduce inapoi la poarta.
+- Testat in Studio: intrare in muzeu si iesire prin portal. Netestat: aspectul castelului mutat din joc, pozitia portii pe panta (teren la ~74), prompturile pe telefon.
+- Inca nefacute din lista rundei 2: misiuni noi, vreme/noapte, vama, garaj, mobila IKEA noua.
+
 ## Studio v167 (nepublicat) - Harta Europei, vehicule cu viata, nave, curse aeriene, muzeul Bran, trusa, case
 - **Harta Europei:** teren, munti, dealuri, paduri si rauri in jurul hartii Romaniei, dupa forma tarilor: Ucraina, Rusia (vest), Moldova, Bulgaria, Serbia, Ungaria, Elvetia, Polonia, Germania, Grecia si Marea Mediterana/Neagra/Baltica (modulul `EuGeo`). Ucraina nu mai e blocata. Padurile apar la rulare, doar langa jucator (`ForestClient`), ca sa nu incarce laptopul. Germania si Elvetia sunt mutate spre nord fata de pozitia reala ca sa incapa.
 - **Vehicule cu viata (`VehicleDamage`):** masini, avioane, elicopter, barci, nave si submarine au viata 0..100 (bara pe ecran, fum sub 60%, foc sub 30%). La 0 explodeaza: ocupantii mor si reapar, explozia raneste vehicule si oameni din jur, resturile ard, vehiculul reapare dupa ~14 s. Gloantele, rachetele, tancul si loviturile de viteza ii strica. Reparatie lenta cand sta nefolosit.
